@@ -1,0 +1,68 @@
+import { describe, expect, test } from "bun:test";
+import { envSchema } from "@/lib/env";
+
+const baseEnv = {
+  DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/idarah",
+  BETTER_AUTH_SECRET: "a-very-secure-secret-key-with-32-chars-min",
+  BETTER_AUTH_URL: "http://localhost:3000",
+};
+
+describe("envSchema", () => {
+  test("defaults DEPLOYMENT_MODE to saas and STORAGE_DRIVER to local", () => {
+    const parsed = envSchema.parse({
+      ...baseEnv,
+      STORAGE_LOCAL_PATH: "./storage",
+    });
+    expect(parsed.DEPLOYMENT_MODE).toBe("saas");
+    expect(parsed.STORAGE_DRIVER).toBe("local");
+  });
+
+  test("accepts self-host mode with local storage", () => {
+    const parsed = envSchema.parse({
+      ...baseEnv,
+      DEPLOYMENT_MODE: "self-host",
+      STORAGE_DRIVER: "local",
+      STORAGE_LOCAL_PATH: "./data/files",
+    });
+    expect(parsed.DEPLOYMENT_MODE).toBe("self-host");
+  });
+
+  test("rejects local storage when STORAGE_LOCAL_PATH is missing", () => {
+    const result = envSchema.safeParse({
+      ...baseEnv,
+      STORAGE_DRIVER: "local",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  test("rejects s3 storage when required credentials are missing", () => {
+    const result = envSchema.safeParse({
+      ...baseEnv,
+      STORAGE_DRIVER: "s3",
+      S3_BUCKET: "idarah",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  test("accepts s3 storage when all required fields are set", () => {
+    const parsed = envSchema.parse({
+      ...baseEnv,
+      STORAGE_DRIVER: "s3",
+      S3_ENDPOINT: "https://example.r2.cloudflarestorage.com",
+      S3_BUCKET: "idarah",
+      S3_REGION: "auto",
+      S3_ACCESS_KEY_ID: "test-key",
+      S3_SECRET_ACCESS_KEY: "test-secret",
+    });
+    expect(parsed.STORAGE_DRIVER).toBe("s3");
+  });
+
+  test("rejects short BETTER_AUTH_SECRET", () => {
+    const result = envSchema.safeParse({
+      ...baseEnv,
+      BETTER_AUTH_SECRET: "short",
+      STORAGE_LOCAL_PATH: "./storage",
+    });
+    expect(result.success).toBe(false);
+  });
+});
