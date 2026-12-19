@@ -1,4 +1,3 @@
-import { S3Client } from "bun";
 import type { StorageAdapter } from "./types";
 
 export interface S3StorageConfig {
@@ -10,10 +9,10 @@ export interface S3StorageConfig {
 }
 
 export class S3StorageAdapter implements StorageAdapter {
-  private readonly client: S3Client;
+  private readonly client: InstanceType<typeof Bun.S3Client>;
 
   constructor(config: S3StorageConfig) {
-    this.client = new S3Client({
+    this.client = new Bun.S3Client({
       endpoint: config.endpoint,
       bucket: config.bucket,
       region: config.region,
