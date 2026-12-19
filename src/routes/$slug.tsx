@@ -19,8 +19,30 @@ export const Route = createFileRoute("/$slug")({
     }
     return { mosque: res.mosque };
   },
+  notFoundComponent: MosqueNotFoundPage,
   component: PublicMosqueSlugPage,
 });
+
+function MosqueNotFoundPage() {
+  return (
+    <div className="min-h-screen bg-muted/30 flex items-center justify-center p-4">
+      <Card className="w-full max-w-md text-center">
+        <CardHeader>
+          <CardTitle>Masjid Tidak Ditemukan</CardTitle>
+          <CardDescription>
+            Halaman publik masjid yang Anda cari tidak terdaftar atau sedang tidak
+            aktif.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild variant="outline">
+            <Link to="/">Kembali ke Beranda</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
 
 function PublicMosqueSlugPage() {
   const { mosque } = Route.useLoaderData();
