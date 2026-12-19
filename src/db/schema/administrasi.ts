@@ -11,10 +11,5 @@ export const congregantTags = pgTable(
     name: text("name").notNull(),
     color: text("color").notNull().default("#0f766e"),
   },
-  (table) => [
-    uniqueIndex("congregant_tags_mosque_name_uq").on(
-      table.mosqueId,
-      table.name
-    ),
-  ]
+  (table) => [uniqueIndex("congregant_tags_mosque_name_uq").on(table.mosqueId, table.name)]
 );

@@ -3,19 +3,10 @@ import { Building2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  getAppBootStateFn,
-  setupSelfHostMosqueFn,
-} from "@/modules/onboarding/server";
+import { getAppBootStateFn, setupSelfHostMosqueFn } from "@/modules/onboarding/server";
 
 export const Route = createFileRoute("/setup")({
   loader: async () => {
@@ -71,8 +62,8 @@ function SetupPage() {
           </div>
           <CardTitle>Setup Awal Idarah (Self-Host)</CardTitle>
           <CardDescription>
-            Buat profil masjid default dan akun Admin/Ketua pertama. Setelah
-            selesai, halaman ini akan dinonaktifkan secara otomatis.
+            Buat profil masjid default dan akun Admin/Ketua pertama. Setelah selesai, halaman ini
+            akan dinonaktifkan secara otomatis.
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -1,24 +1,10 @@
 import { useRouter } from "@tanstack/react-router";
-import {
-  Check,
-  Copy,
-  KeyRound,
-  Link2,
-  MessageCircle,
-  Trash2,
-  UserPlus,
-} from "lucide-react";
+import { Check, Copy, KeyRound, Link2, MessageCircle, Trash2, UserPlus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -253,9 +239,7 @@ export function PengurusPage({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">
-            Pengurus &amp; Undangan
-          </h2>
+          <h2 className="text-2xl font-bold tracking-tight">Pengurus &amp; Undangan</h2>
           <p className="text-sm text-muted-foreground">
             Kelola hak akses pengurus {mosque.name} tanpa wajib server email/SMTP.
           </p>
@@ -321,11 +305,7 @@ export function PengurusPage({
                         disabled={busy}
                         value={m.role}
                         onChange={(e) =>
-                          handleUpdateMember(
-                            m,
-                            e.target.value as MosqueRole,
-                            m.isActive
-                          )
+                          handleUpdateMember(m, e.target.value as MosqueRole, m.isActive)
                         }
                       >
                         {ROLE_OPTIONS.map((r) => (
@@ -343,9 +323,7 @@ export function PengurusPage({
                       <Badge variant={m.isActive ? "default" : "destructive"}>
                         {m.isActive ? "Aktif" : "Nonaktif"}
                       </Badge>
-                      {m.mustChangePassword && (
-                        <Badge variant="outline">Wajib Ganti PW</Badge>
-                      )}
+                      {m.mustChangePassword && <Badge variant="outline">Wajib Ganti PW</Badge>}
                     </div>
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">
@@ -370,9 +348,7 @@ export function PengurusPage({
                           variant="outline"
                           size="sm"
                           disabled={busy}
-                          onClick={() =>
-                            handleUpdateMember(m, m.role, !m.isActive)
-                          }
+                          onClick={() => handleUpdateMember(m, m.role, !m.isActive)}
                         >
                           {m.isActive ? "Nonaktifkan" : "Aktifkan"}
                         </Button>
@@ -395,9 +371,7 @@ export function PengurusPage({
         </CardHeader>
         <CardContent>
           {invitations.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Belum ada link undangan aktif.
-            </p>
+            <p className="text-sm text-muted-foreground">Belum ada link undangan aktif.</p>
           ) : (
             <Table>
               <TableHeader>
@@ -457,8 +431,8 @@ export function PengurusPage({
           {createdInvite ? (
             <div className="space-y-4">
               <Alert>
-                Link hanya ditampilkan <strong>satu kali</strong>. Salin dan bagikan
-                sekarang sebelum menutup jendela ini.
+                Link hanya ditampilkan <strong>satu kali</strong>. Salin dan bagikan sekarang
+                sebelum menutup jendela ini.
               </Alert>
               <div className="space-y-1.5">
                 <Label>Link Undangan ({ROLE_LABELS[createdInvite.role]})</Label>
@@ -531,11 +505,7 @@ export function PengurusPage({
                 />
               </div>
               <div className="flex justify-end gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setInviteOpen(false)}
-                >
+                <Button type="button" variant="outline" onClick={() => setInviteOpen(false)}>
                   Batal
                 </Button>
                 <Button type="submit" disabled={busy}>
@@ -553,8 +523,7 @@ export function PengurusPage({
           <DialogHeader>
             <DialogTitle>Buat Akun Pengurus Langsung</DialogTitle>
             <DialogDescription>
-              Sistem akan membuat password sementara yang wajib diganti saat login
-              pertama pengurus.
+              Sistem akan membuat password sementara yang wajib diganti saat login pertama pengurus.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreateDirect} className="space-y-4">
@@ -592,11 +561,7 @@ export function PengurusPage({
               </Select>
             </div>
             <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setDirectOpen(false)}
-              >
+              <Button type="button" variant="outline" onClick={() => setDirectOpen(false)}>
                 Batal
               </Button>
               <Button type="submit" disabled={busy}>
@@ -618,9 +583,8 @@ export function PengurusPage({
           <DialogHeader>
             <DialogTitle>{credentialResult?.title}</DialogTitle>
             <DialogDescription>
-              Salin dan kirimkan kredensial ini secara aman kepada{" "}
-              {credentialResult?.name}. Password sementara tidak dapat dilihat lagi
-              setelah jendela ini ditutup.
+              Salin dan kirimkan kredensial ini secara aman kepada {credentialResult?.name}.
+              Password sementara tidak dapat dilihat lagi setelah jendela ini ditutup.
             </DialogDescription>
           </DialogHeader>
           {credentialResult && (
@@ -640,9 +604,7 @@ export function PengurusPage({
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() =>
-                      copyText(credentialResult.temporaryPassword, "pw")
-                    }
+                    onClick={() => copyText(credentialResult.temporaryPassword, "pw")}
                   >
                     {copiedKey === "pw" ? (
                       <Check className="h-4 w-4" />

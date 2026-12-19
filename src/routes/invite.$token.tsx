@@ -4,20 +4,11 @@ import { useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ROLE_LABELS } from "@/lib/rbac";
-import {
-  acceptInvitationFn,
-  getInvitationPreviewFn,
-} from "@/modules/pengurus/server";
+import { acceptInvitationFn, getInvitationPreviewFn } from "@/modules/pengurus/server";
 
 export const Route = createFileRoute("/invite/$token")({
   loader: async ({ params }) => {
@@ -32,9 +23,7 @@ function InviteAcceptPage() {
   const router = useRouter();
 
   const [name, setName] = useState("");
-  const [email, setEmail] = useState(
-    preview.status === "VALID" ? preview.lockedEmail ?? "" : ""
-  );
+  const [email, setEmail] = useState(preview.status === "VALID" ? (preview.lockedEmail ?? "") : "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -71,9 +60,7 @@ function InviteAcceptPage() {
       const res = await acceptInvitationFn({
         data: {
           token,
-          ...(preview.status === "VALID" && preview.loggedInUser
-            ? {}
-            : { name, email, password }),
+          ...(preview.status === "VALID" && preview.loggedInUser ? {} : { name, email, password }),
         },
       });
       await router.invalidate();
@@ -98,8 +85,8 @@ function InviteAcceptPage() {
           </div>
           <CardTitle>Undangan Pengurus</CardTitle>
           <CardDescription>
-            Anda diundang bergabung ke <strong>{preview.mosqueName}</strong>{" "}
-            sebagai <Badge variant="secondary">{ROLE_LABELS[preview.role]}</Badge>
+            Anda diundang bergabung ke <strong>{preview.mosqueName}</strong> sebagai{" "}
+            <Badge variant="secondary">{ROLE_LABELS[preview.role]}</Badge>
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -108,10 +95,8 @@ function InviteAcceptPage() {
 
             {preview.loggedInUser ? (
               <Alert>
-                Anda sedang masuk sebagai{" "}
-                <strong>{preview.loggedInUser.name}</strong> (
-                {preview.loggedInUser.email}). Klik tombol di bawah untuk
-                menerima undangan.
+                Anda sedang masuk sebagai <strong>{preview.loggedInUser.name}</strong> (
+                {preview.loggedInUser.email}). Klik tombol di bawah untuk menerima undangan.
               </Alert>
             ) : (
               <>

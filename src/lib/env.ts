@@ -4,9 +4,7 @@ export const envSchema = z
   .object({
     DATABASE_URL: z.string().min(1, "DATABASE_URL wajib diisi"),
     DEPLOYMENT_MODE: z.enum(["saas", "self-host"]).default("saas"),
-    BETTER_AUTH_SECRET: z
-      .string()
-      .min(32, "BETTER_AUTH_SECRET minimal 32 karakter"),
+    BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET minimal 32 karakter"),
     BETTER_AUTH_URL: z
       .string()
       .url("BETTER_AUTH_URL harus berupa URL valid")
@@ -69,9 +67,7 @@ export function getEnv(): AppEnv {
   });
 
   if (!parsed.success) {
-    const details = parsed.error.issues
-      .map((i) => `${i.path.join(".")}: ${i.message}`)
-      .join("; ");
+    const details = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
     throw new Error(`Konfigurasi environment tidak valid — ${details}`);
   }
   cachedEnv = parsed.data;

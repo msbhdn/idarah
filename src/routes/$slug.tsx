@@ -2,13 +2,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Building2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getPublicMosqueFn } from "@/modules/onboarding/server";
 
 export const Route = createFileRoute("/$slug")({
@@ -30,8 +24,7 @@ function MosqueNotFoundPage() {
         <CardHeader>
           <CardTitle>Masjid Tidak Ditemukan</CardTitle>
           <CardDescription>
-            Halaman publik masjid yang Anda cari tidak terdaftar atau sedang tidak
-            aktif.
+            Halaman publik masjid yang Anda cari tidak terdaftar atau sedang tidak aktif.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -75,8 +68,8 @@ function PublicMosqueSlugPage() {
             {mosque.phone && <p>Telepon: {mosque.phone}</p>}
             {mosque.email && <p>Email: {mosque.email}</p>}
             <p className="pt-2">
-              Data jamaah, arsip surat, dokumen legalitas privat, audit log, dan
-              temuan internal tidak pernah ditampilkan di halaman publik.
+              Data jamaah, arsip surat, dokumen legalitas privat, audit log, dan temuan internal
+              tidak pernah ditampilkan di halaman publik.
             </p>
           </CardContent>
         </Card>

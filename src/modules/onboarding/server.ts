@@ -50,38 +50,33 @@ function toSlugBase(name: string): string {
   return cleaned.length >= 3 ? cleaned : "masjid-utama";
 }
 
-export const getAppBootStateFn = createServerFn({ method: "GET" }).handler(
-  async () => {
-    const mode = getEnv().DEPLOYMENT_MODE;
-    const headers = new Headers(getRequestHeaders());
-    const session = await getOptionalSession(headers);
-    const selfHostStatus =
-      mode === "self-host" ? await getSelfHostStatus() : { initialized: true, mosqueCount: 0 };
+export const getAppBootStateFn = createServerFn({ method: "GET" }).handler(async () => {
+  const mode = getEnv().DEPLOYMENT_MODE;
+  const headers = new Headers(getRequestHeaders());
+  const session = await getOptionalSession(headers);
+  const selfHostStatus =
+    mode === "self-host" ? await getSelfHostStatus() : { initialized: true, mosqueCount: 0 };
 
-    const memberships = session
-      ? await getUserActiveMemberships(session.user.id)
-      : [];
+  const memberships = session ? await getUserActiveMemberships(session.user.id) : [];
 
-    const mustChangePassword = Boolean(
-      (session?.user as { mustChangePassword?: boolean } | undefined)
-        ?.mustChangePassword
-    );
+  const mustChangePassword = Boolean(
+    (session?.user as { mustChangePassword?: boolean } | undefined)?.mustChangePassword
+  );
 
-    return {
-      mode,
-      initialized: selfHostStatus.initialized,
-      user: session
-        ? {
-            id: session.user.id,
-            name: session.user.name,
-            email: session.user.email,
-            mustChangePassword,
-          }
-        : null,
-      memberships,
-    };
-  }
-);
+  return {
+    mode,
+    initialized: selfHostStatus.initialized,
+    user: session
+      ? {
+          id: session.user.id,
+          name: session.user.name,
+          email: session.user.email,
+          mustChangePassword,
+        }
+      : null,
+    memberships,
+  };
+});
 
 export const getPublicMosqueFn = createServerFn({ method: "GET" })
   .validator(z.object({ slug: z.string().optional() }).optional())
@@ -222,9 +217,7 @@ export const registerSaasMosqueFn = createServerFn({ method: "POST" })
           slug: slugCheck.slug,
           name: data.mosqueName,
           address: data.mosqueAddress || null,
-          email: existingSession
-            ? existingSession.user.email
-            : normalizeEmail(data.adminEmail!),
+          email: existingSession ? existingSession.user.email : normalizeEmail(data.adminEmail!),
         })
         .returning();
 

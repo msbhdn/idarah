@@ -17,16 +17,10 @@ export const auditLogs = pgTable(
     beforeData: jsonb("before_data").$type<Record<string, unknown> | null>(),
     afterData: jsonb("after_data").$type<Record<string, unknown> | null>(),
     reason: text("reason"),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     index("audit_logs_mosque_created_idx").on(table.mosqueId, table.createdAt),
-    index("audit_logs_mosque_entity_idx").on(
-      table.mosqueId,
-      table.entityType,
-      table.entityId
-    ),
+    index("audit_logs_mosque_entity_idx").on(table.mosqueId, table.entityType, table.entityId),
   ]
 );

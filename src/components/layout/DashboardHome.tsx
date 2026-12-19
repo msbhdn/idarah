@@ -2,13 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Building2, CheckCircle2, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { MosqueRole } from "@/db/schema/core";
 import { hasPermission, ROLE_LABELS } from "@/lib/rbac";
 
@@ -22,21 +16,17 @@ export function DashboardHome({
   role: MosqueRole;
 }) {
   const pengurusPath =
-    mode === "saas"
-      ? `/app/${mosque.slug}/pengaturan/pengurus`
-      : "/app/pengaturan/pengurus";
+    mode === "saas" ? `/app/${mosque.slug}/pengaturan/pengurus` : "/app/pengaturan/pengurus";
 
   const canReadUsers = hasPermission(role, "users:read");
 
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight">
-          Selamat Datang di {mosque.name}
-        </h2>
+        <h2 className="text-2xl font-bold tracking-tight">Selamat Datang di {mosque.name}</h2>
         <p className="text-sm text-muted-foreground">
-          Anda masuk sebagai <strong>{ROLE_LABELS[role]}</strong>. Fondasi Fase 0
-          (autentikasi, isolasi tenant, RBAC, audit log, dan storage) sudah aktif.
+          Anda masuk sebagai <strong>{ROLE_LABELS[role]}</strong>. Fondasi Fase 0 (autentikasi,
+          isolasi tenant, RBAC, audit log, dan storage) sudah aktif.
         </p>
       </div>
 
@@ -50,8 +40,7 @@ export function DashboardHome({
             </CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground">
-            Multi-tenancy, RBAC 5 peran, audit log append-only, dan StorageAdapter
-            siap digunakan.
+            Multi-tenancy, RBAC 5 peran, audit log append-only, dan StorageAdapter siap digunakan.
           </CardContent>
         </Card>
 
@@ -78,8 +67,7 @@ export function DashboardHome({
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-xs text-muted-foreground">
-              Tambah pengurus lewat Link Undangan WhatsApp atau akun password
-              sementara.
+              Tambah pengurus lewat Link Undangan WhatsApp atau akun password sementara.
             </p>
             {canReadUsers ? (
               <Button asChild size="sm" variant="outline">
@@ -96,8 +84,8 @@ export function DashboardHome({
         <CardHeader>
           <CardTitle className="text-base">Roadmap Modul Berikutnya</CardTitle>
           <CardDescription>
-            Seeding awal (7 pos dana ISAK 35, 11 kategori transaksi, 7 tag jamaah)
-            telah dibuat otomatis untuk masjid ini.
+            Seeding awal (7 pos dana ISAK 35, 11 kategori transaksi, 7 tag jamaah) telah dibuat
+            otomatis untuk masjid ini.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm">
@@ -107,10 +95,7 @@ export function DashboardHome({
             { phase: "Fase 3", title: "Administrasi & Arsip" },
             { phase: "Fase 4", title: "Pengawasan & Evaluasi" },
           ].map((item) => (
-            <div
-              key={item.phase}
-              className="rounded-md border p-3 bg-muted/30 space-y-1"
-            >
+            <div key={item.phase} className="rounded-md border p-3 bg-muted/30 space-y-1">
               <Badge variant="outline">{item.phase}</Badge>
               <div className="font-medium">{item.title}</div>
             </div>

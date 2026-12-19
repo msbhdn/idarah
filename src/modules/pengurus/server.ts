@@ -143,9 +143,7 @@ export const createInvitationFn = createServerFn({ method: "POST" })
 
     const rawToken = generateInviteToken();
     const tokenHash = await hashToken(rawToken);
-    const expiresAt = new Date(
-      Date.now() + data.expiresInDays * 24 * 60 * 60 * 1000
-    );
+    const expiresAt = new Date(Date.now() + data.expiresInDays * 24 * 60 * 60 * 1000);
     const email = data.email ? normalizeEmail(data.email) : null;
 
     const db = getDb();
@@ -486,12 +484,7 @@ export const updateMemberRoleOrStatusFn = createServerFn({ method: "POST" })
       const [target] = await tx
         .select()
         .from(mosqueMembers)
-        .where(
-          and(
-            eq(mosqueMembers.id, data.memberId),
-            eq(mosqueMembers.mosqueId, mosque.id)
-          )
-        )
+        .where(and(eq(mosqueMembers.id, data.memberId), eq(mosqueMembers.mosqueId, mosque.id)))
         .limit(1);
 
       if (!target) throw new Error("Data pengurus tidak ditemukan.");
@@ -575,12 +568,7 @@ export const resetMemberPasswordFn = createServerFn({ method: "POST" })
       const [activeMosqueCount] = await db
         .select({ value: count() })
         .from(mosqueMembers)
-        .where(
-          and(
-            eq(mosqueMembers.userId, target.userId),
-            eq(mosqueMembers.isActive, true)
-          )
-        );
+        .where(and(eq(mosqueMembers.userId, target.userId), eq(mosqueMembers.isActive, true)));
       if (Number(activeMosqueCount?.value ?? 0) > 1) {
         throw new Error(
           "Reset password langsung tidak diizinkan karena akun ini tergabung di lebih dari 1 masjid."
@@ -591,12 +579,7 @@ export const resetMemberPasswordFn = createServerFn({ method: "POST" })
     const tempPassword = generateTemporaryPassword();
 
     await db.transaction(async (tx) => {
-      await updateCredentialPasswordAndRevokeSessions(
-        tx,
-        target.userId,
-        tempPassword,
-        true
-      );
+      await updateCredentialPasswordAndRevokeSessions(tx, target.userId, tempPassword, true);
 
       await auditService.record(tx, {
         mosqueId: mosque.id,

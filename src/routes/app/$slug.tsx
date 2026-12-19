@@ -7,9 +7,7 @@ export const Route = createFileRoute("/app/$slug")({
     if (boot.mode !== "saas") {
       throw redirect({ to: "/app" });
     }
-    const active = boot.memberships.find(
-      (m) => m.mosqueSlug === params.slug.toLowerCase()
-    );
+    const active = boot.memberships.find((m) => m.mosqueSlug === params.slug.toLowerCase());
     if (!active) {
       throw new Error("Akses ditolak: Anda bukan pengurus aktif masjid ini.");
     }

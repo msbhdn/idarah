@@ -122,9 +122,7 @@ export function DashboardShell({
           </Link>
           <div className="px-3 py-2 rounded-md bg-muted/60">
             <div className="text-xs font-medium truncate">{userName}</div>
-            <div className="text-[11px] text-muted-foreground truncate">
-              {userEmail}
-            </div>
+            <div className="text-[11px] text-muted-foreground truncate">{userEmail}</div>
             <div className="mt-1">
               <Badge variant="secondary" className="text-[10px]">
                 {ROLE_LABELS[role]}
@@ -157,17 +155,14 @@ export function DashboardShell({
             <div className="min-w-0">
               <h1 className="text-sm font-semibold truncate">{mosque.name}</h1>
               <p className="text-xs text-muted-foreground">
-                Mode: {mode === "saas" ? "SaaS" : "Self-Host"} ·{" "}
-                {ROLE_LABELS[role]}
+                Mode: {mode === "saas" ? "SaaS" : "Self-Host"} · {ROLE_LABELS[role]}
               </p>
             </div>
           </div>
 
           {mode === "saas" && memberships.length > 1 && (
             <div className="flex items-center gap-2 shrink-0">
-              <label className="text-xs text-muted-foreground hidden sm:inline">
-                Masjid:
-              </label>
+              <label className="text-xs text-muted-foreground hidden sm:inline">Masjid:</label>
               <select
                 className="h-8 rounded-md border border-input bg-background px-2 text-xs"
                 value={mosque.slug}
@@ -185,9 +180,7 @@ export function DashboardShell({
           )}
         </header>
 
-        <main className="flex-1 p-4 lg:p-6 max-w-6xl w-full mx-auto">
-          {children}
-        </main>
+        <main className="flex-1 p-4 lg:p-6 max-w-6xl w-full mx-auto">{children}</main>
       </div>
     </div>
   );

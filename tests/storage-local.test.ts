@@ -29,14 +29,8 @@ describe("LocalStorageAdapter", () => {
 
   test("rejects path traversal and absolute paths", async () => {
     const payload = new TextEncoder().encode("bad");
-    await expect(
-      adapter.put("../escape.txt", payload, "text/plain")
-    ).rejects.toThrow();
-    await expect(
-      adapter.put("a/../../escape.txt", payload, "text/plain")
-    ).rejects.toThrow();
-    await expect(
-      adapter.getStream(path.resolve(tempRoot, "abs.txt"))
-    ).rejects.toThrow();
+    await expect(adapter.put("../escape.txt", payload, "text/plain")).rejects.toThrow();
+    await expect(adapter.put("a/../../escape.txt", payload, "text/plain")).rejects.toThrow();
+    await expect(adapter.getStream(path.resolve(tempRoot, "abs.txt"))).rejects.toThrow();
   });
 });

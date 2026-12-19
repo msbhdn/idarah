@@ -50,10 +50,7 @@ describe.skipIf(!dbConfigured)("PostgreSQL integration (Fase 0)", () => {
       await seedNewMosqueDefaults(db, mosqueIdA);
       await seedNewMosqueDefaults(db, mosqueIdA);
 
-      const fundRows = await db
-        .select()
-        .from(funds)
-        .where(eq(funds.mosqueId, mosqueIdA));
+      const fundRows = await db.select().from(funds).where(eq(funds.mosqueId, mosqueIdA));
       const catRows = await db
         .select()
         .from(transactionCategories)
@@ -70,10 +67,7 @@ describe.skipIf(!dbConfigured)("PostgreSQL integration (Fase 0)", () => {
       expect(tagRows.length).toBe(7);
 
       // Isolasi tenant: masjid B tidak memiliki seed milik masjid A
-      const mosqueBFunds = await db
-        .select()
-        .from(funds)
-        .where(eq(funds.mosqueId, mosqueIdB));
+      const mosqueBFunds = await db.select().from(funds).where(eq(funds.mosqueId, mosqueIdB));
       expect(mosqueBFunds.length).toBe(0);
 
       // Klaim undangan atomik: klaim pertama berhasil, klaim kedua gagal
@@ -129,10 +123,7 @@ describe.skipIf(!dbConfigured)("PostgreSQL integration (Fase 0)", () => {
         afterData: { ok: true },
       });
 
-      const logs = await db
-        .select()
-        .from(auditLogs)
-        .where(eq(auditLogs.mosqueId, mosqueIdA));
+      const logs = await db.select().from(auditLogs).where(eq(auditLogs.mosqueId, mosqueIdA));
       expect(logs.length).toBe(1);
       expect(logs[0]!.action).toBe("TEST_EVENT");
     } finally {

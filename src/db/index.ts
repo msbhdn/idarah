@@ -4,9 +4,7 @@ import * as schema from "./schema/index";
 import { getEnv } from "@/lib/env";
 
 export type Database = PostgresJsDatabase<typeof schema>;
-export type DbTransaction = Parameters<
-  Parameters<Database["transaction"]>[0]
->[0];
+export type DbTransaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 export type DbOrTx = Database | DbTransaction;
 
 let cachedDb: Database | null = null;

@@ -69,9 +69,7 @@ export async function uploadMosqueFile(input: UploadMosqueFileInput) {
     throw new Error("Tipe berkas tidak didukung.");
   }
   const sizeBytes =
-    input.data instanceof ArrayBuffer
-      ? input.data.byteLength
-      : input.data.byteLength;
+    input.data instanceof ArrayBuffer ? input.data.byteLength : input.data.byteLength;
   if (sizeBytes <= 0 || sizeBytes > MAX_UPLOAD_SIZE_BYTES) {
     throw new Error("Ukuran berkas harus antara 1 byte hingga 10 MB.");
   }

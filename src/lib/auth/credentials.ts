@@ -21,8 +21,7 @@ export function generateInviteToken(): string {
   return Buffer.from(bytes).toString("base64url");
 }
 
-const TEMP_PASSWORD_CHARSET =
-  "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+const TEMP_PASSWORD_CHARSET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
 
 export function generateTemporaryPassword(length = 14): string {
   const bytes = new Uint8Array(length);
@@ -42,10 +41,7 @@ export interface CreateCredentialUserInput {
   mustChangePassword?: boolean;
 }
 
-export async function createCredentialUser(
-  tx: DbOrTx,
-  input: CreateCredentialUserInput
-) {
+export async function createCredentialUser(tx: DbOrTx, input: CreateCredentialUserInput) {
   const email = normalizeEmail(input.email);
   const passwordHash = await hashPassword(input.password);
 
@@ -97,10 +93,7 @@ export async function updateCredentialPasswordAndRevokeSessions(
     });
   }
 
-  await tx
-    .update(users)
-    .set({ mustChangePassword, updatedAt: now })
-    .where(eq(users.id, userId));
+  await tx.update(users).set({ mustChangePassword, updatedAt: now }).where(eq(users.id, userId));
 
   await tx.delete(sessions).where(eq(sessions.userId, userId));
 }

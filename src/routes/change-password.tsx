@@ -3,19 +3,10 @@ import { KeyRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  completeFirstPasswordChangeFn,
-  getAppBootStateFn,
-} from "@/modules/onboarding/server";
+import { completeFirstPasswordChangeFn, getAppBootStateFn } from "@/modules/onboarding/server";
 
 export const Route = createFileRoute("/change-password")({
   loader: async () => {
@@ -74,8 +65,8 @@ function ChangePasswordPage() {
           </div>
           <CardTitle>Wajib Ganti Password</CardTitle>
           <CardDescription>
-            Demi keamanan akun <strong>{email}</strong>, ganti password sementara
-            sebelum mengakses dashboard.
+            Demi keamanan akun <strong>{email}</strong>, ganti password sementara sebelum mengakses
+            dashboard.
           </CardDescription>
         </CardHeader>
         <CardContent>

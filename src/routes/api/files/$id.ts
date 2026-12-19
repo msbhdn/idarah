@@ -15,23 +15,13 @@ function sanitizeHeaderFilename(name: string): string {
 export const Route = createFileRoute("/api/files/$id")({
   server: {
     handlers: {
-      GET: async ({
-        request,
-        params,
-      }: {
-        request: Request;
-        params: { id: string };
-      }) => {
+      GET: async ({ request, params }: { request: Request; params: { id: string } }) => {
         if (!uuidSchema.safeParse(params.id).success) {
           return new Response("ID berkas tidak valid.", { status: 400 });
         }
 
         const db = getDb();
-        const [fileRow] = await db
-          .select()
-          .from(files)
-          .where(eq(files.id, params.id))
-          .limit(1);
+        const [fileRow] = await db.select().from(files).where(eq(files.id, params.id)).limit(1);
 
         if (!fileRow) {
           return new Response("Berkas tidak ditemukan.", { status: 404 });
@@ -59,9 +49,7 @@ export const Route = createFileRoute("/api/files/$id")({
               headers: {
                 Location: signedUrl,
                 "Cache-Control":
-                  fileRow.visibility === "PRIVATE"
-                    ? "private, no-store"
-                    : "public, max-age=60",
+                  fileRow.visibility === "PRIVATE" ? "private, no-store" : "public, max-age=60",
               },
             });
           }
@@ -79,9 +67,7 @@ export const Route = createFileRoute("/api/files/$id")({
             "Content-Disposition": `inline; filename="${sanitizeHeaderFilename(fileRow.originalName)}"`,
             "X-Content-Type-Options": "nosniff",
             "Cache-Control":
-              fileRow.visibility === "PRIVATE"
-                ? "private, no-store"
-                : "public, max-age=3600",
+              fileRow.visibility === "PRIVATE" ? "private, no-store" : "public, max-age=3600",
           },
         });
       },

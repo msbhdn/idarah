@@ -63,10 +63,7 @@ export const DEFAULT_CONGREGANT_TAGS = [
   { name: "Marbot", color: "#475569" },
 ];
 
-export async function seedNewMosqueDefaults(
-  tx: DbOrTx,
-  mosqueId: string
-): Promise<void> {
+export async function seedNewMosqueDefaults(tx: DbOrTx, mosqueId: string): Promise<void> {
   await tx
     .insert(funds)
     .values(DEFAULT_FUNDS.map((f) => ({ ...f, mosqueId })))

@@ -20,10 +20,7 @@ export const mosqueRoleEnum = pgEnum("mosque_role", [
   "PENGAWAS",
 ]);
 
-export const fileVisibilityEnum = pgEnum("file_visibility", [
-  "PRIVATE",
-  "PUBLIC",
-]);
+export const fileVisibilityEnum = pgEnum("file_visibility", ["PRIVATE", "PUBLIC"]);
 
 export type MosqueRole = (typeof mosqueRoleEnum.enumValues)[number];
 export type FileVisibility = (typeof fileVisibilityEnum.enumValues)[number];
@@ -55,12 +52,8 @@ export const users = pgTable("users", {
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
   mustChangePassword: boolean("must_change_password").notNull().default(false),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const sessions = pgTable(
@@ -69,12 +62,8 @@ export const sessions = pgTable(
     id: uuid("id").defaultRandom().primaryKey(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     token: text("token").notNull().unique(),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
     userId: uuid("user_id")
@@ -107,12 +96,8 @@ export const accounts = pgTable(
     }),
     scope: text("scope"),
     password: text("password"),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("accounts_user_id_idx").on(table.userId)]
 );
@@ -122,12 +107,8 @@ export const verifications = pgTable("verifications", {
   identifier: text("identifier").notNull(),
   value: text("value").notNull(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const mosques = pgTable("mosques", {
@@ -140,10 +121,7 @@ export const mosques = pgTable("mosques", {
   logoFileId: uuid("logo_file_id").references((): AnyPgColumn => files.id, {
     onDelete: "set null",
   }),
-  letterheadConfig: jsonb("letterhead_config")
-    .$type<LetterheadConfig>()
-    .notNull()
-    .default({}),
+  letterheadConfig: jsonb("letterhead_config").$type<LetterheadConfig>().notNull().default({}),
   correspondenceFormat: text("correspondence_format")
     .notNull()
     .default("{SEQ}/DKM-{CODE}/{CLASS}/{ROMAN_MONTH}/{YEAR}"),
@@ -152,12 +130,8 @@ export const mosques = pgTable("mosques", {
     .notNull()
     .default(DEFAULT_PUBLIC_SETTINGS),
   isActive: boolean("is_active").notNull().default(true),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const files = pgTable(
@@ -176,9 +150,7 @@ export const files = pgTable(
     uploadedBy: uuid("uploaded_by").references(() => users.id, {
       onDelete: "set null",
     }),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("files_mosque_visibility_idx").on(table.mosqueId, table.visibility)]
 );
@@ -197,9 +169,7 @@ export const mosqueMembers = pgTable(
     // FK ke departments.id ditambahkan pada migrasi Fase 1
     departmentId: uuid("department_id"),
     isActive: boolean("is_active").notNull().default(true),
-    joinedAt: timestamp("joined_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     uniqueIndex("mosque_members_mosque_user_uq").on(table.mosqueId, table.userId),
@@ -225,14 +195,7 @@ export const mosqueInvitations = pgTable(
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     usedAt: timestamp("used_at", { withTimezone: true }),
     usedBy: uuid("used_by").references(() => users.id, { onDelete: "set null" }),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [
-    index("mosque_invitations_mosque_expires_idx").on(
-      table.mosqueId,
-      table.expiresAt
-    ),
-  ]
+  (table) => [index("mosque_invitations_mosque_expires_idx").on(table.mosqueId, table.expiresAt)]
 );

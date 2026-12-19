@@ -1,9 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  assertDepartmentScope,
-  getAllowedNavItems,
-  hasPermission,
-} from "@/lib/rbac";
+import { assertDepartmentScope, getAllowedNavItems, hasPermission } from "@/lib/rbac";
 
 describe("RBAC matrix (SPEC §3.3)", () => {
   test("ADMIN_KETUA manages users/settings/approvals but cannot verify tx or close findings", () => {
@@ -59,31 +55,19 @@ describe("RBAC matrix (SPEC §3.3)", () => {
 
   test("assertDepartmentScope restricts KOORDINATOR_BIDANG to assigned department", () => {
     expect(() =>
-      assertDepartmentScope(
-        { role: "KOORDINATOR_BIDANG", departmentId: "dept-1" },
-        "dept-1"
-      )
+      assertDepartmentScope({ role: "KOORDINATOR_BIDANG", departmentId: "dept-1" }, "dept-1")
     ).not.toThrow();
 
     expect(() =>
-      assertDepartmentScope(
-        { role: "KOORDINATOR_BIDANG", departmentId: "dept-1" },
-        "dept-2"
-      )
+      assertDepartmentScope({ role: "KOORDINATOR_BIDANG", departmentId: "dept-1" }, "dept-2")
     ).toThrow();
 
     expect(() =>
-      assertDepartmentScope(
-        { role: "KOORDINATOR_BIDANG", departmentId: null },
-        "dept-1"
-      )
+      assertDepartmentScope({ role: "KOORDINATOR_BIDANG", departmentId: null }, "dept-1")
     ).toThrow();
 
     expect(() =>
-      assertDepartmentScope(
-        { role: "ADMIN_KETUA", departmentId: null },
-        "dept-2"
-      )
+      assertDepartmentScope({ role: "ADMIN_KETUA", departmentId: null }, "dept-2")
     ).not.toThrow();
   });
 
@@ -92,8 +76,6 @@ describe("RBAC matrix (SPEC §3.3)", () => {
     expect(getAllowedNavItems("PENGAWAS").some((i) => i.key === "pengurus")).toBe(true);
     expect(getAllowedNavItems("BENDAHARA").some((i) => i.key === "pengurus")).toBe(false);
     expect(getAllowedNavItems("SEKRETARIS").some((i) => i.key === "pengurus")).toBe(false);
-    expect(
-      getAllowedNavItems("KOORDINATOR_BIDANG").some((i) => i.key === "pengurus")
-    ).toBe(false);
+    expect(getAllowedNavItems("KOORDINATOR_BIDANG").some((i) => i.key === "pengurus")).toBe(false);
   });
 });

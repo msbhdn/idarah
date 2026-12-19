@@ -7,6 +7,11 @@
     "build": "bun --bun vite build",
     "start": "bun run .output/server/index.mjs",
     "typecheck": "bunx tsc --noEmit",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check",
+    "check": "bun run lint && bun run fmt:check && bun run typecheck",
     "test": "bun test",
     "db:generate": "bunx drizzle-kit generate",
     "db:migrate": "bunx drizzle-kit migrate"
@@ -39,6 +44,8 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "drizzle-kit": "^0.31.11",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
     "typescript": "^7.1.2",
     "vite-tsconfig-paths": "^6.1.1"
   }

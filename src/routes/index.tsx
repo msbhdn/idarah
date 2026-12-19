@@ -4,13 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -77,9 +71,8 @@ function IndexPage() {
               {mosque?.phone && <p>Telepon: {mosque.phone}</p>}
               {mosque?.email && <p>Email: {mosque.email}</p>}
               <p className="pt-2">
-                Ringkasan keuangan publik, struktur pengurus aktif, program kerja,
-                dan dokumentasi kegiatan akan tampil di halaman ini pada fase
-                berikutnya.
+                Ringkasan keuangan publik, struktur pengurus aktif, program kerja, dan dokumentasi
+                kegiatan akan tampil di halaman ini pada fase berikutnya.
               </p>
             </CardContent>
           </Card>
@@ -144,9 +137,8 @@ function IndexPage() {
             Administrasi DKM yang tertib, amanah, dan transparan.
           </h1>
           <p className="text-muted-foreground">
-            Daftarkan masjid Anda untuk mengelola kelembagaan, arsip surat &amp;
-            jamaah, keuangan berbasis ISAK 35, serta pengawasan internal dengan
-            jejak audit lengkap.
+            Daftarkan masjid Anda untuk mengelola kelembagaan, arsip surat &amp; jamaah, keuangan
+            berbasis ISAK 35, serta pengawasan internal dengan jejak audit lengkap.
           </p>
           <div className="flex items-center gap-2 text-sm text-muted-foreground pt-2">
             <ShieldCheck className="h-4 w-4 text-primary" />

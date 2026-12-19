@@ -1,22 +1,9 @@
-import {
-  boolean,
-  pgEnum,
-  pgTable,
-  text,
-  uniqueIndex,
-  uuid,
-} from "drizzle-orm/pg-core";
+import { boolean, pgEnum, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { mosques } from "./core";
 
-export const fundRestrictionEnum = pgEnum("fund_restriction_type", [
-  "UNRESTRICTED",
-  "RESTRICTED",
-]);
+export const fundRestrictionEnum = pgEnum("fund_restriction_type", ["UNRESTRICTED", "RESTRICTED"]);
 
-export const txCategoryTypeEnum = pgEnum("tx_category_type", [
-  "INCOME",
-  "EXPENSE",
-]);
+export const txCategoryTypeEnum = pgEnum("tx_category_type", ["INCOME", "EXPENSE"]);
 
 export const funds = pgTable(
   "funds",
@@ -46,10 +33,6 @@ export const transactionCategories = pgTable(
     isActive: boolean("is_active").notNull().default(true),
   },
   (table) => [
-    uniqueIndex("tx_categories_mosque_type_name_uq").on(
-      table.mosqueId,
-      table.type,
-      table.name
-    ),
+    uniqueIndex("tx_categories_mosque_type_name_uq").on(table.mosqueId, table.type, table.name),
   ]
 );

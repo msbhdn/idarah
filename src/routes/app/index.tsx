@@ -4,13 +4,7 @@ import { DashboardHome } from "@/components/layout/DashboardHome";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { authClient } from "@/lib/auth/client";
 import { ROLE_LABELS } from "@/lib/rbac";
 
@@ -120,8 +114,7 @@ function AppIndexPage() {
             <CardHeader>
               <CardTitle>Belum Tergabung ke Masjid</CardTitle>
               <CardDescription>
-                Daftarkan masjid baru atau buka link undangan dari Admin/Ketua
-                masjid Anda.
+                Daftarkan masjid baru atau buka link undangan dari Admin/Ketua masjid Anda.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -133,11 +126,7 @@ function AppIndexPage() {
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
             {boot.memberships.map((m) => (
-              <Link
-                key={m.mosqueId}
-                to="/app/$slug"
-                params={{ slug: m.mosqueSlug }}
-              >
+              <Link key={m.mosqueId} to="/app/$slug" params={{ slug: m.mosqueSlug }}>
                 <Card className="hover:border-primary transition-colors cursor-pointer h-full">
                   <CardHeader>
                     <div className="flex items-center justify-between gap-2">

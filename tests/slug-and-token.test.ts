@@ -1,9 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  generateInviteToken,
-  generateTemporaryPassword,
-  hashToken,
-} from "@/lib/auth/credentials";
+import { generateInviteToken, generateTemporaryPassword, hashToken } from "@/lib/auth/credentials";
 import { RESERVED_SLUGS, validateMosqueSlug } from "@/lib/tenant";
 
 describe("slug validation and token hashing", () => {

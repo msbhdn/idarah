@@ -173,21 +173,12 @@ export async function requireMosqueAccess(
       .where(and(eq(mosques.id, target.mosqueId), eq(mosques.isActive, true)))
       .limit(1);
   } else if (isSelfHost()) {
-    [mosqueRow] = await db
-      .select()
-      .from(mosques)
-      .where(eq(mosques.isActive, true))
-      .limit(1);
+    [mosqueRow] = await db.select().from(mosques).where(eq(mosques.isActive, true)).limit(1);
   } else if (target.slug) {
     [mosqueRow] = await db
       .select()
       .from(mosques)
-      .where(
-        and(
-          eq(mosques.slug, target.slug.toLowerCase()),
-          eq(mosques.isActive, true)
-        )
-      )
+      .where(and(eq(mosques.slug, target.slug.toLowerCase()), eq(mosques.isActive, true)))
       .limit(1);
   }
 
@@ -208,11 +199,7 @@ export async function requireMosqueAccess(
     .limit(1);
 
   if (!member) {
-    throw new HttpError(
-      403,
-      "FORBIDDEN",
-      "Anda bukan pengurus aktif pada masjid ini."
-    );
+    throw new HttpError(403, "FORBIDDEN", "Anda bukan pengurus aktif pada masjid ini.");
   }
 
   if (permission && !hasPermission(member.role as MosqueRole, permission)) {
