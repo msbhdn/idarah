@@ -1,0 +1,300 @@
+# Spesifikasi Produk & Fungsional — Idarah
+
+> Dokumen ini mendefinisikan **apa yang dibangun** pada aplikasi **Idarah**: tujuan produk, ruang lingkup v1, peran & hak akses, aturan bisnis serta spesifikasi fungsional 4 modul utama dan halaman publik, hingga roadmap implementasi bertahap.
+>
+> Untuk arsitektur teknis, isolasi multi-tenant, tech stack, skema database, struktur direktori, dan peta routing (yang terus dirawat seiring perkembangan sistem), lihat [ARCHITECTURE.md](./ARCHITECTURE.md).
+
+---
+
+## 1. Ringkasan Produk & Tujuan
+
+**Idarah** adalah aplikasi web administrasi Dewan Kemakmuran Masjid (DKM) yang dirancang untuk membantu pengurus masjid mengelola organisasi secara tertib, akuntabel, dan transparan melalui **4 modul inti terintegrasi** serta **Halaman Publik Transparan** untuk jamaah.
+
+### 4 Modul Inti
+1. **Perencanaan & Kelembagaan** — Periode kepengurusan historis, bidang & tupoksi, dokumen legalitas dengan pengingat masa berlaku, serta Program Kerja (Proker) beserta RAB dan alur persetujuan.
+2. **Administrasi & Arsip** — Pencatatan surat masuk/keluar dengan penomoran otomatis, disposisi, arsip digital, generator PDF surat keluar berkop masjid, data jamaah (internal-only) berbasis KK & individu, serta dokumentasi kegiatan.
+3. **Keuangan** — Buku kas multi-akun & multi-dana dengan pemisahan Dana Tidak Terikat vs Terikat (prinsip amanah **ISAK 35**), pencatatan langsung oleh Bendahara tanpa hapus permanen (*Void* beralasan), verifikasi pasca-pencatatan oleh Pengawas, Tutup Buku bulanan, dan ekspor laporan (PDF & Excel).
+4. **Pengawasan & Evaluasi** — Dashboard pengawasan lintas modul, Audit Log sistem *append-only*, evaluasi kepatuhan & amanah Program Kerja, serta pelacakan temuan & tindak lanjut.
+
+### Halaman Publik Transparan
+- Dapat diakses jamaah **tanpa login** (tidak ada portal login jamaah pada versi awal).
+- Menampilkan profil masjid, struktur pengurus periode aktif, ringkasan keuangan sesuai pengaturan privasi DKM, program kerja publik, dan dokumentasi kegiatan publik.
+
+### Prinsip Desain Produk
+- **Amanah & Transparansi**: Setiap mutasi dana dan data penting tercatat di Audit Log yang tidak dapat diubah/dihapus; dana terikat (Zakat, Wakaf, Pembangunan, dll.) tidak tercampur dengan kas operasional umum.
+- **Pemisahan Wewenang (*Segregation of Duties*)**: Pencatatan, persetujuan program, dan verifikasi/audit dipisahkan melalui role preset yang jelas (misal: `BENDAHARA` mencatat transaksi, `PENGAWAS` memverifikasi dan menutup temuan).
+- **Ramah Operasional DKM di Indonesia**: Tidak mewajibkan server email/SMTP untuk menambah pengurus (dukungan link undangan WhatsApp & akun password sementara), serta antarmuka buku kas yang mudah dipahami bendahara awam namun patuh prinsip akuntansi nirlaba ISAK 35.
+- **Satu Codebase Dual-Mode**: Mendukung mode **SaaS** (banyak masjid dalam satu platform) dan **Self-Host** (satu instalasi untuk satu masjid) agar pengelola masjid dapat memilih opsi sesuai kemampuan dan kebutuhan.
+
+---
+
+## 2. Model Penggunaan & Ruang Lingkup v1
+
+### 2.1 Mode Penggunaan (`Self-Host` vs `SaaS`)
+
+| Aspek Pengguna | Mode `self-host` | Mode `saas` |
+| --- | --- | --- |
+| Jumlah Masjid | 1 masjid default per instalasi | Banyak masjid dalam satu platform |
+| Inisialisasi Awal | *First-boot setup wizard* membuat 1 masjid default + akun `ADMIN_KETUA` pertama | Halaman landing & form registrasi masjid baru |
+| Registrasi Masjid Baru | Dinonaktifkan setelah setup awal selesai | Aktif (pendaftar otomatis menjadi `ADMIN_KETUA` masjidnya) |
+| Akses Halaman Publik | Langsung di `/` | Di `/[slug]` per masjid |
+| Keanggotaan Multi-Masjid | Tidak relevan (1 masjid) | 1 akun user dapat bergabung di >1 masjid dengan role berbeda |
+| Billing & Langganan | Tidak ada | **Tidak termasuk pada v1** |
+
+### 2.2 Di Luar Cakupan v1
+- Sistem paket, kuota, maupun *billing*/langganan SaaS.
+- Routing subdomain (`[slug].domain.id`) atau *custom domain* per masjid.
+- Portal login khusus jamaah (riwayat donasi pribadi, pendaftaran kegiatan, atau kotak aspirasi).
+- Integrasi email/SMTP wajib untuk undangan maupun reset password.
+- Akuntansi *double-entry* penuh (jurnal debit-kredit / buku besar / neraca).
+- Pembahasan infrastruktur *deployment* (Docker, Compose, reverse proxy, CI/CD, backup, hosting) — dijadwalkan terpisah.
+
+### 2.3 Alur Onboarding Pengurus (Tanpa Wajib SMTP)
+Karena masjid pada mode self-host belum tentu memiliki server email/SMTP, penambahan pengurus menyediakan dua alur resmi tanpa ketergantungan email keluar:
+1. **Link Undangan (*Invite Link*)**:
+   - `ADMIN_KETUA` memilih role (dan bidang bila `KOORDINATOR_BIDANG`), lalu sistem membuat link bertoken unik bertenggat waktu (default 7 hari, sekali pakai).
+   - Admin menyalin link undangan untuk dibagikan langsung melalui WhatsApp atau kanal komunikasi pengurus.
+   - Penerima membuka link, mengisi nama, email, dan password (atau langsung menerima undangan bila sudah memiliki akun di mode SaaS).
+2. **Pembuatan Akun Langsung**:
+   - `ADMIN_KETUA` membuat akun pengurus dengan email dan password sementara.
+   - Pengurus **wajib mengganti password** saat login pertama (`must_change_password = true`) sebelum dapat mengakses dashboard.
+3. **Reset Password (Tanpa SMTP)**:
+   - Pada v1 tanpa SMTP, `ADMIN_KETUA` dapat mereset password pengurus masjidnya melalui generasi password sementara (wajib diganti saat login berikutnya) dan tercatat di Audit Log.
+
+---
+
+## 3. Peran Pengguna & Matriks Hak Akses (RBAC)
+
+### 3.1 Pemisahan Role Akses vs Jabatan Organisasi
+Sistem secara tegas memisahkan:
+- **Role Akses Sistem**: Menentukan wewenang pengguna di dalam aplikasi (preset 5 role tetap).
+- **Jabatan Organisasi**: Nama jabatan aktual di SK DKM (contoh: *Ketua Umum*, *Wakil Ketua*, *Sekretaris I*, *Bendahara II*, *Koordinator Bidang Dakwah*, *Anggota Bidang Sosial*, *Dewan Pengawas*) yang terikat pada **periode kepengurusan** tertentu dan menyimpan riwayat lintas periode.
+
+Dengan pemisahan ini, pergantian periode kepengurusan tidak merusak jejak audit pengguna, dan setiap masjid bebas menyusun struktur jabatan unik dengan tetap memakai 5 role akses yang sederhana.
+
+### 3.2 5 Role Preset Sistem
+1. **`ADMIN_KETUA`** — Penanggung jawab utama masjid, mengelola pengaturan masjid, manajemen akun/undangan pengurus, periode kepengurusan, serta persetujuan Program Kerja.
+2. **`SEKRETARIS`** — Mengelola struktur & tupoksi, dokumen legalitas, surat-menyurat & disposisi, data jamaah, serta dokumentasi kegiatan.
+3. **`BENDAHARA`** — Mengelola akun kas/bank, pos dana, kategori, pencatatan transaksi (langsung tanpa approval pra-pencatatan), pembatalan (*Void*) beralasan, Tutup Buku bulanan, dan laporan keuangan.
+4. **`KOORDINATOR_BIDANG`** — Mengelola draf & progres Program Kerja serta dokumentasi kegiatan **terbatas pada bidang yang ditugaskan**, serta dapat membaca data ringkas terkait bidangnya.
+5. **`PENGAWAS`** — Fungsi kontrol & audit (akses baca luas lintas seluruh modul), memverifikasi transaksi keuangan pasca-pencatatan, membaca Audit Log penuh, menulis evaluasi Program Kerja, serta membuka & menutup (`CLOSED`) temuan pengawasan.
+
+### 3.3 Matriks Permission
+
+Keterangan: **C** = Create, **R** = Read, **U** = Update, **D/V** = Delete/Void (sesuai aturan modul), **A** = Approve/Verify/Close, **Own** = Terbatas pada bidang (`department_id`) yang ditugaskan, **—** = Tidak ada akses.
+
+| Modul / Fitur | `ADMIN_KETUA` | `SEKRETARIS` | `BENDAHARA` | `KOORDINATOR_BIDANG` | `PENGAWAS` |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| **Pengaturan Masjid & Publikasi** | R, U | R | R | R | R |
+| **Manajemen User & Link Undangan** | C, R, U, D | — | — | — | R |
+| **M1: Periode Kepengurusan & Bidang/Tupoksi** | C, R, U, A | C, R, U | R | R | R |
+| **M1: Dokumen Legalitas** | C, R, U, D | C, R, U | R | R | R |
+| **M1: Program Kerja & RAB** | R, U, A | R | R | C, R, U (Own) | R |
+| **M2: Surat Masuk/Keluar & Template** | R, A (disposisi) | C, R, U | R | R (terdisposisi) | R |
+| **M2: Data Jamaah (KK & Individu)** | R | C, R, U, D | R (tautan transaksi) | — | R |
+| **M2: Dokumentasi Kegiatan** | R, U | C, R, U | R | C, R, U (Own) | R |
+| **M3: Akun Kas, Pos Dana & Kategori** | R | R | C, R, U | R | R |
+| **M3: Transaksi Keuangan** | R | — | C, R, U, V (Void) | R (Proker Own) | R, A (Verifikasi) |
+| **M3: Tutup Buku Bulanan** | R, A (unlock\*) | — | C, R (Tutup) | — | R |
+| **M3: Laporan & Ekspor Keuangan** | R (Export) | R (Ringkas) | R (Export) | R (Proker Own) | R (Export) |
+| **M4: Dashboard Pengawasan** | R | R | R | R (Own) | R |
+| **M4: Audit Log Sistem** | R | — | — | — | R |
+| **M4: Evaluasi Program Kerja** | R | R | R | R (Own) | C, R, U |
+| **M4: Temuan & Tindak Lanjut** | R, U (tindak lanjut) | R, U (tindak lanjut) | R, U (tindak lanjut) | R, U (Own) | C, R, U, A (Close) |
+
+> \*Pembukaan kembali (*unlock*) bulan yang sudah Tutup Buku oleh `ADMIN_KETUA` wajib menyertakan alasan tertulis dan selalu tercatat di Audit Log sistem. Untuk prinsip *segregation of duties*, `ADMIN_KETUA` tidak memverifikasi transaksi keuangan dan tidak menutup temuan pengawasan secara sepihak—kewenangan tersebut berada di `PENGAWAS`.
+
+---
+
+## 4. Spesifikasi Fungsional 4 Modul Utama & Halaman Publik
+
+### 4.1 Modul 1 — Perencanaan & Kelembagaan
+
+1. **Periode Kepengurusan**
+   - Status periode: `DRAFT` → `ACTIVE` → `ARCHIVED`.
+   - Hanya boleh ada **1 periode `ACTIVE`** per masjid pada satu waktu.
+   - Data periode lama tetap tersimpan utuh sebagai arsip historis untuk perbandingan kinerja antar periode.
+
+2. **Bidang/Seksi, Struktur Pengurus & Tupoksi**
+   - Bidang dapat dibuat fleksibel sesuai kebutuhan masjid (contoh: *Idarah/Kesekretariatan*, *Imarah/Peribadatan & Dakwah*, *Riayah/Sarana & Prasarana*, *Sosial & ZISWAF*, *Remaja Masjid*).
+   - Setiap bidang memiliki deskripsi dan daftar/dokumen **Tupoksi** tertulis.
+   - Setiap jabatan pada struktur pengurus mencatat nama pengurus, judul jabatan, bidang (opsional untuk pengurus inti), tautan opsional ke akun sistem, kontak, dan status tampil di halaman publik.
+
+3. **Repositori Dokumen Legalitas**
+   - Kategori dokumen: `SK_DKM`, `AKTA_WAKAF`, `SERTIFIKAT_TANAH`, `IMB_PBG`, `NPWP`, `AD_ART`, `REKENING_RESMI`, `LAINNYA`.
+   - Metadata: nomor dokumen, penerbit, tanggal terbit, tanggal berlaku/kedaluwarsa (opsional untuk dokumen seumur hidup), serta lampiran berkas privat.
+   - **Pengingat Masa Berlaku**: Sistem menandai status dokumen secara otomatis menjadi:
+     - `VALID` (berlaku > 60 hari atau tanpa batas waktu),
+     - `EXPIRING_SOON` (tersisa `<= 60 hari` menuju tanggal kedaluwarsa),
+     - `EXPIRED` (sudah melewati tanggal kedaluwarsa).
+   - Status ini muncul sebagai indikator peringatan di Dashboard Utama dan Dashboard Pengawasan.
+
+4. **Program Kerja (Proker) & RAB**
+   - Terikat ke periode kepengurusan dan bidang.
+   - Mencakup judul, deskripsi, tujuan/output, jadwal pelaksanaan (mulai–selesai), estimasi anggaran/RAB (Rupiah penuh), rincian item RAB opsional, persentase progres (`0–100`), dan flag `is_public`.
+   - **Alur Persetujuan (State Machine)**:
+     - `DRAFT` → `SUBMITTED` (diajukan oleh `KOORDINATOR_BIDANG` / `ADMIN_KETUA`)
+     - `SUBMITTED` → `APPROVED` atau dikembalikan ke `DRAFT` dengan catatan revisi (khusus `ADMIN_KETUA`)
+     - `APPROVED` → `IN_PROGRESS` → `COMPLETED`
+     - `CANCELLED` (dengan alasan wajib oleh `ADMIN_KETUA`)
+   - **Integrasi Keuangan**: Nilai *realisasi anggaran* Proker dihitung langsung (agregasi) dari transaksi `EXPENSE` berstatus `POSTED` di Modul 3 yang ditautkan ke Proker terkait.
+
+---
+
+### 4.2 Modul 2 — Administrasi & Arsip
+
+1. **Surat Masuk & Surat Keluar**
+   - Jenis: `INCOMING` (Surat Masuk) dan `OUTGOING` (Surat Keluar).
+   - **Penomoran Otomatis per Masjid**: Konfigurasi pola nomor pada pengaturan masjid (misal: `{SEQ}/DKM-{CODE}/{CLASS}/{ROMAN_MONTH}/{YEAR}`). Nomor urut dibuat otomatis per `(masjid, arah surat, tahun)` dan dijamin tidak pernah ganda.
+   - Metadata: perihal, pengirim/tujuan, tanggal surat, klasifikasi/kode surat, tingkat sifat (Biasa/Penting/Rahasia), lampiran scan/PDF, dan status (`RECORDED`, `SENT`, `ARCHIVED`).
+   - **Disposisi Surat**: Pengiriman arahan tindak lanjut atas surat masuk ke bidang/pengurus tertentu dengan status `PENDING → IN_PROGRESS → DONE` beserta catatan hasil tindak lanjut.
+   - **Generator PDF Surat Keluar**: Template dasar berkop masjid (logo, nama, alamat, dan kontak resmi dari profil masjid), dukungan placeholder standar (`{{nomor_surat}}`, `{{tanggal}}`, `{{perihal}}`, `{{tujuan}}`, `{{isi_surat}}`, `{{penandatangan}}`, `{{jabatan}}`), dan unduhan PDF siap cetak/tanda tangan.
+
+2. **Data Jamaah**
+   - **Strictly internal-only**: Tidak pernah diekspos ke Halaman Publik.
+   - Berbasis **Keluarga / KK** (kepala keluarga, alamat, wilayah **RT/RW**, nomor telepon rumah, catatan internal) dan **Individu** (terikat opsional ke KK, nama lengkap, jenis kelamin, tanggal lahir opsional, no. HP/WhatsApp, peran dalam keluarga, catatan internal).
+   - Sistem **kategori/tag fleksibel** per masjid, dengan preset bawaan: `Mustahik`, `Muzakki`, `Donatur Tetap`, `Yatim`, `Dhuafa`, `Remaja Masjid`, `Marbot`, serta kemampuan menambah tag custom.
+   - Dapat ditautkan secara opsional ke transaksi pemasukan (donatur) atau pengeluaran (penerima penyaluran/santunan) pada Modul 3.
+
+3. **Dokumentasi Kegiatan**
+   - Dapat ditautkan opsional ke Program Kerja dan bidang.
+   - Mencakup judul kegiatan, tanggal & lokasi, berita acara/notulensi ringkas, jumlah kehadiran atau lampiran daftar hadir, galeri foto & dokumen pendukung, serta flag `is_public` (menentukan apakah foto & ringkasan kegiatan tampil di Halaman Publik).
+
+---
+
+### 4.3 Modul 3 — Keuangan
+
+Prinsip utama: **Buku Kas Multi-Akun & Multi-Dana** yang mudah dipahami bendahara DKM namun mematuhi prinsip pemisahan dana amanah sesuai **ISAK 35**.
+
+1. **Akun Kas / Bank**
+   - Jenis: `CASH` (Kas Tunai/Brankas), `BANK` (Rekening Bank), `EWALLET` (QRIS/E-Wallet).
+   - Menyimpan nama akun, nomor rekening/atas nama (opsional), saldo awal, dan status aktif.
+
+2. **Pos Dana / Fund (Pemisahan ISAK 35)**
+   - Klasifikasi wajib:
+     - `UNRESTRICTED` (**Dana Tidak Terikat**): contoh *Kas Operasional Masjid*, *Infak Jumat*.
+     - `RESTRICTED` (**Dana Terikat**): contoh *Zakat*, *Wakaf*, *Dana Pembangunan*, *Santunan Yatim & Dhuafa*, *Tabungan Qurban*.
+   - Setiap transaksi pemasukan dan pengeluaran **wajib** menyebutkan Pos Dana, sehingga saldo amanah setiap pos selalu terpisah dan tidak saling bercampur.
+
+3. **Kategori Transaksi**
+   - Tipe: `INCOME` atau `EXPENSE`, dengan preset bawaan khas masjid:
+     - *Pemasukan*: Infak Jumat, Infak Harian/Kotak Amal, Donasi/Transfer, Zakat Fitrah/Mal, Wakaf.
+     - *Pengeluaran*: Operasional Listrik/Air/Internet, Honor Imam/Khatib/Marbot, Kebersihan & Perawatan, Kegiatan Dakwah, Penyaluran Zakat/Santunan, Pembangunan/Renovasi.
+
+4. **Pencatatan Transaksi**
+   - Tipe: `INCOME` (Pemasukan), `EXPENSE` (Pengeluaran), atau `TRANSFER` (Mutasi antar akun kas/bank, dengan peringatan khusus apabila melibatkan perpindahan dari pos `RESTRICTED` ke `UNRESTRICTED` serta catatan wajib).
+   - **Pencatatan Langsung Tanpa Approval Pra-Pencatatan**: `BENDAHARA` langsung mencatat transaksi dengan status `POSTED`. Tidak ada alur pengajuan/persetujuan sebelum transaksi masuk saldo resmi.
+   - Tautan opsional:
+     - Program Kerja (untuk menghitung realisasi RAB Proker di Modul 1 & 4),
+     - Data Jamaah / KK (donatur atau penerima terdaftar), atau nama bebas (misal `"Hamba Allah"`).
+   - Lampiran bukti transaksi (kwitansi, struk, mutasi transfer) disimpan secara privat.
+
+5. **Integritas Data — Tanpa Hapus Permanen (*Void* Beralasan)**
+   - Transaksi yang sudah tercatat **tidak boleh dihapus permanen**.
+   - Koreksi/pembatalan hanya dilakukan melalui aksi **Void**: status berubah menjadi `VOIDED` dengan alasan pembatalan wajib, identitas pembatal, dan waktu pembatalan.
+   - Transaksi `VOIDED` tetap terlihat pada riwayat & audit trail namun dikecualikan dari perhitungan saldo dan laporan aktif.
+
+6. **Verifikasi Pasca-Pencatatan oleh Pengawas**
+   - Setiap transaksi `POSTED` memiliki status verifikasi:
+     - `UNVERIFIED` (default saat baru dicatat Bendahara),
+     - `VERIFIED` (telah dicek & sesuai bukti oleh `PENGAWAS`),
+     - `NEEDS_CLARIFICATION` (memerlukan penjelasan/perbaikan bukti dari Bendahara + catatan wajib).
+   - Verifikasi tidak menghalangi pembaruan saldo real-time, namun dashboard keuangan & halaman publik dapat menampilkan indikator persentase transaksi yang telah diverifikasi Pengawas.
+
+7. **Tutup Buku Bulanan (*Period Lock*)**
+   - Pada akhir bulan, `BENDAHARA` menjalankan **Tutup Buku** untuk bulan berjalan.
+   - Sistem menyimpan *snapshot* saldo per akun kas & per pos dana serta mengunci periode tersebut (`LOCKED`).
+   - Selama periode terkunci, penambahan transaksi baru, penyuntingan, maupun *Void* pada tanggal dalam bulan tersebut **ditolak oleh sistem**.
+   - Pembukaan kembali (`UNLOCKED`) hanya dimungkinkan dalam kasus luar biasa oleh `ADMIN_KETUA` dengan alasan wajib yang langsung tercatat di Audit Log.
+
+8. **Pelaporan & Ekspor**
+   - **Laporan Jumat (Mingguan)** — ringkas, siap ditempel di papan pengumuman atau dibacakan sebelum shalat Jumat.
+   - **Laporan Bulanan & Tahunan** — arus kas masuk/keluar, saldo awal & akhir per akun dan per pos dana.
+   - **Ringkasan per Pos Dana (ISAK 35)** — memisahkan secara tegas saldo & mutasi Dana Tidak Terikat vs Dana Terikat.
+   - **Realisasi Anggaran Proker (RAB vs Aktual)** — terhubung dengan Modul 1.
+   - Seluruh laporan mendukung ekspor **PDF** dan **Excel `.xlsx`**.
+
+---
+
+### 4.4 Modul 4 — Pengawasan & Evaluasi
+
+1. **Dashboard Pengawasan**
+   - Panel terpadu yang menampilkan:
+     - Realisasi anggaran Program Kerja vs RAB dan status jadwal (tepat waktu / terlambat / over-budget),
+     - Status verifikasi transaksi keuangan (`UNVERIFIED`, `VERIFIED`, `NEEDS_CLARIFICATION`) per bulan,
+     - Daftar dokumen legalitas berstatus `EXPIRING_SOON` atau `EXPIRED`,
+     - Ringkasan temuan pengawasan yang masih terbuka berdasarkan tingkat keparahan (`HIGH`/`MEDIUM`/`LOW`).
+
+2. **Audit Log Sistem (*Immutable / Append-Only*)**
+   - Setiap operasi mutasi penting lintas 4 modul dan manajemen akses (create, update, void, verify, approve, lock/unlock, invite, reset password, role change) direkam secara otomatis dan tidak dapat diubah maupun dihapus.
+   - Mencatat aktor, aksi, tipe & ID entitas, snapshot data sebelum & sesudah perubahan, alasan (bila ada), serta waktu kejadian.
+
+3. **Evaluasi Program Kerja**
+   - `PENGAWAS` dapat memberikan evaluasi terhadap setiap Program Kerja (berjalan maupun selesai).
+   - Status kesesuaian aturan & amanah:
+     - `COMPLIANT` (Sesuai aturan & amanah),
+     - `NEEDS_IMPROVEMENT` (Perlu perbaikan),
+     - `NON_COMPLIANT` (Tidak sesuai / terdapat penyimpangan).
+   - Mencatat catatan evaluasi, temuan ringkas, dan rekomendasi perbaikan.
+
+4. **Pelacakan Temuan & Tindak Lanjut**
+   - Dapat ditautkan ke sumber masalah: transaksi keuangan, program kerja, surat, dokumen legalitas, atau bersifat umum (`GENERAL`).
+   - Tingkat keparahan: `LOW`, `MEDIUM`, `HIGH`.
+   - Alur status:
+     - `OPEN` → `IN_PROGRESS` → `RESOLVED` (diperbarui oleh pengurus penanggung jawab disertai catatan & bukti tindak lanjut)
+     - `RESOLVED` → `CLOSED` (atau dikembalikan ke `IN_PROGRESS` jika belum memadai) — **khusus oleh `PENGAWAS`**.
+
+---
+
+### 4.5 Halaman Publik Transparan
+
+Diakses tanpa login melalui `/` (mode `self-host`) atau `/[slug]` (mode `saas`):
+- **Profil Masjid**: nama, alamat, kontak resmi, logo, foto sampul, dan jadwal/info umum masjid.
+- **Struktur Pengurus Periode Aktif**: hanya jabatan yang ditandai tampil publik (nomor kontak pribadi disembunyikan secara default kecuali diizinkan).
+- **Transparansi Keuangan** (dikendalikan via pengaturan publikasi masjid `public_settings`):
+  - `show_fund_balances` (default: `true`) — menampilkan total saldo per pos dana (Tidak Terikat vs Terikat).
+  - `show_recent_transactions` (default: `false` / opsional) — menampilkan daftar ringkas mutasi terbaru.
+  - `anonymize_donors` (default: `true`) — menampilkan nama donatur sebagai `"Hamba Allah"` atau inisial saja.
+  - `show_verification_badge` (default: `true`) — menampilkan persentase transaksi yang sudah diverifikasi Pengawas.
+- **Program Kerja Publik**: daftar Proker berstatus `is_public = true` beserta progres dan ringkasan serapan anggaran (bila diaktifkan).
+- **Dokumentasi Kegiatan Publik**: galeri foto & ringkasan kegiatan dengan `is_public = true`.
+- **Batasan Privasi Mutlak**: Data Jamaah, Surat-Menyurat, Dokumen Legalitas privat, Audit Log, dan Temuan Internal **tidak pernah** ditampilkan di halaman publik.
+
+---
+
+## 5. Roadmap Implementasi Bertahap
+
+### Fase 0 — Fondasi, Auth, Multi-Tenancy & Storage
+- Inisialisasi proyek TanStack Start + Vite + Bun + TypeScript + Tailwind CSS + shadcn/ui.
+- Setup koneksi PostgreSQL + Drizzle ORM + `drizzle-kit` + validasi environment (`DEPLOYMENT_MODE`, `STORAGE_DRIVER`).
+- Implementasi Better Auth (Email + Password), `must_change_password`, *first-boot setup wizard* (`self-host`), registrasi masjid (`saas`), serta mekanisme **Link Undangan** & pembuatan akun langsung.
+- Implementasi tenant resolver, RBAC guard 5 role preset, `auditService.record()`, `StorageAdapter` (`local` & `s3`), dan endpoint aman `/api/files/$id`.
+- Seeding default saat masjid baru dibuat (pos dana dasar ISAK 35, kategori transaksi standar, tag jamaah awal).
+
+### Fase 1 — Modul 1 (Perencanaan & Kelembagaan)
+- CRUD Periode Kepengurusan (`DRAFT`/`ACTIVE`/`ARCHIVED`), Bidang & Tupoksi, dan Struktur Pengurus.
+- Repositori Dokumen Legalitas + unggah berkas privat + logika pengingat masa berlaku (`VALID`/`EXPIRING_SOON`/`EXPIRED`).
+- Program Kerja & item RAB dengan alur persetujuan (`DRAFT → SUBMITTED → APPROVED → IN_PROGRESS → COMPLETED / CANCELLED`).
+
+### Fase 2 — Modul 3 (Keuangan) & Transparansi Publik Inti
+- CRUD Akun Kas/Bank, Pos Dana (`UNRESTRICTED` vs `RESTRICTED`), dan Kategori Transaksi.
+- Pencatatan transaksi langsung (`INCOME`, `EXPENSE`, `TRANSFER`) dengan nominal Rupiah penuh, unggah bukti, tautan opsional ke Proker, dan fitur **Void** beralasan (tanpa hapus permanen).
+- Verifikasi pasca-pencatatan oleh `PENGAWAS` (`UNVERIFIED`/`VERIFIED`/`NEEDS_CLARIFICATION`).
+- Tutup Buku Bulanan (*Period Lock*) + snapshot saldo & unlock beralasan oleh `ADMIN_KETUA`.
+- Laporan Jumat, Bulanan, Tahunan, Ringkasan Pos Dana (ISAK 35), Realisasi RAB Proker + ekspor PDF & Excel `.xlsx`.
+- Halaman Publik Transparan awal (profil, struktur pengurus aktif, ringkasan kas sesuai `public_settings`, Proker publik).
+
+### Fase 3 — Modul 2 (Administrasi & Arsip)
+- Agenda Surat Masuk/Keluar, penomoran otomatis atomik per masjid/tahun, disposisi surat, dan arsip file scan/PDF.
+- Template dasar & generator PDF Surat Keluar berkop masjid.
+- Data Jamaah berbasis KK & Individu, wilayah RT/RW, tag fleksibel (internal-only), serta integrasi tautan opsional ke transaksi keuangan di Modul 3.
+- Dokumentasi Kegiatan + galeri foto/lampiran + integrasi ke Halaman Publik (`is_public`).
+
+### Fase 4 — Modul 4 (Pengawasan & Evaluasi) & Pemolesan
+- Dashboard Pengawasan lintas modul (realisasi Proker vs RAB, status verifikasi keuangan, legalitas akan berakhir, temuan aktif).
+- Antarmuka penelusuran Audit Log (filter aktor, modul, tanggal, entitas, diff data sebelum/sesudah).
+- Evaluasi Program Kerja oleh `PENGAWAS`.
+- Sistem Temuan & Tindak Lanjut (`OPEN → IN_PROGRESS → RESOLVED → CLOSED`) dengan penugasan & penutupan khusus `PENGAWAS`.
+- Pengujian menyeluruh isolasi tenant, RBAC matrix, *edge cases* Tutup Buku/Void/penomoran atomik, serta responsivitas mobile.
+
+*Pembahasan teknis deployment — Docker, hosting SaaS, backup, dan monitoring — dijadwalkan terpisah.*
