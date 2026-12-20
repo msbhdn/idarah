@@ -12,8 +12,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input, Select } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -301,18 +308,22 @@ export function PengurusPage({
                   <TableCell>
                     {canManage ? (
                       <Select
-                        className="h-8 w-44 text-xs"
                         disabled={busy}
                         value={m.role}
-                        onChange={(e) =>
-                          handleUpdateMember(m, e.target.value as MosqueRole, m.isActive)
+                        onValueChange={(value) =>
+                          handleUpdateMember(m, value as MosqueRole, m.isActive)
                         }
                       >
-                        {ROLE_OPTIONS.map((r) => (
-                          <option key={r} value={r}>
-                            {ROLE_LABELS[r]}
-                          </option>
-                        ))}
+                        <SelectTrigger size="sm" className="w-44 text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {ROLE_OPTIONS.map((r) => (
+                            <SelectItem key={r} value={r}>
+                              {ROLE_LABELS[r]}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
                       </Select>
                     ) : (
                       <Badge variant="secondary">{ROLE_LABELS[m.role]}</Badge>
@@ -472,15 +483,19 @@ export function PengurusPage({
               <div className="space-y-1.5">
                 <Label htmlFor="inv-role">Role Akses</Label>
                 <Select
-                  id="inv-role"
                   value={inviteRole}
-                  onChange={(e) => setInviteRole(e.target.value as MosqueRole)}
+                  onValueChange={(value) => setInviteRole(value as MosqueRole)}
                 >
-                  {ROLE_OPTIONS.map((r) => (
-                    <option key={r} value={r}>
-                      {ROLE_LABELS[r]}
-                    </option>
-                  ))}
+                  <SelectTrigger id="inv-role" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ROLE_OPTIONS.map((r) => (
+                      <SelectItem key={r} value={r}>
+                        {ROLE_LABELS[r]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
@@ -549,15 +564,19 @@ export function PengurusPage({
             <div className="space-y-1.5">
               <Label htmlFor="dir-role">Role Akses</Label>
               <Select
-                id="dir-role"
                 value={directRole}
-                onChange={(e) => setDirectRole(e.target.value as MosqueRole)}
+                onValueChange={(value) => setDirectRole(value as MosqueRole)}
               >
-                {ROLE_OPTIONS.map((r) => (
-                  <option key={r} value={r}>
-                    {ROLE_LABELS[r]}
-                  </option>
-                ))}
+                <SelectTrigger id="dir-role" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ROLE_OPTIONS.map((r) => (
+                    <SelectItem key={r} value={r}>
+                      {ROLE_LABELS[r]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
               </Select>
             </div>
             <div className="flex justify-end gap-2">
