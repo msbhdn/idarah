@@ -23,7 +23,7 @@ const setupSelfHostSchema = z.object({
   mosqueAddress: z.string().trim().max(300).optional(),
   mosquePhone: z.string().trim().max(40).optional(),
   adminName: z.string().trim().min(2, "Nama admin minimal 2 karakter").max(100),
-  adminEmail: z.string().email("Email tidak valid"),
+  adminEmail: z.email("Email tidak valid"),
   adminPassword: z.string().min(8, "Password minimal 8 karakter").max(128),
 });
 
@@ -32,7 +32,7 @@ const registerSaasSchema = z.object({
   slug: z.string().trim().min(3).max(64),
   mosqueAddress: z.string().trim().max(300).optional(),
   adminName: z.string().trim().max(100).optional(),
-  adminEmail: z.string().email("Email tidak valid").optional(),
+  adminEmail: z.email("Email tidak valid").optional(),
   adminPassword: z.string().min(8, "Password minimal 8 karakter").max(128).optional(),
 });
 

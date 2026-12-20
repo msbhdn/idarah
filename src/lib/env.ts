@@ -7,12 +7,11 @@ export const envSchema = z
     DEPLOYMENT_MODE: z.enum(["saas", "self-host"]).default("saas"),
     BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET minimal 32 karakter"),
     BETTER_AUTH_URL: z
-      .string()
       .url("BETTER_AUTH_URL harus berupa URL valid")
       .default("http://localhost:3000"),
     STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
     STORAGE_LOCAL_PATH: z.string().optional(),
-    S3_ENDPOINT: z.string().url("S3_ENDPOINT harus berupa URL valid").optional(),
+    S3_ENDPOINT: z.url("S3_ENDPOINT harus berupa URL valid").optional(),
     S3_BUCKET: z.string().min(1).optional(),
     S3_REGION: z.string().min(1).optional(),
     S3_ACCESS_KEY_ID: z.string().min(1).optional(),
@@ -22,7 +21,7 @@ export const envSchema = z
     if (val.STORAGE_DRIVER === "local") {
       if (!val.STORAGE_LOCAL_PATH || val.STORAGE_LOCAL_PATH.trim() === "") {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           path: ["STORAGE_LOCAL_PATH"],
           message: "STORAGE_LOCAL_PATH wajib diisi saat STORAGE_DRIVER=local",
         });
@@ -38,7 +37,7 @@ export const envSchema = z
       for (const key of requiredKeys) {
         if (!val[key] || val[key].trim() === "") {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: "custom",
             path: [key],
             message: `${key} wajib diisi saat STORAGE_DRIVER=s3`,
           });

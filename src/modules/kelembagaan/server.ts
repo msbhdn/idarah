@@ -347,7 +347,7 @@ const createBoardPeriodSchema = z.object({
   name: z.string().trim().min(3, "Nama periode minimal 3 karakter").max(120),
   startDate: isoDateSchema,
   endDate: isoDateSchema,
-  decreeDocumentId: z.string().uuid().nullable().optional(),
+  decreeDocumentId: z.uuid().nullable().optional(),
 });
 
 export const createBoardPeriodFn = createServerFn({ method: "POST" })
@@ -405,11 +405,11 @@ export const createBoardPeriodFn = createServerFn({ method: "POST" })
 
 const updateBoardPeriodSchema = z.object({
   slug: z.string().optional(),
-  id: z.string().uuid(),
+  id: z.uuid(),
   name: z.string().trim().min(3, "Nama periode minimal 3 karakter").max(120),
   startDate: isoDateSchema,
   endDate: isoDateSchema,
-  decreeDocumentId: z.string().uuid().nullable().optional(),
+  decreeDocumentId: z.uuid().nullable().optional(),
 });
 
 export const updateBoardPeriodFn = createServerFn({ method: "POST" })
@@ -481,7 +481,7 @@ export const updateBoardPeriodFn = createServerFn({ method: "POST" })
 
 const transitionBoardPeriodSchema = z.object({
   slug: z.string().optional(),
-  id: z.string().uuid(),
+  id: z.uuid(),
   toStatus: z.enum(["ACTIVE", "ARCHIVED"]),
 });
 
@@ -561,7 +561,7 @@ export const getStrukturDataFn = createServerFn({ method: "GET" })
     z
       .object({
         slug: z.string().optional(),
-        periodId: z.string().uuid().optional(),
+        periodId: z.uuid().optional(),
       })
       .optional()
   )
@@ -703,7 +703,7 @@ export const createDepartmentFn = createServerFn({ method: "POST" })
   });
 
 const updateDepartmentSchema = createDepartmentSchema.extend({
-  id: z.string().uuid(),
+  id: z.uuid(),
   isActive: z.boolean(),
 });
 
@@ -770,9 +770,9 @@ export const updateDepartmentFn = createServerFn({ method: "POST" })
 
 const createPositionSchema = z.object({
   slug: z.string().optional(),
-  boardPeriodId: z.string().uuid(),
-  departmentId: z.string().uuid().nullable().optional(),
-  userId: z.string().uuid().nullable().optional(),
+  boardPeriodId: z.uuid(),
+  departmentId: z.uuid().nullable().optional(),
+  userId: z.uuid().nullable().optional(),
   fullName: z.string().trim().min(2, "Nama pengurus minimal 2 karakter").max(120),
   positionTitle: z.string().trim().min(2, "Judul jabatan minimal 2 karakter").max(120),
   phone: optionalTextSchema(40),
@@ -863,7 +863,7 @@ export const createCommitteePositionFn = createServerFn({ method: "POST" })
   });
 
 const updatePositionSchema = createPositionSchema.extend({
-  id: z.string().uuid(),
+  id: z.uuid(),
 });
 
 export const updateCommitteePositionFn = createServerFn({ method: "POST" })
@@ -929,7 +929,7 @@ export const updateCommitteePositionFn = createServerFn({ method: "POST" })
   });
 
 export const deleteCommitteePositionFn = createServerFn({ method: "POST" })
-  .validator(z.object({ slug: z.string().optional(), id: z.string().uuid() }))
+  .validator(z.object({ slug: z.string().optional(), id: z.uuid() }))
   .handler(async ({ data }) => {
     const headers = new Headers(getRequestHeaders());
     const { mosque, user } = await requireMosqueAccess(
@@ -1047,7 +1047,7 @@ const legalDocumentFieldsSchema = z.object({
   issuer: optionalTextSchema(160),
   issuedAt: optionalIsoDateSchema,
   expiresAt: optionalIsoDateSchema,
-  fileId: z.string().uuid().nullable().optional(),
+  fileId: z.uuid().nullable().optional(),
   notes: optionalTextSchema(2000),
 });
 
@@ -1107,7 +1107,7 @@ export const createLegalDocumentFn = createServerFn({ method: "POST" })
   });
 
 export const updateLegalDocumentFn = createServerFn({ method: "POST" })
-  .validator(legalDocumentFieldsSchema.extend({ id: z.string().uuid() }))
+  .validator(legalDocumentFieldsSchema.extend({ id: z.uuid() }))
   .handler(async ({ data }) => {
     const headers = new Headers(getRequestHeaders());
     const { mosque, user } = await requireMosqueAccess(
@@ -1177,7 +1177,7 @@ export const updateLegalDocumentFn = createServerFn({ method: "POST" })
   });
 
 export const deleteLegalDocumentFn = createServerFn({ method: "POST" })
-  .validator(z.object({ slug: z.string().optional(), id: z.string().uuid() }))
+  .validator(z.object({ slug: z.string().optional(), id: z.uuid() }))
   .handler(async ({ data }) => {
     const headers = new Headers(getRequestHeaders());
     const { mosque, user } = await requireMosqueAccess(
@@ -1219,8 +1219,8 @@ export const listWorkProgramsFn = createServerFn({ method: "GET" })
     z
       .object({
         slug: z.string().optional(),
-        periodId: z.string().uuid().optional(),
-        departmentId: z.string().uuid().optional(),
+        periodId: z.uuid().optional(),
+        departmentId: z.uuid().optional(),
         status: workProgramStatusSchema.optional(),
       })
       .optional()
@@ -1393,8 +1393,8 @@ export const listWorkProgramsFn = createServerFn({ method: "GET" })
 
 const createWorkProgramSchema = z.object({
   slug: z.string().optional(),
-  boardPeriodId: z.string().uuid(),
-  departmentId: z.string().uuid(),
+  boardPeriodId: z.uuid(),
+  departmentId: z.uuid(),
   title: z.string().trim().min(3, "Judul program kerja minimal 3 karakter").max(160),
   description: optionalTextSchema(3000),
   targetOutput: optionalTextSchema(1000),
@@ -1479,8 +1479,8 @@ export const createWorkProgramFn = createServerFn({ method: "POST" })
 
 const updateWorkProgramSchema = z.object({
   slug: z.string().optional(),
-  id: z.string().uuid(),
-  departmentId: z.string().uuid().optional(),
+  id: z.uuid(),
+  departmentId: z.uuid().optional(),
   title: z.string().trim().min(3).max(160).optional(),
   description: optionalTextSchema(3000),
   targetOutput: optionalTextSchema(1000),
@@ -1630,7 +1630,7 @@ export const updateWorkProgramFn = createServerFn({ method: "POST" })
 
 const transitionWorkProgramSchema = z.object({
   slug: z.string().optional(),
-  id: z.string().uuid(),
+  id: z.uuid(),
   toStatus: workProgramStatusSchema,
   note: optionalTextSchema(1000),
 });
@@ -1703,8 +1703,8 @@ export const transitionWorkProgramFn = createServerFn({ method: "POST" })
 
 const upsertBudgetItemSchema = z.object({
   slug: z.string().optional(),
-  id: z.string().uuid().optional(),
-  workProgramId: z.string().uuid(),
+  id: z.uuid().optional(),
+  workProgramId: z.uuid(),
   label: z.string().trim().min(2, "Nama item RAB minimal 2 karakter").max(160),
   quantity: z.number().int().min(1, "Jumlah minimal 1").max(1_000_000),
   unit: z.string().trim().min(1, "Satuan wajib diisi").max(40),
@@ -1812,8 +1812,8 @@ export const deleteBudgetItemFn = createServerFn({ method: "POST" })
   .validator(
     z.object({
       slug: z.string().optional(),
-      workProgramId: z.string().uuid(),
-      itemId: z.string().uuid(),
+      workProgramId: z.uuid(),
+      itemId: z.uuid(),
     })
   )
   .handler(async ({ data }) => {

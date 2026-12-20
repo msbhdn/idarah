@@ -4,7 +4,7 @@ import { getStrukturDataFn } from "@/modules/kelembagaan/server";
 import { StrukturPage } from "@/modules/kelembagaan/StrukturPage";
 
 const searchSchema = z.object({
-  periodId: z.string().uuid().optional(),
+  periodId: z.uuid().optional(),
 });
 
 export const Route = createFileRoute("/app/kelembagaan/struktur")({
