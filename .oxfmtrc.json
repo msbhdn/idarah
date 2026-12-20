@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "tabWidth": 2,
+  "useTabs": false,
+  "semi": true,
+  "singleQuote": false,
+  "trailingComma": "es5",
+  "ignorePatterns": [
+    ".agents/**",
+    "skills-lock.json",
+    "src/components/ui/**",
+    "src/routeTree.gen.ts",
+    "drizzle/**",
+    ".output/**",
+    ".tanstack/**",
+    ".nitro/**",
+    "dist/**",
+    "bun.lock"
+  ]
+}

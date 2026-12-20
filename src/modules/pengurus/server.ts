@@ -1,0 +1,599 @@
+import { createServerFn } from "@tanstack/react-start";
+import { getRequestHeaders } from "@tanstack/react-start/server";
+import { and, count, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import { z } from "zod";
+import { getDb } from "@/db/index";
+import {
+  mosqueInvitations,
+  mosqueMembers,
+  mosques,
+  users,
+  type MosqueRole,
+} from "@/db/schema/core";
+import { auditService } from "@/lib/audit";
+import {
+  createCredentialUser,
+  generateInviteToken,
+  generateTemporaryPassword,
+  hashToken,
+  normalizeEmail,
+  updateCredentialPasswordAndRevokeSessions,
+} from "@/lib/auth/credentials";
+import { getAuth } from "@/lib/auth/index";
+import { getEnv, isSaas } from "@/lib/env";
+import { hasPermission } from "@/lib/rbac";
+import { getOptionalSession, requireMosqueAccess } from "@/lib/tenant";
+
+const roleSchema = z.enum([
+  "ADMIN_KETUA",
+  "SEKRETARIS",
+  "BENDAHARA",
+  "KOORDINATOR_BIDANG",
+  "PENGAWAS",
+]);
+
+const tenantTargetSchema = z.object({
+  slug: z.string().optional(),
+});
+
+const createInvitationSchema = z.object({
+  slug: z.string().optional(),
+  role: roleSchema,
+  email: z.string().email("Email tidak valid").optional().or(z.literal("")),
+  expiresInDays: z.number().int().min(1).max(30).default(7),
+});
+
+const revokeInvitationSchema = z.object({
+  slug: z.string().optional(),
+  invitationId: z.string().uuid(),
+});
+
+const acceptInvitationSchema = z.object({
+  token: z.string().min(16),
+  name: z.string().trim().max(100).optional(),
+  email: z.string().email("Email tidak valid").optional(),
+  password: z.string().min(8, "Password minimal 8 karakter").max(128).optional(),
+});
+
+const createDirectAccountSchema = z.object({
+  slug: z.string().optional(),
+  name: z.string().trim().min(2, "Nama minimal 2 karakter").max(100),
+  email: z.string().email("Email tidak valid"),
+  role: roleSchema,
+});
+
+const updateMemberSchema = z.object({
+  slug: z.string().optional(),
+  memberId: z.string().uuid(),
+  role: roleSchema,
+  isActive: z.boolean(),
+});
+
+const resetPasswordSchema = z.object({
+  slug: z.string().optional(),
+  memberId: z.string().uuid(),
+});
+
+export const listMembersAndInvitationsFn = createServerFn({ method: "GET" })
+  .validator(tenantTargetSchema.optional())
+  .handler(async ({ data }) => {
+    const headers = new Headers(getRequestHeaders());
+    const { mosque, member } = await requireMosqueAccess(
+      headers,
+      { slug: data?.slug },
+      "users:read"
+    );
+
+    const db = getDb();
+    const members = await db
+      .select({
+        memberId: mosqueMembers.id,
+        userId: users.id,
+        name: users.name,
+        email: users.email,
+        role: mosqueMembers.role,
+        departmentId: mosqueMembers.departmentId,
+        isActive: mosqueMembers.isActive,
+        mustChangePassword: users.mustChangePassword,
+        joinedAt: mosqueMembers.joinedAt,
+      })
+      .from(mosqueMembers)
+      .innerJoin(users, eq(mosqueMembers.userId, users.id))
+      .where(eq(mosqueMembers.mosqueId, mosque.id))
+      .orderBy(desc(mosqueMembers.joinedAt));
+
+    const invitations = await db
+      .select({
+        id: mosqueInvitations.id,
+        role: mosqueInvitations.role,
+        email: mosqueInvitations.email,
+        expiresAt: mosqueInvitations.expiresAt,
+        createdAt: mosqueInvitations.createdAt,
+        invitedByName: users.name,
+      })
+      .from(mosqueInvitations)
+      .innerJoin(users, eq(mosqueInvitations.invitedBy, users.id))
+      .where(
+        and(
+          eq(mosqueInvitations.mosqueId, mosque.id),
+          isNull(mosqueInvitations.usedAt),
+          gt(mosqueInvitations.expiresAt, new Date())
+        )
+      )
+      .orderBy(desc(mosqueInvitations.createdAt));
+
+    return {
+      mosque: { id: mosque.id, name: mosque.name, slug: mosque.slug },
+      canManage: hasPermission(member.role as MosqueRole, "users:create"),
+      currentUserId: member.userId,
+      members,
+      invitations,
+    };
+  });
+
+export const createInvitationFn = createServerFn({ method: "POST" })
+  .validator(createInvitationSchema)
+  .handler(async ({ data }) => {
+    const headers = new Headers(getRequestHeaders());
+    const { mosque, user } = await requireMosqueAccess(
+      headers,
+      { slug: data.slug },
+      "users:create"
+    );
+
+    const rawToken = generateInviteToken();
+    const tokenHash = await hashToken(rawToken);
+    const expiresAt = new Date(Date.now() + data.expiresInDays * 24 * 60 * 60 * 1000);
+    const email = data.email ? normalizeEmail(data.email) : null;
+
+    const db = getDb();
+    const [invitation] = await db.transaction(async (tx) => {
+      const inserted = await tx
+        .insert(mosqueInvitations)
+        .values({
+          mosqueId: mosque.id,
+          tokenHash,
+          role: data.role,
+          email,
+          invitedBy: user.id,
+          expiresAt,
+        })
+        .returning({ id: mosqueInvitations.id, expiresAt: mosqueInvitations.expiresAt });
+
+      const row = inserted[0];
+      if (!row) throw new Error("Gagal membuat link undangan.");
+
+      await auditService.record(tx, {
+        mosqueId: mosque.id,
+        actorUserId: user.id,
+        action: "INVITATION_CREATED",
+        entityType: "INVITATION",
+        entityId: row.id,
+        afterData: { role: data.role, email, expiresAt: row.expiresAt.toISOString() },
+      });
+
+      return inserted;
+    });
+
+    const baseUrl = getEnv().BETTER_AUTH_URL.replace(/\/+$/, "");
+    const inviteUrl = `${baseUrl}/invite/${rawToken}`;
+
+    return {
+      invitationId: invitation!.id,
+      inviteUrl,
+      mosqueName: mosque.name,
+      role: data.role,
+      expiresAt: invitation!.expiresAt.toISOString(),
+    };
+  });
+
+export const revokeInvitationFn = createServerFn({ method: "POST" })
+  .validator(revokeInvitationSchema)
+  .handler(async ({ data }) => {
+    const headers = new Headers(getRequestHeaders());
+    const { mosque, user } = await requireMosqueAccess(
+      headers,
+      { slug: data.slug },
+      "users:delete"
+    );
+
+    const db = getDb();
+    await db.transaction(async (tx) => {
+      const [deleted] = await tx
+        .delete(mosqueInvitations)
+        .where(
+          and(
+            eq(mosqueInvitations.id, data.invitationId),
+            eq(mosqueInvitations.mosqueId, mosque.id),
+            isNull(mosqueInvitations.usedAt)
+          )
+        )
+        .returning({
+          id: mosqueInvitations.id,
+          role: mosqueInvitations.role,
+          email: mosqueInvitations.email,
+        });
+
+      if (!deleted) {
+        throw new Error("Undangan tidak ditemukan atau sudah digunakan.");
+      }
+
+      await auditService.record(tx, {
+        mosqueId: mosque.id,
+        actorUserId: user.id,
+        action: "INVITATION_REVOKED",
+        entityType: "INVITATION",
+        entityId: deleted.id,
+        beforeData: { role: deleted.role, email: deleted.email },
+      });
+    });
+
+    return { ok: true };
+  });
+
+export const getInvitationPreviewFn = createServerFn({ method: "GET" })
+  .validator(z.object({ token: z.string().min(1) }))
+  .handler(async ({ data }) => {
+    const tokenHash = await hashToken(data.token);
+    const db = getDb();
+    const [row] = await db
+      .select({
+        id: mosqueInvitations.id,
+        role: mosqueInvitations.role,
+        email: mosqueInvitations.email,
+        expiresAt: mosqueInvitations.expiresAt,
+        usedAt: mosqueInvitations.usedAt,
+        mosqueName: mosques.name,
+        mosqueSlug: mosques.slug,
+      })
+      .from(mosqueInvitations)
+      .innerJoin(mosques, eq(mosqueInvitations.mosqueId, mosques.id))
+      .where(eq(mosqueInvitations.tokenHash, tokenHash))
+      .limit(1);
+
+    const headers = new Headers(getRequestHeaders());
+    const session = await getOptionalSession(headers);
+
+    if (!row) {
+      return { status: "NOT_FOUND" as const, loggedInUser: null };
+    }
+    if (row.usedAt) {
+      return { status: "USED" as const, loggedInUser: null };
+    }
+    if (row.expiresAt.getTime() <= Date.now()) {
+      return { status: "EXPIRED" as const, loggedInUser: null };
+    }
+
+    return {
+      status: "VALID" as const,
+      mosqueName: row.mosqueName,
+      mosqueSlug: row.mosqueSlug,
+      role: row.role,
+      lockedEmail: row.email,
+      expiresAt: row.expiresAt.toISOString(),
+      mode: getEnv().DEPLOYMENT_MODE,
+      loggedInUser: session
+        ? { id: session.user.id, name: session.user.name, email: session.user.email }
+        : null,
+    };
+  });
+
+export const acceptInvitationFn = createServerFn({ method: "POST" })
+  .validator(acceptInvitationSchema)
+  .handler(async ({ data }) => {
+    const tokenHash = await hashToken(data.token);
+    const headers = new Headers(getRequestHeaders());
+    const existingSession = await getOptionalSession(headers);
+    const db = getDb();
+
+    let createdEmail: string | null = null;
+    let createdPassword: string | null = null;
+
+    const outcome = await db.transaction(async (tx) => {
+      // Klaim atomik mencegah race condition dua pengguna memakai token yang sama
+      const [invite] = await tx
+        .update(mosqueInvitations)
+        .set({ usedAt: sql`NOW()` })
+        .where(
+          and(
+            eq(mosqueInvitations.tokenHash, tokenHash),
+            isNull(mosqueInvitations.usedAt),
+            gt(mosqueInvitations.expiresAt, sql`NOW()`)
+          )
+        )
+        .returning();
+
+      if (!invite) {
+        throw new Error("Link undangan tidak valid, sudah dipakai, atau kedaluwarsa.");
+      }
+
+      const [mosque] = await tx
+        .select({ id: mosques.id, slug: mosques.slug })
+        .from(mosques)
+        .where(eq(mosques.id, invite.mosqueId))
+        .limit(1);
+
+      if (!mosque) throw new Error("Masjid tidak ditemukan.");
+
+      let targetUserId: string;
+      if (existingSession) {
+        if (
+          invite.email &&
+          normalizeEmail(existingSession.user.email) !== normalizeEmail(invite.email)
+        ) {
+          throw new Error(
+            `Undangan ini khusus untuk email ${invite.email}. Silakan logout terlebih dahulu.`
+          );
+        }
+        targetUserId = existingSession.user.id;
+      } else {
+        if (!data.name || data.name.trim().length < 2) {
+          throw new Error("Nama lengkap wajib diisi.");
+        }
+        const effectiveEmail = invite.email
+          ? normalizeEmail(invite.email)
+          : data.email
+            ? normalizeEmail(data.email)
+            : null;
+        if (!effectiveEmail) throw new Error("Email wajib diisi.");
+        if (!data.password || data.password.length < 8) {
+          throw new Error("Password minimal 8 karakter.");
+        }
+
+        const [dup] = await tx
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(users.email, effectiveEmail))
+          .limit(1);
+        if (dup) {
+          throw new Error(
+            "Email sudah terdaftar. Silakan login terlebih dahulu lalu buka kembali link undangan."
+          );
+        }
+
+        const newUser = await createCredentialUser(tx, {
+          name: data.name,
+          email: effectiveEmail,
+          password: data.password,
+          mustChangePassword: false,
+        });
+        targetUserId = newUser.id;
+        createdEmail = effectiveEmail;
+        createdPassword = data.password;
+      }
+
+      await tx
+        .update(mosqueInvitations)
+        .set({ usedBy: targetUserId })
+        .where(eq(mosqueInvitations.id, invite.id));
+
+      await tx
+        .insert(mosqueMembers)
+        .values({
+          mosqueId: invite.mosqueId,
+          userId: targetUserId,
+          role: invite.role,
+          departmentId: invite.departmentId,
+          isActive: true,
+        })
+        .onConflictDoUpdate({
+          target: [mosqueMembers.mosqueId, mosqueMembers.userId],
+          set: {
+            role: invite.role,
+            departmentId: invite.departmentId,
+            isActive: true,
+          },
+        });
+
+      await auditService.record(tx, {
+        mosqueId: invite.mosqueId,
+        actorUserId: targetUserId,
+        action: "INVITATION_ACCEPTED",
+        entityType: "MOSQUE_MEMBER",
+        entityId: targetUserId,
+        afterData: { role: invite.role, invitationId: invite.id },
+      });
+
+      return { mosqueSlug: mosque.slug, mode: getEnv().DEPLOYMENT_MODE };
+    });
+
+    if (createdEmail && createdPassword) {
+      await getAuth().api.signInEmail({
+        body: { email: createdEmail, password: createdPassword },
+        headers,
+      });
+    }
+
+    return outcome;
+  });
+
+export const createMemberAccountDirectFn = createServerFn({ method: "POST" })
+  .validator(createDirectAccountSchema)
+  .handler(async ({ data }) => {
+    const headers = new Headers(getRequestHeaders());
+    const { mosque, user: actor } = await requireMosqueAccess(
+      headers,
+      { slug: data.slug },
+      "users:create"
+    );
+
+    const email = normalizeEmail(data.email);
+    const db = getDb();
+
+    const [existingUser] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, email))
+      .limit(1);
+    if (existingUser) {
+      throw new Error(
+        "Email sudah terdaftar. Gunakan fitur Link Undangan untuk menambahkan akun yang sudah ada."
+      );
+    }
+
+    const tempPassword = generateTemporaryPassword();
+
+    await db.transaction(async (tx) => {
+      const newUser = await createCredentialUser(tx, {
+        name: data.name,
+        email,
+        password: tempPassword,
+        mustChangePassword: true,
+      });
+
+      const [membership] = await tx
+        .insert(mosqueMembers)
+        .values({
+          mosqueId: mosque.id,
+          userId: newUser.id,
+          role: data.role,
+          isActive: true,
+        })
+        .returning({ id: mosqueMembers.id });
+
+      await auditService.record(tx, {
+        mosqueId: mosque.id,
+        actorUserId: actor.id,
+        action: "MEMBER_CREATED_DIRECT",
+        entityType: "MOSQUE_MEMBER",
+        entityId: membership?.id ?? newUser.id,
+        afterData: { email, name: data.name, role: data.role, mustChangePassword: true },
+      });
+    });
+
+    return {
+      email,
+      name: data.name,
+      role: data.role,
+      temporaryPassword: tempPassword,
+    };
+  });
+
+export const updateMemberRoleOrStatusFn = createServerFn({ method: "POST" })
+  .validator(updateMemberSchema)
+  .handler(async ({ data }) => {
+    const headers = new Headers(getRequestHeaders());
+    const { mosque, user: actor } = await requireMosqueAccess(
+      headers,
+      { slug: data.slug },
+      "users:update"
+    );
+
+    const db = getDb();
+    await db.transaction(async (tx) => {
+      const [target] = await tx
+        .select()
+        .from(mosqueMembers)
+        .where(and(eq(mosqueMembers.id, data.memberId), eq(mosqueMembers.mosqueId, mosque.id)))
+        .limit(1);
+
+      if (!target) throw new Error("Data pengurus tidak ditemukan.");
+
+      const losingAdmin =
+        target.role === "ADMIN_KETUA" &&
+        target.isActive &&
+        (data.role !== "ADMIN_KETUA" || !data.isActive);
+
+      if (losingAdmin) {
+        const [adminCount] = await tx
+          .select({ value: count() })
+          .from(mosqueMembers)
+          .where(
+            and(
+              eq(mosqueMembers.mosqueId, mosque.id),
+              eq(mosqueMembers.role, "ADMIN_KETUA"),
+              eq(mosqueMembers.isActive, true)
+            )
+          );
+        if (Number(adminCount?.value ?? 0) <= 1) {
+          throw new Error(
+            "Tidak dapat menonaktifkan atau mengubah peran Admin/Ketua terakhir yang aktif."
+          );
+        }
+      }
+
+      await tx
+        .update(mosqueMembers)
+        .set({ role: data.role, isActive: data.isActive })
+        .where(eq(mosqueMembers.id, target.id));
+
+      await auditService.record(tx, {
+        mosqueId: mosque.id,
+        actorUserId: actor.id,
+        action: "MEMBER_UPDATED",
+        entityType: "MOSQUE_MEMBER",
+        entityId: target.id,
+        beforeData: { role: target.role, isActive: target.isActive },
+        afterData: { role: data.role, isActive: data.isActive },
+      });
+    });
+
+    return { ok: true };
+  });
+
+export const resetMemberPasswordFn = createServerFn({ method: "POST" })
+  .validator(resetPasswordSchema)
+  .handler(async ({ data }) => {
+    const headers = new Headers(getRequestHeaders());
+    const { mosque, user: actor } = await requireMosqueAccess(
+      headers,
+      { slug: data.slug },
+      "users:update"
+    );
+
+    const db = getDb();
+    const [target] = await db
+      .select({
+        memberId: mosqueMembers.id,
+        userId: mosqueMembers.userId,
+        email: users.email,
+        name: users.name,
+      })
+      .from(mosqueMembers)
+      .innerJoin(users, eq(mosqueMembers.userId, users.id))
+      .where(
+        and(
+          eq(mosqueMembers.id, data.memberId),
+          eq(mosqueMembers.mosqueId, mosque.id),
+          eq(mosqueMembers.isActive, true)
+        )
+      )
+      .limit(1);
+
+    if (!target) {
+      throw new Error("Pengurus aktif tidak ditemukan di masjid ini.");
+    }
+
+    if (isSaas()) {
+      const [activeMosqueCount] = await db
+        .select({ value: count() })
+        .from(mosqueMembers)
+        .where(and(eq(mosqueMembers.userId, target.userId), eq(mosqueMembers.isActive, true)));
+      if (Number(activeMosqueCount?.value ?? 0) > 1) {
+        throw new Error(
+          "Reset password langsung tidak diizinkan karena akun ini tergabung di lebih dari 1 masjid."
+        );
+      }
+    }
+
+    const tempPassword = generateTemporaryPassword();
+
+    await db.transaction(async (tx) => {
+      await updateCredentialPasswordAndRevokeSessions(tx, target.userId, tempPassword, true);
+
+      await auditService.record(tx, {
+        mosqueId: mosque.id,
+        actorUserId: actor.id,
+        action: "PASSWORD_RESET_BY_ADMIN",
+        entityType: "USER",
+        entityId: target.userId,
+        afterData: { mustChangePassword: true, sessionsRevoked: true },
+      });
+    });
+
+    return {
+      name: target.name,
+      email: target.email,
+      temporaryPassword: tempPassword,
+    };
+  });
