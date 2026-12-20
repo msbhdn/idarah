@@ -6,8 +6,10 @@ import { LocalStorageAdapter } from "./local";
 import { S3StorageAdapter } from "./s3";
 import type { StorageAdapter } from "./types";
 
-export const MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+/** Batas maksimum ukuran unggahan berkas (10 MB). */
+export const MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024;
 
+/** Daftar tipe MIME yang diizinkan untuk diunggah ke penyimpanan masjid. */
 export const ALLOWED_UPLOAD_MIME_TYPES = new Set([
   "image/jpeg",
   "image/png",
@@ -19,6 +21,7 @@ export const ALLOWED_UPLOAD_MIME_TYPES = new Set([
 
 let cachedAdapter: StorageAdapter | null = null;
 
+/** Mengembalikan singleton adapter penyimpanan sesuai konfigurasi `STORAGE_DRIVER`. */
 export function getStorageAdapter(): StorageAdapter {
   if (cachedAdapter) return cachedAdapter;
   const env = getEnv();
@@ -36,6 +39,10 @@ export function getStorageAdapter(): StorageAdapter {
   return cachedAdapter;
 }
 
+/**
+ * Membuat instance adapter penyimpanan berdasarkan nama driver tersimpan pada metadata berkas.
+ * @param driver Nama driver (`s3` atau `local`).
+ */
 export function getAdapterForDriver(driver: string): StorageAdapter {
   const env = getEnv();
   if (driver === "s3") {
@@ -50,20 +57,34 @@ export function getAdapterForDriver(driver: string): StorageAdapter {
   return new LocalStorageAdapter(env.STORAGE_LOCAL_PATH!);
 }
 
+/** Mengekstrak ekstensi file yang aman (huruf/angka kecil, maks. 10 karakter). */
 function sanitizeFileExt(fileName: string): string {
   const ext = path.extname(fileName).toLowerCase();
   return /^\.[a-z0-9]{1,10}$/.test(ext) ? ext : "";
 }
 
+/** Input unggahan berkas milik masjid. */
 export interface UploadMosqueFileInput {
+  /** ID masjid pemilik berkas. */
   mosqueId: string;
+  /** ID pengguna pengunggah. */
   uploadedBy: string;
+  /** Visibilitas berkas (`PRIVATE` atau `PUBLIC`). */
   visibility: FileVisibility;
+  /** Nama asli berkas dari klien. */
   fileName: string;
+  /** Tipe MIME berkas. */
   mimeType: string;
+  /** Konten biner berkas. */
   data: Uint8Array | ArrayBuffer;
 }
 
+/**
+ * Memvalidasi tipe dan ukuran berkas, menyimpannya ke storage driver aktif,
+ * lalu mencatat metadata berkas ke tabel `files`.
+ * @param input Detail berkas yang akan diunggah.
+ * @throws {Error} Jika tipe MIME tidak didukung, ukuran melebihi batas, atau metadata gagal disimpan.
+ */
 export async function uploadMosqueFile(input: UploadMosqueFileInput) {
   if (!ALLOWED_UPLOAD_MIME_TYPES.has(input.mimeType)) {
     throw new Error("Tipe berkas tidak didukung.");

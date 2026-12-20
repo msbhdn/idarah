@@ -77,7 +77,7 @@ const EXPIRY_FILTER_ITEMS: Record<string, string> = {
 };
 
 function formatDate(dateStr: string | null): string {
-  if (!dateStr) return "—";
+  if (!dateStr) return "-";
   const [y, m, d] = dateStr.split("-").map(Number);
   return new Date(Date.UTC(y ?? 2000, (m ?? 1) - 1, d ?? 1)).toLocaleDateString("id-ID", {
     day: "2-digit",
@@ -372,7 +372,7 @@ export function LegalitasPage({
                           <ExternalLink className="h-3 w-3 shrink-0" />
                         </a>
                       ) : (
-                        <span className="text-muted-foreground">—</span>
+                        <span className="text-muted-foreground">-</span>
                       )}
                     </TableCell>
                     {(canUpdate || canDelete) && (

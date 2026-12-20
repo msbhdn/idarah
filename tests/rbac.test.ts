@@ -11,7 +11,6 @@ describe("RBAC matrix (SPEC §3.3)", () => {
     expect(hasPermission("ADMIN_KETUA", "legal:delete")).toBe(true);
     expect(hasPermission("ADMIN_KETUA", "period_lock:unlock")).toBe(true);
     expect(hasPermission("ADMIN_KETUA", "audit_log:read")).toBe(true);
-    // Segregation of duties
     expect(hasPermission("ADMIN_KETUA", "transaction:create")).toBe(false);
     expect(hasPermission("ADMIN_KETUA", "transaction:verify")).toBe(false);
     expect(hasPermission("ADMIN_KETUA", "finding:close")).toBe(false);

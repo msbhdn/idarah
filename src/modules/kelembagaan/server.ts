@@ -172,10 +172,6 @@ const EXPIRY_ORDER: Record<LegalExpiryStatus, number> = {
   VALID: 2,
 };
 
-// ============================================================================
-// Dashboard Overview
-// ============================================================================
-
 export const getDashboardOverviewFn = createServerFn({ method: "GET" })
   .validator(tenantTargetSchema.optional())
   .handler(async ({ data }) => {
@@ -293,10 +289,6 @@ export const getDashboardOverviewFn = createServerFn({ method: "GET" })
       isDepartmentScoped: isCoordinator,
     };
   });
-
-// ============================================================================
-// Board Periods (Periode Kepengurusan)
-// ============================================================================
 
 export const listBoardPeriodsFn = createServerFn({ method: "GET" })
   .validator(tenantTargetSchema.optional())
@@ -563,10 +555,6 @@ export const transitionBoardPeriodFn = createServerFn({ method: "POST" })
 
     return { ok: true };
   });
-
-// ============================================================================
-// Departments (Bidang & Tupoksi) & Committee Positions (Struktur Pengurus)
-// ============================================================================
 
 export const getStrukturDataFn = createServerFn({ method: "GET" })
   .validator(
@@ -991,10 +979,6 @@ export const deleteCommitteePositionFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-// ============================================================================
-// Legal Documents (Dokumen Legalitas)
-// ============================================================================
-
 export const listLegalDocumentsFn = createServerFn({ method: "GET" })
   .validator(tenantTargetSchema.optional())
   .handler(async ({ data }) => {
@@ -1229,10 +1213,6 @@ export const deleteLegalDocumentFn = createServerFn({ method: "POST" })
     await cleanupOrphanFile(mosque.id, deletedFileId);
     return { ok: true };
   });
-
-// ============================================================================
-// Work Programs (Proker) & Budget Items (RAB)
-// ============================================================================
 
 export const listWorkProgramsFn = createServerFn({ method: "GET" })
   .validator(

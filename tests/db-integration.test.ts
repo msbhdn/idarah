@@ -50,7 +50,6 @@ describe.skipIf(!dbConfigured)("PostgreSQL integration (Fase 0)", () => {
       mosqueIdA = mosqueA!.id;
       mosqueIdB = mosqueB!.id;
 
-      // Seed dua kali harus tetap idempoten
       await seedNewMosqueDefaults(db, mosqueIdA);
       await seedNewMosqueDefaults(db, mosqueIdA);
 
@@ -70,11 +69,9 @@ describe.skipIf(!dbConfigured)("PostgreSQL integration (Fase 0)", () => {
       expect(catRows.length).toBe(11);
       expect(tagRows.length).toBe(7);
 
-      // Isolasi tenant: masjid B tidak memiliki seed milik masjid A
       const mosqueBFunds = await db.select().from(funds).where(eq(funds.mosqueId, mosqueIdB));
       expect(mosqueBFunds.length).toBe(0);
 
-      // Klaim undangan atomik: klaim pertama berhasil, klaim kedua gagal
       const rawToken = `invite-test-${suffix}-${crypto.randomUUID()}`;
       const tokenHash = await hashToken(rawToken);
       await db.insert(mosqueInvitations).values({
@@ -117,7 +114,6 @@ describe.skipIf(!dbConfigured)("PostgreSQL integration (Fase 0)", () => {
         role: "ADMIN_KETUA",
       });
 
-      // Audit log append-only
       await auditService.record(db, {
         mosqueId: mosqueIdA,
         actorUserId: userId,
@@ -166,7 +162,6 @@ describe.skipIf(!dbConfigured)("PostgreSQL integration (Fase 0)", () => {
       mosqueIdA = mosqueA!.id;
       mosqueIdB = mosqueB!.id;
 
-      // Dua periode DRAFT/ARCHIVED diperbolehkan di masjid yang sama
       await db.insert(boardPeriods).values([
         {
           mosqueId: mosqueIdA,
@@ -195,7 +190,6 @@ describe.skipIf(!dbConfigured)("PostgreSQL integration (Fase 0)", () => {
         })
         .returning();
 
-      // Periode ACTIVE kedua di masjid A wajib ditolak partial unique index
       let duplicateActiveRejected = false;
       try {
         await db.insert(boardPeriods).values({
@@ -210,7 +204,6 @@ describe.skipIf(!dbConfigured)("PostgreSQL integration (Fase 0)", () => {
       }
       expect(duplicateActiveRejected).toBe(true);
 
-      // Masjid B tetap boleh memiliki periode ACTIVE bersamaan
       const [activeB] = await db
         .insert(boardPeriods)
         .values({
@@ -223,7 +216,6 @@ describe.skipIf(!dbConfigured)("PostgreSQL integration (Fase 0)", () => {
         .returning();
       expect(activeB!.status).toBe("ACTIVE");
 
-      // Unik (mosque_id, name) pada departments + FK ON DELETE SET NULL di mosque_members
       const [dept] = await db
         .insert(departments)
         .values({ mosqueId: mosqueIdA, name: "Imarah", code: "IMR" })
@@ -238,7 +230,6 @@ describe.skipIf(!dbConfigured)("PostgreSQL integration (Fase 0)", () => {
         })
         .returning();
 
-      // Duplikasi nama bidang pada masjid yang sama ditolak
       let dupDeptRejected = false;
       try {
         await db.insert(departments).values({ mosqueId: mosqueIdA, name: "Imarah" });
@@ -247,7 +238,6 @@ describe.skipIf(!dbConfigured)("PostgreSQL integration (Fase 0)", () => {
       }
       expect(dupDeptRejected).toBe(true);
 
-      // Bigint (> 2^31) pada RAB Program Kerja & cascade delete
       const largeBudget = 3_500_000_000;
       const [program] = await db
         .insert(workPrograms)
@@ -272,7 +262,6 @@ describe.skipIf(!dbConfigured)("PostgreSQL integration (Fase 0)", () => {
         totalPrice: largeBudget,
       });
 
-      // Hapus program kerja -> item RAB ikut terhapus cascade
       await db.delete(workPrograms).where(eq(workPrograms.id, program!.id));
       const remainingItems = await db
         .select()
@@ -280,7 +269,6 @@ describe.skipIf(!dbConfigured)("PostgreSQL integration (Fase 0)", () => {
         .where(eq(workProgramBudgetItems.workProgramId, program!.id));
       expect(remainingItems.length).toBe(0);
 
-      // Hapus bidang -> mosque_members.department_id otomatis menjadi NULL
       await db.delete(departments).where(eq(departments.id, dept!.id));
       const [updatedMember] = await db
         .select({ departmentId: mosqueMembers.departmentId })

@@ -328,6 +328,10 @@ export const getInvitationPreviewFn = createServerFn({ method: "GET" })
     };
   });
 
+/**
+ * Menerima undangan pengurus memakai klaim atomik untuk mencegah race condition
+ * ketika dua pengguna mencoba memakai token yang sama secara bersamaan.
+ */
 export const acceptInvitationFn = createServerFn({ method: "POST" })
   .validator(acceptInvitationSchema)
   .handler(async ({ data }) => {
@@ -340,7 +344,6 @@ export const acceptInvitationFn = createServerFn({ method: "POST" })
     let createdPassword: string | null = null;
 
     const outcome = await db.transaction(async (tx) => {
-      // Klaim atomik mencegah race condition dua pengguna memakai token yang sama
       const [invite] = await tx
         .update(mosqueInvitations)
         .set({ usedAt: sql`NOW()` })

@@ -1,5 +1,6 @@
 import type { MosqueRole } from "@/db/schema/core";
 
+/** Daftar seluruh izin akses berbasis peran pada Idarah. */
 export type Permission =
   | "settings:read"
   | "settings:update"
@@ -67,6 +68,7 @@ export type Permission =
   | "finding:update_own"
   | "finding:close";
 
+/** Label tampilan bahasa Indonesia untuk setiap peran pengurus masjid. */
 export const ROLE_LABELS: Record<MosqueRole, string> = {
   ADMIN_KETUA: "Admin / Ketua",
   SEKRETARIS: "Sekretaris",
@@ -75,6 +77,7 @@ export const ROLE_LABELS: Record<MosqueRole, string> = {
   PENGAWAS: "Pengawas",
 };
 
+/** Pemetaan peran pengurus ke daftar izin yang dimilikinya. */
 export const ROLE_PERMISSIONS: Record<MosqueRole, readonly Permission[]> = {
   ADMIN_KETUA: [
     "settings:read",
@@ -216,10 +219,22 @@ const ROLE_PERMISSION_SETS: Record<MosqueRole, ReadonlySet<Permission>> = {
   PENGAWAS: new Set(ROLE_PERMISSIONS.PENGAWAS),
 };
 
+/**
+ * Mengecek apakah peran tertentu memiliki izin yang diminta.
+ * @param role Peran pengurus masjid.
+ * @param permission Izin yang akan diverifikasi.
+ */
 export function hasPermission(role: MosqueRole, permission: Permission): boolean {
   return ROLE_PERMISSION_SETS[role].has(permission);
 }
 
+/**
+ * Memastikan `KOORDINATOR_BIDANG` hanya mengakses data pada bidang yang ditugaskan.
+ * Peran lain tidak dibatasi oleh fungsi ini.
+ * @param member Informasi peran dan bidang anggota saat ini.
+ * @param targetDepartmentId ID bidang milik data yang diakses.
+ * @throws {Error} Jika koordinator bidang mengakses bidang lain atau belum memiliki bidang.
+ */
 export function assertDepartmentScope(
   member: { role: MosqueRole; departmentId: string | null },
   targetDepartmentId: string | null
@@ -230,11 +245,17 @@ export function assertDepartmentScope(
   }
 }
 
+/** Definisi item navigasi sidebar dashboard. */
 export interface NavItem {
+  /** Identifikator unik menu navigasi. */
   key: string;
+  /** Label menu yang ditampilkan ke pengguna. */
   label: string;
+  /** Path relatif terhadap base dashboard masjid. */
   subPath: string;
+  /** Fase rilis fitur yang menampilkan menu ini. */
   phase: 0 | 1 | 2 | 3 | 4;
+  /** Izin minimum yang diperlukan untuk melihat menu. */
   permission?: Permission;
 }
 
@@ -277,6 +298,10 @@ const ALL_NAV_ITEMS: readonly NavItem[] = [
   },
 ];
 
+/**
+ * Mengembalikan daftar item navigasi yang boleh dilihat oleh peran tertentu.
+ * @param role Peran pengurus masjid.
+ */
 export function getAllowedNavItems(role: MosqueRole): NavItem[] {
   return ALL_NAV_ITEMS.filter((item) => {
     if (!item.permission) return true;

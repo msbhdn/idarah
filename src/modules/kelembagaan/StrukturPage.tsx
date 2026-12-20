@@ -102,7 +102,6 @@ export function StrukturPage({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // Department dialog state
   const [deptOpen, setDeptOpen] = useState(false);
   const [editingDept, setEditingDept] = useState<DepartmentItem | null>(null);
   const [deptName, setDeptName] = useState("");
@@ -112,7 +111,6 @@ export function StrukturPage({
   const [deptSort, setDeptSort] = useState(0);
   const [deptActive, setDeptActive] = useState(true);
 
-  // Position dialog state
   const [posOpen, setPosOpen] = useState(false);
   const [editingPos, setEditingPos] = useState<CommitteePositionItem | null>(null);
   const [posTitle, setPosTitle] = useState("");
@@ -416,7 +414,7 @@ export function StrukturPage({
                             <div className="text-muted-foreground">{pos.linkedUserEmail}</div>
                           </div>
                         ) : (
-                          <span className="text-muted-foreground">—</span>
+                          <span className="text-muted-foreground">-</span>
                         )}
                       </TableCell>
                       <TableCell>

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+/** Skema validasi konfigurasi environment aplikasi. */
 export const envSchema = z
   .object({
     DATABASE_URL: z.string().min(1, "DATABASE_URL wajib diisi"),
@@ -46,10 +47,15 @@ export const envSchema = z
     }
   });
 
+/** Tipe konfigurasi environment yang telah tervalidasi. */
 export type AppEnv = z.infer<typeof envSchema>;
 
 let cachedEnv: AppEnv | null = null;
 
+/**
+ * Memvalidasi dan mengembalikan konfigurasi environment yang di-cache.
+ * @throws {Error} Jika salah satu variabel environment wajib tidak valid atau hilang.
+ */
 export function getEnv(): AppEnv {
   if (cachedEnv) return cachedEnv;
   const parsed = envSchema.safeParse({
@@ -68,16 +74,18 @@ export function getEnv(): AppEnv {
 
   if (!parsed.success) {
     const details = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
-    throw new Error(`Konfigurasi environment tidak valid — ${details}`);
+    throw new Error(`Konfigurasi environment tidak valid - ${details}`);
   }
   cachedEnv = parsed.data;
   return cachedEnv;
 }
 
+/** Mengecek apakah aplikasi berjalan pada mode `self-host`. */
 export function isSelfHost(): boolean {
   return getEnv().DEPLOYMENT_MODE === "self-host";
 }
 
+/** Mengecek apakah aplikasi berjalan pada mode `saas`. */
 export function isSaas(): boolean {
   return getEnv().DEPLOYMENT_MODE === "saas";
 }

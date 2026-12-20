@@ -152,7 +152,6 @@ export function ProkerPage({
   const [deptFilter, setDeptFilter] = useState<string>(ALL_FILTER);
   const [statusFilter, setStatusFilter] = useState<string>(ALL_FILTER);
 
-  // Create/Edit Proker dialog
   const [prokerOpen, setProkerOpen] = useState(false);
   const [editing, setEditing] = useState<WorkProgramItem | null>(null);
   const [formPeriodId, setFormPeriodId] = useState("");
@@ -165,19 +164,16 @@ export function ProkerPage({
   const [formBudget, setFormBudget] = useState(0);
   const [formIsPublic, setFormIsPublic] = useState(true);
 
-  // Progress dialog
   const [progressTarget, setProgressTarget] = useState<WorkProgramItem | null>(null);
   const [progressVal, setProgressVal] = useState(0);
   const [progressPublic, setProgressPublic] = useState(true);
 
-  // Note-required transition dialog (revision or cancel)
   const [noteDialog, setNoteDialog] = useState<{
     program: WorkProgramItem;
     toStatus: "DRAFT" | "CANCELLED";
   } | null>(null);
   const [transitionNote, setTransitionNote] = useState("");
 
-  // RAB dialog
   const [rabProgramId, setRabProgramId] = useState<string | null>(null);
   const [editingItem, setEditingItem] = useState<BudgetItem | null>(null);
   const [itemLabel, setItemLabel] = useState("");
@@ -959,7 +955,7 @@ export function ProkerPage({
       >
         <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Rincian RAB — {rabProgram?.title}</DialogTitle>
+            <DialogTitle>Rincian RAB - {rabProgram?.title}</DialogTitle>
             <DialogDescription>
               Total estimasi: <strong>{formatRupiah(rabProgram?.budgetAmount ?? 0)}</strong>
               {rabProgram?.status !== "DRAFT" && " · Rincian terkunci karena status bukan Draf."}

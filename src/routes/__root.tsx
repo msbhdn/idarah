@@ -7,7 +7,7 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Idarah — Administrasi DKM" },
+      { title: "Idarah - Administrasi DKM" },
     ],
     links: [{ rel: "stylesheet", href: globalsCss }],
   }),
