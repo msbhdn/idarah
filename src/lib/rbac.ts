@@ -15,6 +15,7 @@ export type Permission =
   | "legal:read"
   | "legal:update"
   | "legal:delete"
+  | "program:create"
   | "program:create_own"
   | "program:read"
   | "program:read_own"
@@ -90,6 +91,7 @@ export const ROLE_PERMISSIONS: Record<MosqueRole, readonly Permission[]> = {
     "legal:read",
     "legal:update",
     "legal:delete",
+    "program:create",
     "program:read",
     "program:update",
     "program:approve",

@@ -18,6 +18,7 @@ function SaasPengurusRoute() {
       mosque={data.mosque}
       canManage={data.canManage}
       currentUserId={data.currentUserId}
+      departments={data.departments}
       members={data.members}
       invitations={data.invitations}
     />

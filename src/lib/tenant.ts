@@ -18,6 +18,11 @@ export const RESERVED_SLUGS = new Set([
   "static",
   "public",
   "admin",
+  "kelembagaan",
+  "administrasi",
+  "keuangan",
+  "pengawasan",
+  "pengaturan",
 ]);
 
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

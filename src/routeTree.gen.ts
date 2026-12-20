@@ -17,11 +17,24 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppSlugRouteImport } from './routes/app/$slug'
+import { Route as AppKelembagaanRouteImport } from './routes/app/kelembagaan'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiFilesIdRouteImport } from './routes/api/files/$id'
+import { Route as ApiFilesUploadRouteImport } from './routes/api/files/upload'
 import { Route as AppSlugIndexRouteImport } from './routes/app/$slug/index'
+import { Route as AppSlugKelembagaanRouteImport } from './routes/app/$slug/kelembagaan'
+import { Route as AppKelembagaanIndexRouteImport } from './routes/app/kelembagaan/index'
+import { Route as AppKelembagaanLegalitasRouteImport } from './routes/app/kelembagaan/legalitas'
+import { Route as AppKelembagaanPeriodeRouteImport } from './routes/app/kelembagaan/periode'
+import { Route as AppKelembagaanProkerRouteImport } from './routes/app/kelembagaan/proker'
+import { Route as AppKelembagaanStrukturRouteImport } from './routes/app/kelembagaan/struktur'
 import { Route as AppPengaturanPengurusRouteImport } from './routes/app/pengaturan/pengurus'
+import { Route as AppSlugKelembagaanIndexRouteImport } from './routes/app/$slug/kelembagaan/index'
+import { Route as AppSlugKelembagaanLegalitasRouteImport } from './routes/app/$slug/kelembagaan/legalitas'
+import { Route as AppSlugKelembagaanPeriodeRouteImport } from './routes/app/$slug/kelembagaan/periode'
+import { Route as AppSlugKelembagaanProkerRouteImport } from './routes/app/$slug/kelembagaan/proker'
+import { Route as AppSlugKelembagaanStrukturRouteImport } from './routes/app/$slug/kelembagaan/struktur'
 import { Route as AppSlugPengaturanPengurusRouteImport } from './routes/app/$slug/pengaturan/pengurus'
 
 const IndexRoute = IndexRouteImport.update({
@@ -64,6 +77,11 @@ const AppSlugRoute = AppSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => AppRoute,
 } as any)
+const AppKelembagaanRoute = AppKelembagaanRouteImport.update({
+  id: '/kelembagaan',
+  path: '/kelembagaan',
+  getParentRoute: () => AppRoute,
+} as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
@@ -79,16 +97,80 @@ const ApiFilesIdRoute = ApiFilesIdRouteImport.update({
   path: '/api/files/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiFilesUploadRoute = ApiFilesUploadRouteImport.update({
+  id: '/api/files/upload',
+  path: '/api/files/upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppSlugIndexRoute = AppSlugIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AppSlugRoute,
+} as any)
+const AppSlugKelembagaanRoute = AppSlugKelembagaanRouteImport.update({
+  id: '/kelembagaan',
+  path: '/kelembagaan',
+  getParentRoute: () => AppSlugRoute,
+} as any)
+const AppKelembagaanIndexRoute = AppKelembagaanIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppKelembagaanRoute,
+} as any)
+const AppKelembagaanLegalitasRoute = AppKelembagaanLegalitasRouteImport.update({
+  id: '/legalitas',
+  path: '/legalitas',
+  getParentRoute: () => AppKelembagaanRoute,
+} as any)
+const AppKelembagaanPeriodeRoute = AppKelembagaanPeriodeRouteImport.update({
+  id: '/periode',
+  path: '/periode',
+  getParentRoute: () => AppKelembagaanRoute,
+} as any)
+const AppKelembagaanProkerRoute = AppKelembagaanProkerRouteImport.update({
+  id: '/proker',
+  path: '/proker',
+  getParentRoute: () => AppKelembagaanRoute,
+} as any)
+const AppKelembagaanStrukturRoute = AppKelembagaanStrukturRouteImport.update({
+  id: '/struktur',
+  path: '/struktur',
+  getParentRoute: () => AppKelembagaanRoute,
 } as any)
 const AppPengaturanPengurusRoute = AppPengaturanPengurusRouteImport.update({
   id: '/pengaturan/pengurus',
   path: '/pengaturan/pengurus',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSlugKelembagaanIndexRoute = AppSlugKelembagaanIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSlugKelembagaanRoute,
+} as any)
+const AppSlugKelembagaanLegalitasRoute =
+  AppSlugKelembagaanLegalitasRouteImport.update({
+    id: '/legalitas',
+    path: '/legalitas',
+    getParentRoute: () => AppSlugKelembagaanRoute,
+  } as any)
+const AppSlugKelembagaanPeriodeRoute =
+  AppSlugKelembagaanPeriodeRouteImport.update({
+    id: '/periode',
+    path: '/periode',
+    getParentRoute: () => AppSlugKelembagaanRoute,
+  } as any)
+const AppSlugKelembagaanProkerRoute =
+  AppSlugKelembagaanProkerRouteImport.update({
+    id: '/proker',
+    path: '/proker',
+    getParentRoute: () => AppSlugKelembagaanRoute,
+  } as any)
+const AppSlugKelembagaanStrukturRoute =
+  AppSlugKelembagaanStrukturRouteImport.update({
+    id: '/struktur',
+    path: '/struktur',
+    getParentRoute: () => AppSlugKelembagaanRoute,
+  } as any)
 const AppSlugPengaturanPengurusRoute =
   AppSlugPengaturanPengurusRouteImport.update({
     id: '/pengaturan/pengurus',
@@ -104,13 +186,26 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
   '/app/$slug': typeof AppSlugRouteWithChildren
+  '/app/kelembagaan': typeof AppKelembagaanRouteWithChildren
   '/invite/$token': typeof InviteTokenRoute
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/files/$id': typeof ApiFilesIdRoute
+  '/api/files/upload': typeof ApiFilesUploadRoute
+  '/app/$slug/kelembagaan': typeof AppSlugKelembagaanRouteWithChildren
+  '/app/kelembagaan/legalitas': typeof AppKelembagaanLegalitasRoute
+  '/app/kelembagaan/periode': typeof AppKelembagaanPeriodeRoute
+  '/app/kelembagaan/proker': typeof AppKelembagaanProkerRoute
+  '/app/kelembagaan/struktur': typeof AppKelembagaanStrukturRoute
   '/app/pengaturan/pengurus': typeof AppPengaturanPengurusRoute
   '/app/$slug/': typeof AppSlugIndexRoute
+  '/app/kelembagaan/': typeof AppKelembagaanIndexRoute
+  '/app/$slug/kelembagaan/legalitas': typeof AppSlugKelembagaanLegalitasRoute
+  '/app/$slug/kelembagaan/periode': typeof AppSlugKelembagaanPeriodeRoute
+  '/app/$slug/kelembagaan/proker': typeof AppSlugKelembagaanProkerRoute
+  '/app/$slug/kelembagaan/struktur': typeof AppSlugKelembagaanStrukturRoute
   '/app/$slug/pengaturan/pengurus': typeof AppSlugPengaturanPengurusRoute
+  '/app/$slug/kelembagaan/': typeof AppSlugKelembagaanIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -122,9 +217,20 @@ export interface FileRoutesByTo {
   '/app': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/files/$id': typeof ApiFilesIdRoute
+  '/api/files/upload': typeof ApiFilesUploadRoute
+  '/app/kelembagaan/legalitas': typeof AppKelembagaanLegalitasRoute
+  '/app/kelembagaan/periode': typeof AppKelembagaanPeriodeRoute
+  '/app/kelembagaan/proker': typeof AppKelembagaanProkerRoute
+  '/app/kelembagaan/struktur': typeof AppKelembagaanStrukturRoute
   '/app/pengaturan/pengurus': typeof AppPengaturanPengurusRoute
   '/app/$slug': typeof AppSlugIndexRoute
+  '/app/kelembagaan': typeof AppKelembagaanIndexRoute
+  '/app/$slug/kelembagaan/legalitas': typeof AppSlugKelembagaanLegalitasRoute
+  '/app/$slug/kelembagaan/periode': typeof AppSlugKelembagaanPeriodeRoute
+  '/app/$slug/kelembagaan/proker': typeof AppSlugKelembagaanProkerRoute
+  '/app/$slug/kelembagaan/struktur': typeof AppSlugKelembagaanStrukturRoute
   '/app/$slug/pengaturan/pengurus': typeof AppSlugPengaturanPengurusRoute
+  '/app/$slug/kelembagaan': typeof AppSlugKelembagaanIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -135,13 +241,26 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
   '/app/$slug': typeof AppSlugRouteWithChildren
+  '/app/kelembagaan': typeof AppKelembagaanRouteWithChildren
   '/invite/$token': typeof InviteTokenRoute
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/files/$id': typeof ApiFilesIdRoute
+  '/api/files/upload': typeof ApiFilesUploadRoute
+  '/app/$slug/kelembagaan': typeof AppSlugKelembagaanRouteWithChildren
+  '/app/kelembagaan/legalitas': typeof AppKelembagaanLegalitasRoute
+  '/app/kelembagaan/periode': typeof AppKelembagaanPeriodeRoute
+  '/app/kelembagaan/proker': typeof AppKelembagaanProkerRoute
+  '/app/kelembagaan/struktur': typeof AppKelembagaanStrukturRoute
   '/app/pengaturan/pengurus': typeof AppPengaturanPengurusRoute
   '/app/$slug/': typeof AppSlugIndexRoute
+  '/app/kelembagaan/': typeof AppKelembagaanIndexRoute
+  '/app/$slug/kelembagaan/legalitas': typeof AppSlugKelembagaanLegalitasRoute
+  '/app/$slug/kelembagaan/periode': typeof AppSlugKelembagaanPeriodeRoute
+  '/app/$slug/kelembagaan/proker': typeof AppSlugKelembagaanProkerRoute
+  '/app/$slug/kelembagaan/struktur': typeof AppSlugKelembagaanStrukturRoute
   '/app/$slug/pengaturan/pengurus': typeof AppSlugPengaturanPengurusRoute
+  '/app/$slug/kelembagaan/': typeof AppSlugKelembagaanIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -153,13 +272,26 @@ export interface FileRouteTypes {
     | '/login'
     | '/setup'
     | '/app/$slug'
+    | '/app/kelembagaan'
     | '/invite/$token'
     | '/app/'
     | '/api/auth/$'
     | '/api/files/$id'
+    | '/api/files/upload'
+    | '/app/$slug/kelembagaan'
+    | '/app/kelembagaan/legalitas'
+    | '/app/kelembagaan/periode'
+    | '/app/kelembagaan/proker'
+    | '/app/kelembagaan/struktur'
     | '/app/pengaturan/pengurus'
     | '/app/$slug/'
+    | '/app/kelembagaan/'
+    | '/app/$slug/kelembagaan/legalitas'
+    | '/app/$slug/kelembagaan/periode'
+    | '/app/$slug/kelembagaan/proker'
+    | '/app/$slug/kelembagaan/struktur'
     | '/app/$slug/pengaturan/pengurus'
+    | '/app/$slug/kelembagaan/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -171,9 +303,20 @@ export interface FileRouteTypes {
     | '/app'
     | '/api/auth/$'
     | '/api/files/$id'
+    | '/api/files/upload'
+    | '/app/kelembagaan/legalitas'
+    | '/app/kelembagaan/periode'
+    | '/app/kelembagaan/proker'
+    | '/app/kelembagaan/struktur'
     | '/app/pengaturan/pengurus'
     | '/app/$slug'
+    | '/app/kelembagaan'
+    | '/app/$slug/kelembagaan/legalitas'
+    | '/app/$slug/kelembagaan/periode'
+    | '/app/$slug/kelembagaan/proker'
+    | '/app/$slug/kelembagaan/struktur'
     | '/app/$slug/pengaturan/pengurus'
+    | '/app/$slug/kelembagaan'
   id:
     | '__root__'
     | '/'
@@ -183,13 +326,26 @@ export interface FileRouteTypes {
     | '/login'
     | '/setup'
     | '/app/$slug'
+    | '/app/kelembagaan'
     | '/invite/$token'
     | '/app/'
     | '/api/auth/$'
     | '/api/files/$id'
+    | '/api/files/upload'
+    | '/app/$slug/kelembagaan'
+    | '/app/kelembagaan/legalitas'
+    | '/app/kelembagaan/periode'
+    | '/app/kelembagaan/proker'
+    | '/app/kelembagaan/struktur'
     | '/app/pengaturan/pengurus'
     | '/app/$slug/'
+    | '/app/kelembagaan/'
+    | '/app/$slug/kelembagaan/legalitas'
+    | '/app/$slug/kelembagaan/periode'
+    | '/app/$slug/kelembagaan/proker'
+    | '/app/$slug/kelembagaan/struktur'
     | '/app/$slug/pengaturan/pengurus'
+    | '/app/$slug/kelembagaan/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -202,6 +358,7 @@ export interface RootRouteChildren {
   InviteTokenRoute: typeof InviteTokenRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiFilesIdRoute: typeof ApiFilesIdRoute
+  ApiFilesUploadRoute: typeof ApiFilesUploadRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -262,6 +419,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSlugRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/kelembagaan': {
+      id: '/app/kelembagaan'
+      path: '/kelembagaan'
+      fullPath: '/app/kelembagaan'
+      preLoaderRoute: typeof AppKelembagaanRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/invite/$token': {
       id: '/invite/$token'
       path: '/invite/$token'
@@ -283,6 +447,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiFilesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/files/upload': {
+      id: '/api/files/upload'
+      path: '/api/files/upload'
+      fullPath: '/api/files/upload'
+      preLoaderRoute: typeof ApiFilesUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/$slug/': {
       id: '/app/$slug/'
       path: '/'
@@ -290,12 +461,89 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSlugIndexRouteImport
       parentRoute: typeof AppSlugRoute
     }
+    '/app/$slug/kelembagaan': {
+      id: '/app/$slug/kelembagaan'
+      path: '/kelembagaan'
+      fullPath: '/app/$slug/kelembagaan'
+      preLoaderRoute: typeof AppSlugKelembagaanRouteImport
+      parentRoute: typeof AppSlugRoute
+    }
+    '/app/kelembagaan/': {
+      id: '/app/kelembagaan/'
+      path: '/'
+      fullPath: '/app/kelembagaan/'
+      preLoaderRoute: typeof AppKelembagaanIndexRouteImport
+      parentRoute: typeof AppKelembagaanRoute
+    }
+    '/app/kelembagaan/legalitas': {
+      id: '/app/kelembagaan/legalitas'
+      path: '/legalitas'
+      fullPath: '/app/kelembagaan/legalitas'
+      preLoaderRoute: typeof AppKelembagaanLegalitasRouteImport
+      parentRoute: typeof AppKelembagaanRoute
+    }
+    '/app/kelembagaan/periode': {
+      id: '/app/kelembagaan/periode'
+      path: '/periode'
+      fullPath: '/app/kelembagaan/periode'
+      preLoaderRoute: typeof AppKelembagaanPeriodeRouteImport
+      parentRoute: typeof AppKelembagaanRoute
+    }
+    '/app/kelembagaan/proker': {
+      id: '/app/kelembagaan/proker'
+      path: '/proker'
+      fullPath: '/app/kelembagaan/proker'
+      preLoaderRoute: typeof AppKelembagaanProkerRouteImport
+      parentRoute: typeof AppKelembagaanRoute
+    }
+    '/app/kelembagaan/struktur': {
+      id: '/app/kelembagaan/struktur'
+      path: '/struktur'
+      fullPath: '/app/kelembagaan/struktur'
+      preLoaderRoute: typeof AppKelembagaanStrukturRouteImport
+      parentRoute: typeof AppKelembagaanRoute
+    }
     '/app/pengaturan/pengurus': {
       id: '/app/pengaturan/pengurus'
       path: '/pengaturan/pengurus'
       fullPath: '/app/pengaturan/pengurus'
       preLoaderRoute: typeof AppPengaturanPengurusRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/app/$slug/kelembagaan/': {
+      id: '/app/$slug/kelembagaan/'
+      path: '/'
+      fullPath: '/app/$slug/kelembagaan/'
+      preLoaderRoute: typeof AppSlugKelembagaanIndexRouteImport
+      parentRoute: typeof AppSlugKelembagaanRoute
+    }
+    '/app/$slug/kelembagaan/legalitas': {
+      id: '/app/$slug/kelembagaan/legalitas'
+      path: '/legalitas'
+      fullPath: '/app/$slug/kelembagaan/legalitas'
+      preLoaderRoute: typeof AppSlugKelembagaanLegalitasRouteImport
+      parentRoute: typeof AppSlugKelembagaanRoute
+    }
+    '/app/$slug/kelembagaan/periode': {
+      id: '/app/$slug/kelembagaan/periode'
+      path: '/periode'
+      fullPath: '/app/$slug/kelembagaan/periode'
+      preLoaderRoute: typeof AppSlugKelembagaanPeriodeRouteImport
+      parentRoute: typeof AppSlugKelembagaanRoute
+    }
+    '/app/$slug/kelembagaan/proker': {
+      id: '/app/$slug/kelembagaan/proker'
+      path: '/proker'
+      fullPath: '/app/$slug/kelembagaan/proker'
+      preLoaderRoute: typeof AppSlugKelembagaanProkerRouteImport
+      parentRoute: typeof AppSlugKelembagaanRoute
+    }
+    '/app/$slug/kelembagaan/struktur': {
+      id: '/app/$slug/kelembagaan/struktur'
+      path: '/struktur'
+      fullPath: '/app/$slug/kelembagaan/struktur'
+      preLoaderRoute: typeof AppSlugKelembagaanStrukturRouteImport
+      parentRoute: typeof AppSlugKelembagaanRoute
     }
     '/app/$slug/pengaturan/pengurus': {
       id: '/app/$slug/pengaturan/pengurus'
@@ -307,12 +555,33 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppSlugKelembagaanRouteChildren {
+  AppSlugKelembagaanLegalitasRoute: typeof AppSlugKelembagaanLegalitasRoute
+  AppSlugKelembagaanPeriodeRoute: typeof AppSlugKelembagaanPeriodeRoute
+  AppSlugKelembagaanProkerRoute: typeof AppSlugKelembagaanProkerRoute
+  AppSlugKelembagaanStrukturRoute: typeof AppSlugKelembagaanStrukturRoute
+  AppSlugKelembagaanIndexRoute: typeof AppSlugKelembagaanIndexRoute
+}
+
+const AppSlugKelembagaanRouteChildren: AppSlugKelembagaanRouteChildren = {
+  AppSlugKelembagaanLegalitasRoute: AppSlugKelembagaanLegalitasRoute,
+  AppSlugKelembagaanPeriodeRoute: AppSlugKelembagaanPeriodeRoute,
+  AppSlugKelembagaanProkerRoute: AppSlugKelembagaanProkerRoute,
+  AppSlugKelembagaanStrukturRoute: AppSlugKelembagaanStrukturRoute,
+  AppSlugKelembagaanIndexRoute: AppSlugKelembagaanIndexRoute,
+}
+
+const AppSlugKelembagaanRouteWithChildren =
+  AppSlugKelembagaanRoute._addFileChildren(AppSlugKelembagaanRouteChildren)
+
 interface AppSlugRouteChildren {
+  AppSlugKelembagaanRoute: typeof AppSlugKelembagaanRouteWithChildren
   AppSlugIndexRoute: typeof AppSlugIndexRoute
   AppSlugPengaturanPengurusRoute: typeof AppSlugPengaturanPengurusRoute
 }
 
 const AppSlugRouteChildren: AppSlugRouteChildren = {
+  AppSlugKelembagaanRoute: AppSlugKelembagaanRouteWithChildren,
   AppSlugIndexRoute: AppSlugIndexRoute,
   AppSlugPengaturanPengurusRoute: AppSlugPengaturanPengurusRoute,
 }
@@ -320,14 +589,36 @@ const AppSlugRouteChildren: AppSlugRouteChildren = {
 const AppSlugRouteWithChildren =
   AppSlugRoute._addFileChildren(AppSlugRouteChildren)
 
+interface AppKelembagaanRouteChildren {
+  AppKelembagaanLegalitasRoute: typeof AppKelembagaanLegalitasRoute
+  AppKelembagaanPeriodeRoute: typeof AppKelembagaanPeriodeRoute
+  AppKelembagaanProkerRoute: typeof AppKelembagaanProkerRoute
+  AppKelembagaanStrukturRoute: typeof AppKelembagaanStrukturRoute
+  AppKelembagaanIndexRoute: typeof AppKelembagaanIndexRoute
+}
+
+const AppKelembagaanRouteChildren: AppKelembagaanRouteChildren = {
+  AppKelembagaanLegalitasRoute: AppKelembagaanLegalitasRoute,
+  AppKelembagaanPeriodeRoute: AppKelembagaanPeriodeRoute,
+  AppKelembagaanProkerRoute: AppKelembagaanProkerRoute,
+  AppKelembagaanStrukturRoute: AppKelembagaanStrukturRoute,
+  AppKelembagaanIndexRoute: AppKelembagaanIndexRoute,
+}
+
+const AppKelembagaanRouteWithChildren = AppKelembagaanRoute._addFileChildren(
+  AppKelembagaanRouteChildren,
+)
+
 interface AppRouteChildren {
   AppSlugRoute: typeof AppSlugRouteWithChildren
+  AppKelembagaanRoute: typeof AppKelembagaanRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   AppPengaturanPengurusRoute: typeof AppPengaturanPengurusRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppSlugRoute: AppSlugRouteWithChildren,
+  AppKelembagaanRoute: AppKelembagaanRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   AppPengaturanPengurusRoute: AppPengaturanPengurusRoute,
 }
@@ -344,6 +635,7 @@ const rootRouteChildren: RootRouteChildren = {
   InviteTokenRoute: InviteTokenRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiFilesIdRoute: ApiFilesIdRoute,
+  ApiFilesUploadRoute: ApiFilesUploadRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

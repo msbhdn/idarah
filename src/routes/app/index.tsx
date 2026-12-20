@@ -7,9 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { authClient } from "@/lib/auth/client";
 import { ROLE_LABELS } from "@/lib/rbac";
+import { getDashboardOverviewFn } from "@/modules/kelembagaan/server";
 
 export const Route = createFileRoute("/app/")({
-  loader: ({ context }) => {
+  loader: async ({ context }) => {
     const { boot } = context;
     if (boot.mode === "saas" && boot.memberships.length === 1) {
       throw redirect({
@@ -17,13 +18,17 @@ export const Route = createFileRoute("/app/")({
         params: { slug: boot.memberships[0]!.mosqueSlug },
       });
     }
-    return { boot };
+    const overview =
+      boot.mode === "self-host" && boot.memberships.length > 0
+        ? await getDashboardOverviewFn()
+        : null;
+    return { boot, overview };
   },
   component: AppIndexPage,
 });
 
 function AppIndexPage() {
-  const { boot } = Route.useLoaderData();
+  const { boot, overview } = Route.useLoaderData();
   const router = useRouter();
 
   if (boot.mode === "self-host") {
@@ -74,6 +79,7 @@ function AppIndexPage() {
             slug: active.mosqueSlug,
           }}
           role={active.role}
+          overview={overview!}
         />
       </DashboardShell>
     );
