@@ -1,59 +1,138 @@
 import { Link } from "@tanstack/react-router";
-import { Building2, CheckCircle2, Users } from "lucide-react";
+import { AlertTriangle, Calendar, CheckCircle2, ClipboardList, Users } from "lucide-react";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { MosqueRole } from "@/db/schema/core";
+import type { LegalDocumentCategory, WorkProgramStatus } from "@/db/schema/kelembagaan";
 import { hasPermission, ROLE_LABELS } from "@/lib/rbac";
+import { LEGAL_CATEGORY_LABELS, type LegalExpiryStatus } from "@/modules/kelembagaan/rules";
+
+export interface DashboardOverviewData {
+  activePeriod: {
+    id: string;
+    name: string;
+    startDate: string;
+    endDate: string;
+  } | null;
+  activeDepartmentCount: number;
+  legalAlerts: {
+    expiredCount: number;
+    expiringSoonCount: number;
+    items: Array<{
+      id: string;
+      title: string;
+      category: LegalDocumentCategory;
+      expiresAt: string;
+      status: LegalExpiryStatus;
+      daysRemaining: number;
+    }>;
+  };
+  programCounts: Record<WorkProgramStatus, number>;
+  isDepartmentScoped: boolean;
+}
 
 export function DashboardHome({
   mode,
   mosque,
   role,
+  overview,
 }: {
   mode: "saas" | "self-host";
   mosque: { id: string; name: string; slug: string };
   role: MosqueRole;
+  overview: DashboardOverviewData;
 }) {
-  const pengurusPath =
-    mode === "saas" ? `/app/${mosque.slug}/pengaturan/pengurus` : "/app/pengaturan/pengurus";
+  const basePath = mode === "saas" ? `/app/${mosque.slug}` : "/app";
+  const pengurusPath = `${basePath}/pengaturan/pengurus`;
+  const periodePath = `${basePath}/kelembagaan/periode`;
+  const legalitasPath = `${basePath}/kelembagaan/legalitas`;
+  const prokerPath = `${basePath}/kelembagaan/proker`;
 
   const canReadUsers = hasPermission(role, "users:read");
+  const totalPrograms = Object.values(overview.programCounts).reduce((a, b) => a + b, 0);
+  const activeAlertCount =
+    overview.legalAlerts.expiredCount + overview.legalAlerts.expiringSoonCount;
 
   return (
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold tracking-tight">Selamat Datang di {mosque.name}</h2>
         <p className="text-sm text-muted-foreground">
-          Anda masuk sebagai <strong>{ROLE_LABELS[role]}</strong>. Fondasi Fase 0 (autentikasi,
-          isolasi tenant, RBAC, audit log, dan storage) sudah aktif.
+          Anda masuk sebagai <strong>{ROLE_LABELS[role]}</strong>. Fondasi Fase 0 dan Modul 1
+          (Perencanaan &amp; Kelembagaan) sudah aktif.
         </p>
       </div>
+
+      {activeAlertCount > 0 && (
+        <Alert variant={overview.legalAlerts.expiredCount > 0 ? "destructive" : "default"}>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+              <div>
+                <p className="font-medium text-sm">
+                  Peringatan Dokumen Legalitas: {overview.legalAlerts.expiredCount} kedaluwarsa,{" "}
+                  {overview.legalAlerts.expiringSoonCount} segera berakhir (&le; 60 hari).
+                </p>
+                <p className="text-xs opacity-90">
+                  {overview.legalAlerts.items
+                    .map(
+                      (it) =>
+                        `${it.title} (${LEGAL_CATEGORY_LABELS[it.category]}: ${
+                          it.daysRemaining < 0
+                            ? `lewat ${Math.abs(it.daysRemaining)} hari`
+                            : `${it.daysRemaining} hari lagi`
+                        })`
+                    )
+                    .join(" · ")}
+                </p>
+              </div>
+            </div>
+            <Button asChild size="sm" variant="outline" className="shrink-0">
+              <Link to={legalitasPath}>Lihat Legalitas</Link>
+            </Button>
+          </div>
+        </Alert>
+      )}
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Status Fondasi</CardDescription>
+            <CardDescription>Periode Aktif</CardDescription>
             <CardTitle className="flex items-center gap-2 text-base">
-              <CheckCircle2 className="h-4 w-4 text-primary" />
-              <span>Fase 0 Aktif</span>
+              <Calendar className="h-4 w-4 text-primary" />
+              <span>{overview.activePeriod ? overview.activePeriod.name : "Belum Diatur"}</span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            Multi-tenancy, RBAC 5 peran, audit log append-only, dan StorageAdapter siap digunakan.
+          <CardContent className="space-y-3">
+            <p className="text-xs text-muted-foreground">
+              {overview.activeDepartmentCount} bidang aktif terdaftar.
+            </p>
+            <Button asChild size="sm" variant="outline">
+              <Link to={periodePath}>Kelola Periode</Link>
+            </Button>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Mode Aplikasi</CardDescription>
+            <CardDescription>
+              {overview.isDepartmentScoped ? "Program Kerja Bidang Anda" : "Program Kerja (Proker)"}
+            </CardDescription>
             <CardTitle className="flex items-center gap-2 text-base">
-              <Building2 className="h-4 w-4 text-primary" />
-              <span>{mode === "saas" ? "SaaS (Multi-Masjid)" : "Self-Host"}</span>
+              <ClipboardList className="h-4 w-4 text-primary" />
+              <span>{totalPrograms} Program</span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            Slug masjid: <code className="font-mono">{mosque.slug}</code>
+          <CardContent className="space-y-3">
+            <p className="text-xs text-muted-foreground">
+              {overview.programCounts.SUBMITTED} diajukan · {overview.programCounts.IN_PROGRESS}{" "}
+              berjalan · {overview.programCounts.COMPLETED} selesai.
+            </p>
+            <Button asChild size="sm" variant="outline">
+              <Link to={prokerPath}>Buka Proker &amp; RAB</Link>
+            </Button>
           </CardContent>
         </Card>
 
@@ -82,21 +161,28 @@ export function DashboardHome({
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Roadmap Modul Berikutnya</CardTitle>
+          <CardTitle className="text-base">Roadmap Modul</CardTitle>
           <CardDescription>
-            Seeding awal (7 pos dana ISAK 35, 11 kategori transaksi, 7 tag jamaah) telah dibuat
-            otomatis untuk masjid ini.
+            Status implementasi modul pada Idarah ({mode === "saas" ? "SaaS" : "Self-Host"}).
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm">
           {[
-            { phase: "Fase 1", title: "Kelembagaan & Proker" },
-            { phase: "Fase 2", title: "Keuangan & Publik Inti" },
-            { phase: "Fase 3", title: "Administrasi & Arsip" },
-            { phase: "Fase 4", title: "Pengawasan & Evaluasi" },
+            { phase: "Fase 1", title: "Kelembagaan & Proker", active: true },
+            { phase: "Fase 2", title: "Keuangan & Publik Inti", active: false },
+            { phase: "Fase 3", title: "Administrasi & Arsip", active: false },
+            { phase: "Fase 4", title: "Pengawasan & Evaluasi", active: false },
           ].map((item) => (
-            <div key={item.phase} className="rounded-md border p-3 bg-muted/30 space-y-1">
-              <Badge variant="outline">{item.phase}</Badge>
+            <div
+              key={item.phase}
+              className={`rounded-md border p-3 space-y-1 ${
+                item.active ? "bg-primary/5 border-primary/40" : "bg-muted/30"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <Badge variant={item.active ? "default" : "outline"}>{item.phase}</Badge>
+                {item.active && <CheckCircle2 className="h-4 w-4 text-primary" />}
+              </div>
               <div className="font-medium">{item.title}</div>
             </div>
           ))}

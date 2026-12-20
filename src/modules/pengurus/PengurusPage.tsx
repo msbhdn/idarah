@@ -39,6 +39,11 @@ import {
   updateMemberRoleOrStatusFn,
 } from "./server";
 
+export interface PengurusDepartmentItem {
+  id: string;
+  name: string;
+}
+
 export interface PengurusMemberItem {
   memberId: string;
   userId: string;
@@ -46,6 +51,7 @@ export interface PengurusMemberItem {
   email: string;
   role: MosqueRole;
   departmentId: string | null;
+  departmentName: string | null;
   isActive: boolean;
   mustChangePassword: boolean;
   joinedAt: string | Date;
@@ -54,6 +60,8 @@ export interface PengurusMemberItem {
 export interface PengurusInvitationItem {
   id: string;
   role: MosqueRole;
+  departmentId: string | null;
+  departmentName: string | null;
   email: string | null;
   expiresAt: string | Date;
   createdAt: string | Date;
@@ -65,9 +73,12 @@ export interface PengurusPageProps {
   mosque: { id: string; name: string; slug: string };
   canManage: boolean;
   currentUserId: string;
+  departments: PengurusDepartmentItem[];
   members: PengurusMemberItem[];
   invitations: PengurusInvitationItem[];
 }
+
+const NO_DEPARTMENT_VALUE = "__NONE__";
 
 const ROLE_OPTIONS: MosqueRole[] = [
   "ADMIN_KETUA",
@@ -90,6 +101,7 @@ export function PengurusPage({
   mosque,
   canManage,
   currentUserId,
+  departments,
   members,
   invitations,
 }: PengurusPageProps) {
@@ -99,6 +111,7 @@ export function PengurusPage({
 
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteRole, setInviteRole] = useState<MosqueRole>("BENDAHARA");
+  const [inviteDepartmentId, setInviteDepartmentId] = useState<string>(NO_DEPARTMENT_VALUE);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteDays, setInviteDays] = useState(7);
   const [createdInvite, setCreatedInvite] = useState<{
@@ -111,6 +124,7 @@ export function PengurusPage({
   const [directName, setDirectName] = useState("");
   const [directEmail, setDirectEmail] = useState("");
   const [directRole, setDirectRole] = useState<MosqueRole>("SEKRETARIS");
+  const [directDepartmentId, setDirectDepartmentId] = useState<string>(NO_DEPARTMENT_VALUE);
 
   const [credentialResult, setCredentialResult] = useState<{
     title: string;
@@ -136,6 +150,10 @@ export function PengurusPage({
         data: {
           slug,
           role: inviteRole,
+          departmentId:
+            inviteRole === "KOORDINATOR_BIDANG" && inviteDepartmentId !== NO_DEPARTMENT_VALUE
+              ? inviteDepartmentId
+              : null,
           email: inviteEmail.trim() || undefined,
           expiresInDays: inviteDays,
         },
@@ -146,6 +164,7 @@ export function PengurusPage({
         expiresAt: res.expiresAt,
       });
       setInviteEmail("");
+      setInviteDepartmentId(NO_DEPARTMENT_VALUE);
       await router.invalidate();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal membuat link undangan.");
@@ -178,11 +197,16 @@ export function PengurusPage({
           name: directName,
           email: directEmail,
           role: directRole,
+          departmentId:
+            directRole === "KOORDINATOR_BIDANG" && directDepartmentId !== NO_DEPARTMENT_VALUE
+              ? directDepartmentId
+              : null,
         },
       });
       setDirectOpen(false);
       setDirectName("");
       setDirectEmail("");
+      setDirectDepartmentId(NO_DEPARTMENT_VALUE);
       setCredentialResult({
         title: "Akun Pengurus Berhasil Dibuat",
         name: res.name,
@@ -200,7 +224,8 @@ export function PengurusPage({
   async function handleUpdateMember(
     member: PengurusMemberItem,
     nextRole: MosqueRole,
-    nextActive: boolean
+    nextActive: boolean,
+    nextDepartmentId?: string | null
   ) {
     setError(null);
     setBusy(true);
@@ -210,6 +235,7 @@ export function PengurusPage({
           slug,
           memberId: member.memberId,
           role: nextRole,
+          departmentId: nextDepartmentId !== undefined ? nextDepartmentId : member.departmentId,
           isActive: nextActive,
         },
       });
@@ -306,28 +332,63 @@ export function PengurusPage({
                     <div className="text-xs text-muted-foreground">{m.email}</div>
                   </TableCell>
                   <TableCell>
-                    {canManage ? (
-                      <Select
-                        disabled={busy}
-                        value={m.role}
-                        onValueChange={(value) =>
-                          handleUpdateMember(m, value as MosqueRole, m.isActive)
-                        }
-                      >
-                        <SelectTrigger size="sm" className="w-44 text-xs">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {ROLE_OPTIONS.map((r) => (
-                            <SelectItem key={r} value={r}>
-                              {ROLE_LABELS[r]}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    ) : (
-                      <Badge variant="secondary">{ROLE_LABELS[m.role]}</Badge>
-                    )}
+                    <div className="space-y-1.5">
+                      {canManage ? (
+                        <Select
+                          disabled={busy}
+                          value={m.role}
+                          onValueChange={(value) =>
+                            handleUpdateMember(m, value as MosqueRole, m.isActive)
+                          }
+                        >
+                          <SelectTrigger size="sm" className="w-44 text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {ROLE_OPTIONS.map((r) => (
+                              <SelectItem key={r} value={r}>
+                                {ROLE_LABELS[r]}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <Badge variant="secondary">{ROLE_LABELS[m.role]}</Badge>
+                      )}
+                      {m.role === "KOORDINATOR_BIDANG" &&
+                        (canManage ? (
+                          <Select
+                            disabled={busy}
+                            value={m.departmentId ?? NO_DEPARTMENT_VALUE}
+                            onValueChange={(value) =>
+                              handleUpdateMember(
+                                m,
+                                m.role,
+                                m.isActive,
+                                value === NO_DEPARTMENT_VALUE ? null : value
+                              )
+                            }
+                          >
+                            <SelectTrigger size="sm" className="w-44 text-xs">
+                              <SelectValue placeholder="Pilih bidang" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value={NO_DEPARTMENT_VALUE}>Belum ditugaskan</SelectItem>
+                              {departments.map((d) => (
+                                <SelectItem key={d.id} value={d.id}>
+                                  {d.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <div>
+                            <Badge variant="outline" className="text-[10px]">
+                              {m.departmentName ?? "Belum ditugaskan"}
+                            </Badge>
+                          </div>
+                        ))}
+                    </div>
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-wrap gap-1">
@@ -398,7 +459,14 @@ export function PengurusPage({
                 {invitations.map((inv) => (
                   <TableRow key={inv.id}>
                     <TableCell>
-                      <Badge variant="secondary">{ROLE_LABELS[inv.role]}</Badge>
+                      <div className="flex flex-wrap items-center gap-1">
+                        <Badge variant="secondary">{ROLE_LABELS[inv.role]}</Badge>
+                        {inv.departmentName && (
+                          <Badge variant="outline" className="text-[10px]">
+                            {inv.departmentName}
+                          </Badge>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell className="text-xs">
                       {inv.email ?? "Terbuka (siapa saja dengan link)"}
@@ -498,6 +566,24 @@ export function PengurusPage({
                   </SelectContent>
                 </Select>
               </div>
+              {inviteRole === "KOORDINATOR_BIDANG" && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="inv-dept">Bidang Tugas</Label>
+                  <Select value={inviteDepartmentId} onValueChange={setInviteDepartmentId}>
+                    <SelectTrigger id="inv-dept" className="w-full">
+                      <SelectValue placeholder="Pilih bidang" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NO_DEPARTMENT_VALUE}>Belum ditugaskan</SelectItem>
+                      {departments.map((d) => (
+                        <SelectItem key={d.id} value={d.id}>
+                          {d.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
               <div className="space-y-1.5">
                 <Label htmlFor="inv-email">Kunci ke Email (Opsional)</Label>
                 <Input
@@ -579,6 +665,24 @@ export function PengurusPage({
                 </SelectContent>
               </Select>
             </div>
+            {directRole === "KOORDINATOR_BIDANG" && (
+              <div className="space-y-1.5">
+                <Label htmlFor="dir-dept">Bidang Tugas</Label>
+                <Select value={directDepartmentId} onValueChange={setDirectDepartmentId}>
+                  <SelectTrigger id="dir-dept" className="w-full">
+                    <SelectValue placeholder="Pilih bidang" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NO_DEPARTMENT_VALUE}>Belum ditugaskan</SelectItem>
+                    {departments.map((d) => (
+                      <SelectItem key={d.id} value={d.id}>
+                        {d.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setDirectOpen(false)}>
                 Batal

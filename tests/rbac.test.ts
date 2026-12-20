@@ -1,11 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { assertDepartmentScope, getAllowedNavItems, hasPermission } from "@/lib/rbac";
+import { RESERVED_SLUGS } from "@/lib/tenant";
 
 describe("RBAC matrix (SPEC §3.3)", () => {
   test("ADMIN_KETUA manages users/settings/approvals but cannot verify tx or close findings", () => {
     expect(hasPermission("ADMIN_KETUA", "settings:update")).toBe(true);
     expect(hasPermission("ADMIN_KETUA", "users:create")).toBe(true);
+    expect(hasPermission("ADMIN_KETUA", "program:create")).toBe(true);
     expect(hasPermission("ADMIN_KETUA", "program:approve")).toBe(true);
+    expect(hasPermission("ADMIN_KETUA", "legal:delete")).toBe(true);
     expect(hasPermission("ADMIN_KETUA", "period_lock:unlock")).toBe(true);
     expect(hasPermission("ADMIN_KETUA", "audit_log:read")).toBe(true);
     // Segregation of duties
@@ -16,6 +19,7 @@ describe("RBAC matrix (SPEC §3.3)", () => {
 
   test("SEKRETARIS manages correspondence, congregants, activities, and cannot mutate finance", () => {
     expect(hasPermission("SEKRETARIS", "correspondence:create")).toBe(true);
+    expect(hasPermission("SEKRETARIS", "legal:delete")).toBe(false);
     expect(hasPermission("SEKRETARIS", "congregant:delete")).toBe(true);
     expect(hasPermission("SEKRETARIS", "activity:create")).toBe(true);
     expect(hasPermission("SEKRETARIS", "finance_report:read_summary")).toBe(true);
@@ -77,5 +81,13 @@ describe("RBAC matrix (SPEC §3.3)", () => {
     expect(getAllowedNavItems("BENDAHARA").some((i) => i.key === "pengurus")).toBe(false);
     expect(getAllowedNavItems("SEKRETARIS").some((i) => i.key === "pengurus")).toBe(false);
     expect(getAllowedNavItems("KOORDINATOR_BIDANG").some((i) => i.key === "pengurus")).toBe(false);
+  });
+
+  test("RESERVED_SLUGS protects module paths from SaaS slug collision", () => {
+    expect(RESERVED_SLUGS.has("kelembagaan")).toBe(true);
+    expect(RESERVED_SLUGS.has("administrasi")).toBe(true);
+    expect(RESERVED_SLUGS.has("keuangan")).toBe(true);
+    expect(RESERVED_SLUGS.has("pengawasan")).toBe(true);
+    expect(RESERVED_SLUGS.has("pengaturan")).toBe(true);
   });
 });

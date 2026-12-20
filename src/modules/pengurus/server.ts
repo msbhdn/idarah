@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
-import { and, count, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
-import { getDb } from "@/db/index";
+import { getDb, type DbOrTx } from "@/db/index";
 import {
   mosqueInvitations,
   mosqueMembers,
@@ -10,6 +10,7 @@ import {
   users,
   type MosqueRole,
 } from "@/db/schema/core";
+import { departments } from "@/db/schema/kelembagaan";
 import { auditService } from "@/lib/audit";
 import {
   createCredentialUser,
@@ -39,6 +40,7 @@ const tenantTargetSchema = z.object({
 const createInvitationSchema = z.object({
   slug: z.string().optional(),
   role: roleSchema,
+  departmentId: z.string().uuid().nullable().optional(),
   email: z.string().email("Email tidak valid").optional().or(z.literal("")),
   expiresInDays: z.number().int().min(1).max(30).default(7),
 });
@@ -60,14 +62,34 @@ const createDirectAccountSchema = z.object({
   name: z.string().trim().min(2, "Nama minimal 2 karakter").max(100),
   email: z.string().email("Email tidak valid"),
   role: roleSchema,
+  departmentId: z.string().uuid().nullable().optional(),
 });
 
 const updateMemberSchema = z.object({
   slug: z.string().optional(),
   memberId: z.string().uuid(),
   role: roleSchema,
+  departmentId: z.string().uuid().nullable().optional(),
   isActive: z.boolean(),
 });
+
+async function resolveScopedDepartmentId(
+  tx: DbOrTx,
+  mosqueId: string,
+  role: MosqueRole,
+  departmentId: string | null | undefined
+): Promise<string | null> {
+  if (role !== "KOORDINATOR_BIDANG" || !departmentId) return null;
+  const [dept] = await tx
+    .select({ id: departments.id })
+    .from(departments)
+    .where(and(eq(departments.id, departmentId), eq(departments.mosqueId, mosqueId)))
+    .limit(1);
+  if (!dept) {
+    throw new Error("Bidang tidak ditemukan pada masjid ini.");
+  }
+  return dept.id;
+}
 
 const resetPasswordSchema = z.object({
   slug: z.string().optional(),
@@ -93,12 +115,14 @@ export const listMembersAndInvitationsFn = createServerFn({ method: "GET" })
         email: users.email,
         role: mosqueMembers.role,
         departmentId: mosqueMembers.departmentId,
+        departmentName: departments.name,
         isActive: mosqueMembers.isActive,
         mustChangePassword: users.mustChangePassword,
         joinedAt: mosqueMembers.joinedAt,
       })
       .from(mosqueMembers)
       .innerJoin(users, eq(mosqueMembers.userId, users.id))
+      .leftJoin(departments, eq(mosqueMembers.departmentId, departments.id))
       .where(eq(mosqueMembers.mosqueId, mosque.id))
       .orderBy(desc(mosqueMembers.joinedAt));
 
@@ -106,6 +130,8 @@ export const listMembersAndInvitationsFn = createServerFn({ method: "GET" })
       .select({
         id: mosqueInvitations.id,
         role: mosqueInvitations.role,
+        departmentId: mosqueInvitations.departmentId,
+        departmentName: departments.name,
         email: mosqueInvitations.email,
         expiresAt: mosqueInvitations.expiresAt,
         createdAt: mosqueInvitations.createdAt,
@@ -113,6 +139,7 @@ export const listMembersAndInvitationsFn = createServerFn({ method: "GET" })
       })
       .from(mosqueInvitations)
       .innerJoin(users, eq(mosqueInvitations.invitedBy, users.id))
+      .leftJoin(departments, eq(mosqueInvitations.departmentId, departments.id))
       .where(
         and(
           eq(mosqueInvitations.mosqueId, mosque.id),
@@ -122,10 +149,20 @@ export const listMembersAndInvitationsFn = createServerFn({ method: "GET" })
       )
       .orderBy(desc(mosqueInvitations.createdAt));
 
+    const departmentRows = await db
+      .select({
+        id: departments.id,
+        name: departments.name,
+      })
+      .from(departments)
+      .where(and(eq(departments.mosqueId, mosque.id), eq(departments.isActive, true)))
+      .orderBy(asc(departments.sortOrder), asc(departments.name));
+
     return {
       mosque: { id: mosque.id, name: mosque.name, slug: mosque.slug },
       canManage: hasPermission(member.role as MosqueRole, "users:create"),
       currentUserId: member.userId,
+      departments: departmentRows,
       members,
       invitations,
     };
@@ -148,12 +185,20 @@ export const createInvitationFn = createServerFn({ method: "POST" })
 
     const db = getDb();
     const [invitation] = await db.transaction(async (tx) => {
+      const scopedDepartmentId = await resolveScopedDepartmentId(
+        tx,
+        mosque.id,
+        data.role,
+        data.departmentId
+      );
+
       const inserted = await tx
         .insert(mosqueInvitations)
         .values({
           mosqueId: mosque.id,
           tokenHash,
           role: data.role,
+          departmentId: scopedDepartmentId,
           email,
           invitedBy: user.id,
           expiresAt,
@@ -169,7 +214,12 @@ export const createInvitationFn = createServerFn({ method: "POST" })
         action: "INVITATION_CREATED",
         entityType: "INVITATION",
         entityId: row.id,
-        afterData: { role: data.role, email, expiresAt: row.expiresAt.toISOString() },
+        afterData: {
+          role: data.role,
+          departmentId: scopedDepartmentId,
+          email,
+          expiresAt: row.expiresAt.toISOString(),
+        },
       });
 
       return inserted;
@@ -434,6 +484,13 @@ export const createMemberAccountDirectFn = createServerFn({ method: "POST" })
     const tempPassword = generateTemporaryPassword();
 
     await db.transaction(async (tx) => {
+      const scopedDepartmentId = await resolveScopedDepartmentId(
+        tx,
+        mosque.id,
+        data.role,
+        data.departmentId
+      );
+
       const newUser = await createCredentialUser(tx, {
         name: data.name,
         email,
@@ -447,6 +504,7 @@ export const createMemberAccountDirectFn = createServerFn({ method: "POST" })
           mosqueId: mosque.id,
           userId: newUser.id,
           role: data.role,
+          departmentId: scopedDepartmentId,
           isActive: true,
         })
         .returning({ id: mosqueMembers.id });
@@ -457,7 +515,13 @@ export const createMemberAccountDirectFn = createServerFn({ method: "POST" })
         action: "MEMBER_CREATED_DIRECT",
         entityType: "MOSQUE_MEMBER",
         entityId: membership?.id ?? newUser.id,
-        afterData: { email, name: data.name, role: data.role, mustChangePassword: true },
+        afterData: {
+          email,
+          name: data.name,
+          role: data.role,
+          departmentId: scopedDepartmentId,
+          mustChangePassword: true,
+        },
       });
     });
 
@@ -512,9 +576,18 @@ export const updateMemberRoleOrStatusFn = createServerFn({ method: "POST" })
         }
       }
 
+      const rawNextDepartmentId =
+        data.departmentId !== undefined ? data.departmentId : target.departmentId;
+      const scopedDepartmentId = await resolveScopedDepartmentId(
+        tx,
+        mosque.id,
+        data.role,
+        rawNextDepartmentId
+      );
+
       await tx
         .update(mosqueMembers)
-        .set({ role: data.role, isActive: data.isActive })
+        .set({ role: data.role, departmentId: scopedDepartmentId, isActive: data.isActive })
         .where(eq(mosqueMembers.id, target.id));
 
       await auditService.record(tx, {
@@ -523,8 +596,16 @@ export const updateMemberRoleOrStatusFn = createServerFn({ method: "POST" })
         action: "MEMBER_UPDATED",
         entityType: "MOSQUE_MEMBER",
         entityId: target.id,
-        beforeData: { role: target.role, isActive: target.isActive },
-        afterData: { role: data.role, isActive: data.isActive },
+        beforeData: {
+          role: target.role,
+          departmentId: target.departmentId,
+          isActive: target.isActive,
+        },
+        afterData: {
+          role: data.role,
+          departmentId: scopedDepartmentId,
+          isActive: data.isActive,
+        },
       });
     });
 

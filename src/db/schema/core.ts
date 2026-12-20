@@ -11,6 +11,7 @@ import {
   uuid,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
+import { departments } from "./kelembagaan";
 
 export const mosqueRoleEnum = pgEnum("mosque_role", [
   "ADMIN_KETUA",
@@ -166,8 +167,9 @@ export const mosqueMembers = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     role: mosqueRoleEnum("role").notNull(),
-    // FK ke departments.id ditambahkan pada migrasi Fase 1
-    departmentId: uuid("department_id"),
+    departmentId: uuid("department_id").references((): AnyPgColumn => departments.id, {
+      onDelete: "set null",
+    }),
     isActive: boolean("is_active").notNull().default(true),
     joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -186,8 +188,9 @@ export const mosqueInvitations = pgTable(
       .references(() => mosques.id, { onDelete: "cascade" }),
     tokenHash: text("token_hash").notNull().unique(),
     role: mosqueRoleEnum("role").notNull(),
-    // FK ke departments.id ditambahkan pada migrasi Fase 1
-    departmentId: uuid("department_id"),
+    departmentId: uuid("department_id").references((): AnyPgColumn => departments.id, {
+      onDelete: "set null",
+    }),
     email: text("email"),
     invitedBy: uuid("invited_by")
       .notNull()

@@ -84,7 +84,7 @@ export function DashboardShell({
         <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
           {navItems.map((item) => {
             const href = `${basePath}${item.subPath}`;
-            if (item.phase > 0) {
+            if (item.phase > 1) {
               return (
                 <div
                   key={item.key}

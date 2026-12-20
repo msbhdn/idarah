@@ -8,6 +8,13 @@
       "when": 1797698992303,
       "tag": "0000_loving_roland_deschain",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797762743550,
+      "tag": "0001_late_arachne",
+      "breakpoints": true
     }
   ]
 }
