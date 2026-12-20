@@ -1,6 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
 import { Check, Copy, KeyRound, Link2, MessageCircle, Trash2, UserPlus } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -146,7 +146,7 @@ export function PengurusPage({
     setTimeout(() => setCopiedKey(null), 2000);
   }
 
-  async function handleCreateInvite(e: FormEvent) {
+  async function handleCreateInvite(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     setBusy(true);
@@ -191,7 +191,7 @@ export function PengurusPage({
     }
   }
 
-  async function handleCreateDirect(e: FormEvent) {
+  async function handleCreateDirect(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     setBusy(true);

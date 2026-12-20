@@ -10,7 +10,7 @@ import {
   Trash2,
   XCircle,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -257,7 +257,7 @@ export function ProkerPage({
     setProkerOpen(true);
   }
 
-  async function handleSaveProker(e: FormEvent) {
+  async function handleSaveProker(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     setBusy(true);
@@ -315,7 +315,7 @@ export function ProkerPage({
     }
   }
 
-  async function handleSubmitNoteTransition(e: FormEvent) {
+  async function handleSubmitNoteTransition(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!noteDialog) return;
     setError(null);
@@ -339,7 +339,7 @@ export function ProkerPage({
     }
   }
 
-  async function handleSaveProgress(e: FormEvent) {
+  async function handleSaveProgress(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!progressTarget) return;
     setError(null);
@@ -371,7 +371,7 @@ export function ProkerPage({
     setItemNotes("");
   }
 
-  async function handleSaveBudgetItem(e: FormEvent) {
+  async function handleSaveBudgetItem(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!rabProgram) return;
     setError(null);

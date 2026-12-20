@@ -1,6 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -161,7 +161,7 @@ export function StrukturPage({
     setDeptOpen(true);
   }
 
-  async function handleSaveDept(e: FormEvent) {
+  async function handleSaveDept(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     setBusy(true);
@@ -216,7 +216,7 @@ export function StrukturPage({
     setPosOpen(true);
   }
 
-  async function handleSavePos(e: FormEvent) {
+  async function handleSavePos(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!selectedPeriodId) return;
     setError(null);
