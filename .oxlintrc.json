@@ -9,6 +9,8 @@
     "react/react-in-jsx-scope": "off"
   },
   "ignorePatterns": [
+    ".agents/**",
+    "skills-lock.json",
     "src/routeTree.gen.ts",
     "drizzle/**",
     ".output/**",
