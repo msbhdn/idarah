@@ -1,0 +1,26 @@
+{
+  "skills": {
+    "antfu-create-pr": {
+      "commit": "33347c73b1227a4e15ee653fc4d617ac2e820b86",
+      "computedHash": "4b781265f588c70b810b71f9e6a5d35da0ec4e43f9f4cc52c5987bdb5f68435d",
+      "skillPath": "skills/antfu-create-pr/SKILL.md",
+      "source": "antfu/skills",
+      "sourceType": "github"
+    },
+    "antfu-issue-triage": {
+      "commit": "33347c73b1227a4e15ee653fc4d617ac2e820b86",
+      "computedHash": "fdfc66c1428f7b2286b29e97efdee85d8a8b6598238e24b9729dd0a6310d5cf8",
+      "skillPath": "skills/antfu-issue-triage/SKILL.md",
+      "source": "antfu/skills",
+      "sourceType": "github"
+    },
+    "antfu-repo-security": {
+      "commit": "33347c73b1227a4e15ee653fc4d617ac2e820b86",
+      "computedHash": "6db02a8fa2920bd01c4de2ee77ef5024eb7c8ba6ac45f9eec8ca510678570870",
+      "skillPath": "skills/antfu-repo-security/SKILL.md",
+      "source": "antfu/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
