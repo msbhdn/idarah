@@ -190,6 +190,25 @@ export function ProkerPage({
   const activePeriods = periods.filter((p) => p.status !== "ARCHIVED");
   const activeDepartments = departments.filter((d) => d.isActive);
 
+  const periodFilterItems: Record<string, string> = {
+    [ALL_FILTER]: "Semua Periode",
+    ...Object.fromEntries(periods.map((p) => [p.id, p.name])),
+  };
+  const deptFilterItems: Record<string, string> = {
+    [ALL_FILTER]: "Semua Bidang",
+    ...Object.fromEntries(departments.map((d) => [d.id, d.name])),
+  };
+  const statusFilterItems: Record<string, string> = {
+    [ALL_FILTER]: "Semua Status",
+    ...WORK_PROGRAM_STATUS_LABELS,
+  };
+  const formPeriodItems: Record<string, string> = Object.fromEntries(
+    activePeriods.map((p) => [p.id, p.name])
+  );
+  const formDeptItems: Record<string, string> = Object.fromEntries(
+    activeDepartments.map((d) => [d.id, d.name])
+  );
+
   const canManageProgram = (p: WorkProgramItem) =>
     canEditAny || (canEditOwn && memberDepartmentId === p.departmentId);
 
@@ -453,7 +472,13 @@ export function ProkerPage({
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap gap-2">
-            <Select value={periodFilter} onValueChange={setPeriodFilter}>
+            <Select
+              items={periodFilterItems}
+              value={periodFilter}
+              onValueChange={(v) => {
+                if (v) setPeriodFilter(v);
+              }}
+            >
               <SelectTrigger size="sm" className="w-48">
                 <SelectValue />
               </SelectTrigger>
@@ -467,7 +492,13 @@ export function ProkerPage({
               </SelectContent>
             </Select>
             {!isDepartmentScoped && (
-              <Select value={deptFilter} onValueChange={setDeptFilter}>
+              <Select
+                items={deptFilterItems}
+                value={deptFilter}
+                onValueChange={(v) => {
+                  if (v) setDeptFilter(v);
+                }}
+              >
                 <SelectTrigger size="sm" className="w-48">
                   <SelectValue />
                 </SelectTrigger>
@@ -481,7 +512,13 @@ export function ProkerPage({
                 </SelectContent>
               </Select>
             )}
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <Select
+              items={statusFilterItems}
+              value={statusFilter}
+              onValueChange={(v) => {
+                if (v) setStatusFilter(v);
+              }}
+            >
               <SelectTrigger size="sm" className="w-44">
                 <SelectValue />
               </SelectTrigger>
@@ -695,8 +732,11 @@ export function ProkerPage({
                 <Label htmlFor="prk-per">Periode</Label>
                 <Select
                   disabled={Boolean(editing)}
+                  items={formPeriodItems}
                   value={formPeriodId}
-                  onValueChange={setFormPeriodId}
+                  onValueChange={(v) => {
+                    if (v) setFormPeriodId(v);
+                  }}
                 >
                   <SelectTrigger id="prk-per" className="w-full">
                     <SelectValue />
@@ -714,8 +754,11 @@ export function ProkerPage({
                 <Label htmlFor="prk-dept">Bidang</Label>
                 <Select
                   disabled={isDepartmentScoped}
+                  items={formDeptItems}
                   value={formDeptId}
-                  onValueChange={setFormDeptId}
+                  onValueChange={(v) => {
+                    if (v) setFormDeptId(v);
+                  }}
                 >
                   <SelectTrigger id="prk-dept" className="w-full">
                     <SelectValue />

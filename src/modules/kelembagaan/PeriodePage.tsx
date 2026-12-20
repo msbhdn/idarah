@@ -98,6 +98,16 @@ export function PeriodePage({
     toStatus: "ACTIVE" | "ARCHIVED";
   } | null>(null);
 
+  const decreeItems: Record<string, string> = {
+    [NO_DECREE]: "Tidak ditautkan",
+    ...Object.fromEntries(
+      legalDocs.map((doc) => [
+        doc.id,
+        `[${LEGAL_CATEGORY_LABELS[doc.category]}] ${doc.title}${doc.documentNumber ? ` (${doc.documentNumber})` : ""}`,
+      ])
+    ),
+  };
+
   function openCreate() {
     setEditing(null);
     setName("");
@@ -320,7 +330,13 @@ export function PeriodePage({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="per-decree">Dokumen SK Pengangkatan (Opsional)</Label>
-              <Select value={decreeId} onValueChange={setDecreeId}>
+              <Select
+                items={decreeItems}
+                value={decreeId}
+                onValueChange={(v) => {
+                  if (v) setDecreeId(v);
+                }}
+              >
                 <SelectTrigger id="per-decree" className="w-full">
                   <SelectValue placeholder="Pilih dokumen legalitas" />
                 </SelectTrigger>

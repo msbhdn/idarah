@@ -64,6 +64,18 @@ const CATEGORIES: LegalDocumentCategory[] = [
 
 const ALL_FILTER = "ALL";
 
+const CATEGORY_FILTER_ITEMS: Record<string, string> = {
+  [ALL_FILTER]: "Semua Kategori",
+  ...LEGAL_CATEGORY_LABELS,
+};
+
+const EXPIRY_FILTER_ITEMS: Record<string, string> = {
+  [ALL_FILTER]: "Semua Status Berlaku",
+  EXPIRED: "Kedaluwarsa",
+  EXPIRING_SOON: "Segera Berakhir (<= 60 hari)",
+  VALID: "Berlaku",
+};
+
 function formatDate(dateStr: string | null): string {
   if (!dateStr) return "—";
   const [y, m, d] = dateStr.split("-").map(Number);
@@ -252,7 +264,13 @@ export function LegalitasPage({
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap gap-2">
-            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+            <Select
+              items={CATEGORY_FILTER_ITEMS}
+              value={categoryFilter}
+              onValueChange={(v) => {
+                if (v) setCategoryFilter(v);
+              }}
+            >
               <SelectTrigger size="sm" className="w-48">
                 <SelectValue />
               </SelectTrigger>
@@ -265,7 +283,13 @@ export function LegalitasPage({
                 ))}
               </SelectContent>
             </Select>
-            <Select value={expiryFilter} onValueChange={setExpiryFilter}>
+            <Select
+              items={EXPIRY_FILTER_ITEMS}
+              value={expiryFilter}
+              onValueChange={(v) => {
+                if (v) setExpiryFilter(v);
+              }}
+            >
               <SelectTrigger size="sm" className="w-48">
                 <SelectValue />
               </SelectTrigger>
@@ -400,8 +424,11 @@ export function LegalitasPage({
               <div className="space-y-1.5">
                 <Label htmlFor="leg-cat">Kategori</Label>
                 <Select
+                  items={LEGAL_CATEGORY_LABELS}
                   value={category}
-                  onValueChange={(v) => setCategory(v as LegalDocumentCategory)}
+                  onValueChange={(v) => {
+                    if (v) setCategory(v as LegalDocumentCategory);
+                  }}
                 >
                   <SelectTrigger id="leg-cat" className="w-full">
                     <SelectValue />

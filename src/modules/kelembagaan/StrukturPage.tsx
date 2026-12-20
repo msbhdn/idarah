@@ -127,6 +127,18 @@ export function StrukturPage({
   const canEditSelectedPeriod =
     canEdit && selectedPeriod !== null && selectedPeriod.status !== "ARCHIVED";
 
+  const periodItems: Record<string, string> = Object.fromEntries(
+    periods.map((p) => [p.id, `${p.name} (${BOARD_PERIOD_STATUS_LABELS[p.status]})`])
+  );
+  const posDeptItems: Record<string, string> = {
+    [NONE_VALUE]: "Pengurus Inti (tanpa bidang)",
+    ...Object.fromEntries(departments.filter((d) => d.isActive).map((d) => [d.id, d.name])),
+  };
+  const posUserItems: Record<string, string> = {
+    [NONE_VALUE]: "Tidak ditautkan",
+    ...Object.fromEntries(activeMembers.map((m) => [m.userId, `${m.name} (${m.email})`])),
+  };
+
   function openCreateDept() {
     setEditingDept(null);
     setDeptName("");
@@ -327,7 +339,13 @@ export function StrukturPage({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {periods.length > 0 && (
-              <Select value={selectedPeriodId ?? ""} onValueChange={handleSelectPeriod}>
+              <Select
+                items={periodItems}
+                value={selectedPeriodId ?? null}
+                onValueChange={(v) => {
+                  if (v) handleSelectPeriod(v);
+                }}
+              >
                 <SelectTrigger className="w-56" size="sm">
                   <SelectValue placeholder="Pilih periode" />
                 </SelectTrigger>
@@ -554,7 +572,13 @@ export function StrukturPage({
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="pos-dept">Bidang (Opsional)</Label>
-                <Select value={posDeptId} onValueChange={setPosDeptId}>
+                <Select
+                  items={posDeptItems}
+                  value={posDeptId}
+                  onValueChange={(v) => {
+                    if (v) setPosDeptId(v);
+                  }}
+                >
                   <SelectTrigger id="pos-dept" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
@@ -572,7 +596,13 @@ export function StrukturPage({
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="pos-user">Tautan Akun Sistem (Opsional)</Label>
-                <Select value={posUserId} onValueChange={setPosUserId}>
+                <Select
+                  items={posUserItems}
+                  value={posUserId}
+                  onValueChange={(v) => {
+                    if (v) setPosUserId(v);
+                  }}
+                >
                   <SelectTrigger id="pos-user" className="w-full">
                     <SelectValue />
                   </SelectTrigger>

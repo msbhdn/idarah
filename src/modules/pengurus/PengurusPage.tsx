@@ -135,6 +135,11 @@ export function PengurusPage({
 
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
+  const departmentItems: Record<string, string> = {
+    [NO_DEPARTMENT_VALUE]: "Belum ditugaskan",
+    ...Object.fromEntries(departments.map((d) => [d.id, d.name])),
+  };
+
   async function copyText(text: string, key: string) {
     await navigator.clipboard.writeText(text);
     setCopiedKey(key);
@@ -336,10 +341,11 @@ export function PengurusPage({
                       {canManage ? (
                         <Select
                           disabled={busy}
+                          items={ROLE_LABELS}
                           value={m.role}
-                          onValueChange={(value) =>
-                            handleUpdateMember(m, value as MosqueRole, m.isActive)
-                          }
+                          onValueChange={(value) => {
+                            if (value) handleUpdateMember(m, value as MosqueRole, m.isActive);
+                          }}
                         >
                           <SelectTrigger size="sm" className="w-44 text-xs">
                             <SelectValue />
@@ -359,15 +365,18 @@ export function PengurusPage({
                         (canManage ? (
                           <Select
                             disabled={busy}
+                            items={departmentItems}
                             value={m.departmentId ?? NO_DEPARTMENT_VALUE}
-                            onValueChange={(value) =>
-                              handleUpdateMember(
-                                m,
-                                m.role,
-                                m.isActive,
-                                value === NO_DEPARTMENT_VALUE ? null : value
-                              )
-                            }
+                            onValueChange={(value) => {
+                              if (value) {
+                                handleUpdateMember(
+                                  m,
+                                  m.role,
+                                  m.isActive,
+                                  value === NO_DEPARTMENT_VALUE ? null : value
+                                );
+                              }
+                            }}
                           >
                             <SelectTrigger size="sm" className="w-44 text-xs">
                               <SelectValue placeholder="Pilih bidang" />
@@ -555,8 +564,11 @@ export function PengurusPage({
               <div className="space-y-1.5">
                 <Label htmlFor="inv-role">Role Akses</Label>
                 <Select
+                  items={ROLE_LABELS}
                   value={inviteRole}
-                  onValueChange={(value) => setInviteRole(value as MosqueRole)}
+                  onValueChange={(value) => {
+                    if (value) setInviteRole(value as MosqueRole);
+                  }}
                 >
                   <SelectTrigger id="inv-role" className="w-full">
                     <SelectValue />
@@ -573,7 +585,13 @@ export function PengurusPage({
               {inviteRole === "KOORDINATOR_BIDANG" && (
                 <div className="space-y-1.5">
                   <Label htmlFor="inv-dept">Bidang Tugas</Label>
-                  <Select value={inviteDepartmentId} onValueChange={setInviteDepartmentId}>
+                  <Select
+                    items={departmentItems}
+                    value={inviteDepartmentId}
+                    onValueChange={(value) => {
+                      if (value) setInviteDepartmentId(value);
+                    }}
+                  >
                     <SelectTrigger id="inv-dept" className="w-full">
                       <SelectValue placeholder="Pilih bidang" />
                     </SelectTrigger>
@@ -654,8 +672,11 @@ export function PengurusPage({
             <div className="space-y-1.5">
               <Label htmlFor="dir-role">Role Akses</Label>
               <Select
+                items={ROLE_LABELS}
                 value={directRole}
-                onValueChange={(value) => setDirectRole(value as MosqueRole)}
+                onValueChange={(value) => {
+                  if (value) setDirectRole(value as MosqueRole);
+                }}
               >
                 <SelectTrigger id="dir-role" className="w-full">
                   <SelectValue />
@@ -672,7 +693,13 @@ export function PengurusPage({
             {directRole === "KOORDINATOR_BIDANG" && (
               <div className="space-y-1.5">
                 <Label htmlFor="dir-dept">Bidang Tugas</Label>
-                <Select value={directDepartmentId} onValueChange={setDirectDepartmentId}>
+                <Select
+                  items={departmentItems}
+                  value={directDepartmentId}
+                  onValueChange={(value) => {
+                    if (value) setDirectDepartmentId(value);
+                  }}
+                >
                   <SelectTrigger id="dir-dept" className="w-full">
                     <SelectValue placeholder="Pilih bidang" />
                   </SelectTrigger>
