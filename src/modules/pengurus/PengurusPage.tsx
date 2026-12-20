@@ -531,17 +531,21 @@ export function PengurusPage({
                 </div>
               </div>
               <div className="flex gap-2 justify-end">
-                <Button asChild variant="secondary">
-                  <a
-                    href={`https://wa.me/?text=${encodeURIComponent(
-                      `Assalamu'alaikum, silakan bergabung sebagai pengurus ${ROLE_LABELS[createdInvite.role]} di ${mosque.name} melalui link berikut (berlaku hingga ${formatDate(createdInvite.expiresAt)}):\n${createdInvite.inviteUrl}`
-                    )}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <MessageCircle className="h-4 w-4" />
-                    <span>Kirim via WhatsApp</span>
-                  </a>
+                <Button
+                  variant="secondary"
+                  nativeButton={false}
+                  render={
+                    <a
+                      href={`https://wa.me/?text=${encodeURIComponent(
+                        `Assalamu'alaikum, silakan bergabung sebagai pengurus ${ROLE_LABELS[createdInvite.role]} di ${mosque.name} melalui link berikut (berlaku hingga ${formatDate(createdInvite.expiresAt)}):\n${createdInvite.inviteUrl}`
+                      )}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    />
+                  }
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  <span>Kirim via WhatsApp</span>
                 </Button>
                 <Button onClick={() => setInviteOpen(false)}>Selesai</Button>
               </div>

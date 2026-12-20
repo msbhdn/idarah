@@ -43,8 +43,13 @@ function InviteAcceptPage() {
             <CardDescription>{message}</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button asChild variant="outline" className="w-full">
-              <Link to="/login">Ke Halaman Login</Link>
+            <Button
+              render={<Link to="/login" />}
+              nativeButton={false}
+              variant="outline"
+              className="w-full"
+            >
+              Ke Halaman Login
             </Button>
           </CardContent>
         </Card>

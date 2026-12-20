@@ -49,10 +49,13 @@ function IndexPage() {
               <Building2 className="h-5 w-5 text-primary" />
               <span>{mosque?.name ?? "Idarah"}</span>
             </div>
-            <Button asChild size="sm" variant="outline">
-              <Link to={boot.user ? "/app" : "/login"}>
-                {boot.user ? "Buka Dashboard" : "Login Pengurus"}
-              </Link>
+            <Button
+              render={<Link to={boot.user ? "/app" : "/login"} />}
+              nativeButton={false}
+              size="sm"
+              variant="outline"
+            >
+              {boot.user ? "Buka Dashboard" : "Login Pengurus"}
             </Button>
           </div>
         </header>
@@ -118,12 +121,17 @@ function IndexPage() {
           </div>
           <div className="flex items-center gap-2">
             {boot.user ? (
-              <Button asChild size="sm">
-                <Link to="/app">Dashboard Saya</Link>
+              <Button render={<Link to="/app" />} nativeButton={false} size="sm">
+                Dashboard Saya
               </Button>
             ) : (
-              <Button asChild size="sm" variant="outline">
-                <Link to="/login">Login Pengurus</Link>
+              <Button
+                render={<Link to="/login" />}
+                nativeButton={false}
+                size="sm"
+                variant="outline"
+              >
+                Login Pengurus
               </Button>
             )}
           </div>

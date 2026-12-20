@@ -38,8 +38,8 @@ function PublicMosqueSlugPage() {
             <Building2 className="h-5 w-5 text-primary" />
             <span>{mosque.name}</span>
           </div>
-          <Button asChild size="sm" variant="outline">
-            <Link to="/login">Login Pengurus</Link>
+          <Button render={<Link to="/login" />} nativeButton={false} size="sm" variant="outline">
+            Login Pengurus
           </Button>
         </div>
       </header>

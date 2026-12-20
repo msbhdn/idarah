@@ -89,8 +89,14 @@ export function DashboardHome({
                 </p>
               </div>
             </div>
-            <Button asChild size="sm" variant="outline" className="shrink-0">
-              <Link to={legalitasPath}>Lihat Legalitas</Link>
+            <Button
+              render={<Link to={legalitasPath} />}
+              nativeButton={false}
+              size="sm"
+              variant="outline"
+              className="shrink-0"
+            >
+              Lihat Legalitas
             </Button>
           </div>
         </Alert>
@@ -109,8 +115,13 @@ export function DashboardHome({
             <p className="text-xs text-muted-foreground">
               {overview.activeDepartmentCount} bidang aktif terdaftar.
             </p>
-            <Button asChild size="sm" variant="outline">
-              <Link to={periodePath}>Kelola Periode</Link>
+            <Button
+              render={<Link to={periodePath} />}
+              nativeButton={false}
+              size="sm"
+              variant="outline"
+            >
+              Kelola Periode
             </Button>
           </CardContent>
         </Card>
@@ -130,8 +141,13 @@ export function DashboardHome({
               {overview.programCounts.SUBMITTED} diajukan · {overview.programCounts.IN_PROGRESS}{" "}
               berjalan · {overview.programCounts.COMPLETED} selesai.
             </p>
-            <Button asChild size="sm" variant="outline">
-              <Link to={prokerPath}>Buka Proker &amp; RAB</Link>
+            <Button
+              render={<Link to={prokerPath} />}
+              nativeButton={false}
+              size="sm"
+              variant="outline"
+            >
+              Buka Proker &amp; RAB
             </Button>
           </CardContent>
         </Card>
@@ -149,8 +165,13 @@ export function DashboardHome({
               Tambah pengurus lewat Link Undangan WhatsApp atau akun password sementara.
             </p>
             {canReadUsers ? (
-              <Button asChild size="sm" variant="outline">
-                <Link to={pengurusPath}>Kelola Pengurus</Link>
+              <Button
+                render={<Link to={pengurusPath} />}
+                nativeButton={false}
+                size="sm"
+                variant="outline"
+              >
+                Kelola Pengurus
               </Button>
             ) : (
               <Badge variant="outline">Khusus Admin/Ketua &amp; Pengawas</Badge>
