@@ -1,27 +1,6 @@
-import { createRouter, Link } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { createRouter } from "@tanstack/react-router";
+import { DefaultNotFound } from "@/components/layout/NotFound";
 import { routeTree } from "./routeTree.gen";
-
-function DefaultNotFound() {
-  return (
-    <div className="min-h-screen bg-muted/30 flex items-center justify-center p-4">
-      <Card className="w-full max-w-md text-center">
-        <CardHeader>
-          <CardTitle>Halaman Tidak Ditemukan</CardTitle>
-          <CardDescription>
-            Alamat yang Anda tuju tidak tersedia atau sudah dipindahkan.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button asChild variant="outline">
-            <Link to="/">Kembali ke Beranda</Link>
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
 
 export function getRouter() {
   return createRouter({

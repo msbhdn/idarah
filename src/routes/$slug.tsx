@@ -1,5 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Building2 } from "lucide-react";
+import { NotFoundCard } from "@/components/layout/NotFound";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,21 +20,10 @@ export const Route = createFileRoute("/$slug")({
 
 function MosqueNotFoundPage() {
   return (
-    <div className="min-h-screen bg-muted/30 flex items-center justify-center p-4">
-      <Card className="w-full max-w-md text-center">
-        <CardHeader>
-          <CardTitle>Masjid Tidak Ditemukan</CardTitle>
-          <CardDescription>
-            Halaman publik masjid yang Anda cari tidak terdaftar atau sedang tidak aktif.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button asChild variant="outline">
-            <Link to="/">Kembali ke Beranda</Link>
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
+    <NotFoundCard
+      title="Masjid Tidak Ditemukan"
+      description="Halaman publik masjid yang Anda cari tidak terdaftar atau sedang tidak aktif."
+    />
   );
 }
 
