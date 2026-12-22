@@ -248,6 +248,7 @@ idarah/
 │   ├── components/
 │   │   ├── ui/                    # Komponen shadcn/ui
 │   │   └── layout/                # Shell dashboard, sidebar RBAC-aware, header tenant
+│   ├── types/                     # Definisi interface per modul (kelembagaan, pengurus, dll.)
 │   ├── routes/                    # File-based routing TanStack Start
 │   │   ├── __root.tsx
 │   │   ├── index.tsx              # Public Masjid (self-host) atau Landing/Register (saas)

@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/table";
 import type { MosqueRole } from "@/db/schema/core";
 import { ROLE_LABELS } from "@/lib/rbac";
+import type { PengurusMemberItem, PengurusPageProps } from "@/types/pengurus";
 import {
   createInvitationFn,
   createMemberAccountDirectFn,
@@ -38,45 +39,6 @@ import {
   revokeInvitationFn,
   updateMemberRoleOrStatusFn,
 } from "./server";
-
-export interface PengurusDepartmentItem {
-  id: string;
-  name: string;
-}
-
-export interface PengurusMemberItem {
-  memberId: string;
-  userId: string;
-  name: string;
-  email: string;
-  role: MosqueRole;
-  departmentId: string | null;
-  departmentName: string | null;
-  isActive: boolean;
-  mustChangePassword: boolean;
-  joinedAt: string | Date;
-}
-
-export interface PengurusInvitationItem {
-  id: string;
-  role: MosqueRole;
-  departmentId: string | null;
-  departmentName: string | null;
-  email: string | null;
-  expiresAt: string | Date;
-  createdAt: string | Date;
-  invitedByName: string;
-}
-
-export interface PengurusPageProps {
-  slug?: string;
-  mosque: { id: string; name: string; slug: string };
-  canManage: boolean;
-  currentUserId: string;
-  departments: PengurusDepartmentItem[];
-  members: PengurusMemberItem[];
-  invitations: PengurusInvitationItem[];
-}
 
 const NO_DEPARTMENT_VALUE = "__NONE__";
 

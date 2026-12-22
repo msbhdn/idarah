@@ -1,0 +1,27 @@
+# Enforce LF line endings across all platforms (matches oxfmt default and Linux CI)
+* text=auto eol=lf
+
+# Windows batch scripts require CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Mark binary assets explicitly to prevent line-ending corruption
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.avif binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.pdf binary
+*.xlsx binary
+
+# Collapse auto-generated files and lockfiles in GitHub PR diffs
+src/routeTree.gen.ts linguist-generated=true
+bun.lock linguist-generated=true
+skills-lock.json linguist-generated=true
+drizzle/meta/** linguist-generated=true

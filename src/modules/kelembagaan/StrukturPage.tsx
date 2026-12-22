@@ -30,7 +30,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import type { BoardPeriodStatus } from "@/db/schema/kelembagaan";
+import type {
+  ActiveMemberOption,
+  CommitteePositionItem,
+  DepartmentItem,
+  PeriodOption,
+} from "@/types/kelembagaan";
 import { BOARD_PERIOD_STATUS_LABELS } from "./rules";
 import {
   createCommitteePositionFn,
@@ -39,45 +44,6 @@ import {
   updateCommitteePositionFn,
   updateDepartmentFn,
 } from "./server";
-
-export interface DepartmentItem {
-  id: string;
-  name: string;
-  code: string | null;
-  description: string | null;
-  tupoksi: string | null;
-  sortOrder: number;
-  isActive: boolean;
-}
-
-export interface PeriodOption {
-  id: string;
-  name: string;
-  status: BoardPeriodStatus;
-  startDate: string;
-  endDate: string;
-}
-
-export interface CommitteePositionItem {
-  id: string;
-  boardPeriodId: string;
-  departmentId: string | null;
-  departmentName: string | null;
-  userId: string | null;
-  linkedUserName: string | null;
-  linkedUserEmail: string | null;
-  fullName: string;
-  positionTitle: string;
-  phone: string | null;
-  isPublic: boolean;
-  sortOrder: number;
-}
-
-export interface ActiveMemberOption {
-  userId: string;
-  name: string;
-  email: string;
-}
 
 const NONE_VALUE = "__NONE__";
 
