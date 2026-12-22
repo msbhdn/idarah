@@ -1,6 +1,7 @@
 import { Link, useRouter } from "@tanstack/react-router";
+import { cn } from "cn";
 import { ChevronDown, ExternalLink, LogOut, User } from "lucide-react";
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,19 @@ export interface DashboardShellProps {
   children: ReactNode;
 }
 
+function subscribeScroll(callback: () => void) {
+  window.addEventListener("scroll", callback, { passive: true });
+  return () => window.removeEventListener("scroll", callback);
+}
+
+function getScrollSnapshot() {
+  return window.scrollY > 8;
+}
+
+function getServerScrollSnapshot() {
+  return false;
+}
+
 export function DashboardShell({
   mode,
   mosque,
@@ -51,6 +65,11 @@ export function DashboardShell({
   children,
 }: DashboardShellProps) {
   const router = useRouter();
+  const isScrolled = useSyncExternalStore(
+    subscribeScroll,
+    getScrollSnapshot,
+    getServerScrollSnapshot
+  );
   const publicPath = mode === "saas" ? `/${mosque.slug}` : "/";
 
   async function handleLogout() {
@@ -64,14 +83,20 @@ export function DashboardShell({
         <AppSidebar mode={mode} mosque={mosque} role={role} memberships={memberships} />
 
         <SidebarInset className="bg-muted/30">
-          <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-card px-4 lg:px-6">
-            <SidebarTrigger className="md:hidden" />
+          <header
+            className={cn(
+              "sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-card px-4 transition-all duration-200 ease-out lg:static lg:px-6",
+              isScrolled &&
+                "border-border/80 bg-card/85 shadow-sm backdrop-blur-md lg:border-border lg:bg-card lg:shadow-none lg:backdrop-blur-none"
+            )}
+          >
+            <SidebarTrigger className="lg:hidden" />
 
             <div className="ml-auto flex items-center gap-3">
               <span className="text-xs text-muted-foreground">
                 Mode: {mode === "saas" ? "SaaS" : "Self-Host"}
               </span>
-              <Separator orientation="vertical" className="h-4" />
+              <Separator orientation="vertical" />
               <DropdownMenu>
                 <DropdownMenuTrigger render={<Button variant="ghost" size="sm" />}>
                   <User data-icon="inline-start" />

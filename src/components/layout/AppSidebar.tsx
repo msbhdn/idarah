@@ -223,7 +223,7 @@ export function AppSidebar({ mode, mosque, role, memberships }: AppSidebarProps)
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
-        <div className="hidden items-center justify-end md:flex group-data-[collapsible=icon]:justify-center">
+        <div className="hidden items-center justify-end lg:flex group-data-[collapsible=icon]:justify-center">
           <SidebarTrigger />
         </div>
       </SidebarFooter>
