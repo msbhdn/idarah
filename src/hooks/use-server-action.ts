@@ -27,7 +27,9 @@ export function useServerAction() {
         return { ok: true, data };
       } catch (err) {
         const message =
-          err instanceof Error ? err.message : (options?.fallbackError ?? "Terjadi kesalahan.");
+          err instanceof Error && err.message
+            ? err.message
+            : (options?.fallbackError ?? "Terjadi kesalahan.");
         setError(message);
         return { ok: false, error: message };
       } finally {

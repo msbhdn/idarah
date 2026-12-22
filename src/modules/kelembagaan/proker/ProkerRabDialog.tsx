@@ -124,15 +124,19 @@ function RabDialogBody({
                         disabled={busy}
                         aria-label="Hapus item RAB"
                         title="Hapus item RAB"
-                        onClick={() =>
-                          void run(
+                        onClick={async () => {
+                          const res = await run(
                             () =>
                               deleteBudgetItemFn({
                                 data: { slug, workProgramId: program.id, itemId: it.id },
                               }),
                             { fallbackError: "Gagal menghapus item RAB." }
-                          )
-                        }
+                          );
+                          if (res.ok && editingItem?.id === it.id) {
+                            setEditingItem(null);
+                            setResetSeq((n) => n + 1);
+                          }
+                        }}
                       >
                         <Trash2 className="text-destructive" />
                       </Button>

@@ -70,7 +70,7 @@ function InviteAcceptPage() {
           {preview.loggedInUser ? (
             <InviteLoggedInForm token={token} user={preview.loggedInUser} />
           ) : (
-            <InviteGuestForm token={token} lockedEmail={preview.lockedEmail} />
+            <InviteGuestForm key={token} token={token} lockedEmail={preview.lockedEmail} />
           )}
         </CardContent>
       </Card>
