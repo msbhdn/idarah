@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { and, asc, count, desc, eq, gt, isNull, sql } from "drizzle-orm";
-import { z } from "zod";
 import { getDb, type DbOrTx } from "@/db/index";
 import {
   mosqueInvitations,
@@ -24,54 +23,16 @@ import { getAuth } from "@/lib/auth/index";
 import { getEnv, isSaas } from "@/lib/env";
 import { hasPermission } from "@/lib/rbac";
 import { getOptionalSession, requireMosqueAccess } from "@/lib/tenant";
-
-const roleSchema = z.enum([
-  "ADMIN_KETUA",
-  "SEKRETARIS",
-  "BENDAHARA",
-  "KOORDINATOR_BIDANG",
-  "PENGAWAS",
-]);
-
-const tenantTargetSchema = z.object({
-  slug: z.string().optional(),
-});
-
-const createInvitationSchema = z.object({
-  slug: z.string().optional(),
-  role: roleSchema,
-  departmentId: z.uuid().nullable().optional(),
-  email: z.email("Email tidak valid").optional().or(z.literal("")),
-  expiresInDays: z.number().int().min(1).max(30).default(7),
-});
-
-const revokeInvitationSchema = z.object({
-  slug: z.string().optional(),
-  invitationId: z.uuid(),
-});
-
-const acceptInvitationSchema = z.object({
-  token: z.string().min(16),
-  name: z.string().trim().max(100).optional(),
-  email: z.email("Email tidak valid").optional(),
-  password: z.string().min(8, "Password minimal 8 karakter").max(128).optional(),
-});
-
-const createDirectAccountSchema = z.object({
-  slug: z.string().optional(),
-  name: z.string().trim().min(2, "Nama minimal 2 karakter").max(100),
-  email: z.email("Email tidak valid"),
-  role: roleSchema,
-  departmentId: z.uuid().nullable().optional(),
-});
-
-const updateMemberSchema = z.object({
-  slug: z.string().optional(),
-  memberId: z.uuid(),
-  role: roleSchema,
-  departmentId: z.uuid().nullable().optional(),
-  isActive: z.boolean(),
-});
+import {
+  acceptInvitationSchema,
+  createDirectAccountSchema,
+  createInvitationSchema,
+  invitationPreviewSchema,
+  resetPasswordSchema,
+  revokeInvitationSchema,
+  tenantTargetSchema,
+  updateMemberSchema,
+} from "./schemas";
 
 async function resolveScopedDepartmentId(
   tx: DbOrTx,
@@ -90,11 +51,6 @@ async function resolveScopedDepartmentId(
   }
   return dept.id;
 }
-
-const resetPasswordSchema = z.object({
-  slug: z.string().optional(),
-  memberId: z.uuid(),
-});
 
 export const listMembersAndInvitationsFn = createServerFn({ method: "GET" })
   .validator(tenantTargetSchema.optional())
@@ -282,7 +238,7 @@ export const revokeInvitationFn = createServerFn({ method: "POST" })
   });
 
 export const getInvitationPreviewFn = createServerFn({ method: "GET" })
-  .validator(z.object({ token: z.string().min(1) }))
+  .validator(invitationPreviewSchema)
   .handler(async ({ data }) => {
     const tokenHash = await hashToken(data.token);
     const db = getDb();
