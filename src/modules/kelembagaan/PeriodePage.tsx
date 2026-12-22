@@ -29,27 +29,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { BoardPeriodStatus, LegalDocumentCategory } from "@/db/schema/kelembagaan";
+import type { BoardPeriodStatus } from "@/db/schema/kelembagaan";
+import type { BoardPeriodItem, LegalDocOption } from "@/types/kelembagaan";
 import { BOARD_PERIOD_STATUS_LABELS, LEGAL_CATEGORY_LABELS } from "./rules";
 import { createBoardPeriodFn, transitionBoardPeriodFn, updateBoardPeriodFn } from "./server";
-
-export interface BoardPeriodItem {
-  id: string;
-  name: string;
-  startDate: string;
-  endDate: string;
-  status: BoardPeriodStatus;
-  decreeDocumentId: string | null;
-  decreeTitle: string | null;
-  decreeNumber: string | null;
-}
-
-export interface LegalDocOption {
-  id: string;
-  title: string;
-  documentNumber: string | null;
-  category: LegalDocumentCategory;
-}
 
 const NO_DECREE = "__NONE__";
 

@@ -42,6 +42,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import type { MosqueRole } from "@/db/schema/core";
 import type { BoardPeriodStatus, WorkProgramStatus } from "@/db/schema/kelembagaan";
+import type { BudgetItem, WorkProgramItem } from "@/types/kelembagaan";
 import {
   canEditWorkProgramDetails,
   canUpdateWorkProgramProgress,
@@ -55,39 +56,6 @@ import {
   updateWorkProgramFn,
   upsertBudgetItemFn,
 } from "./server";
-
-export interface BudgetItem {
-  id: string;
-  workProgramId: string;
-  label: string;
-  quantity: number;
-  unit: string;
-  unitPrice: number;
-  totalPrice: number;
-  notes: string | null;
-}
-
-export interface WorkProgramItem {
-  id: string;
-  boardPeriodId: string;
-  periodName: string;
-  periodStatus: BoardPeriodStatus;
-  departmentId: string;
-  departmentName: string;
-  title: string;
-  description: string | null;
-  targetOutput: string | null;
-  startDate: string | null;
-  endDate: string | null;
-  budgetAmount: number;
-  progressPct: number;
-  status: WorkProgramStatus;
-  revisionNote: string | null;
-  isPublic: boolean;
-  createdByName: string | null;
-  approvedByName: string | null;
-  budgetItems: BudgetItem[];
-}
 
 const ALL_FILTER = "ALL";
 const STATUS_LIST: WorkProgramStatus[] = [

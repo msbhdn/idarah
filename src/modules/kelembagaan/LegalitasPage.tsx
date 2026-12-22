@@ -31,25 +31,9 @@ import {
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import type { LegalDocumentCategory } from "@/db/schema/kelembagaan";
-import { LEGAL_CATEGORY_LABELS, LEGAL_EXPIRY_STATUS_LABELS, type LegalExpiryStatus } from "./rules";
+import type { LegalDocumentItem } from "@/types/kelembagaan";
+import { LEGAL_CATEGORY_LABELS, LEGAL_EXPIRY_STATUS_LABELS } from "./rules";
 import { createLegalDocumentFn, deleteLegalDocumentFn, updateLegalDocumentFn } from "./server";
-
-export interface LegalDocumentItem {
-  id: string;
-  category: LegalDocumentCategory;
-  title: string;
-  documentNumber: string | null;
-  issuer: string | null;
-  issuedAt: string | null;
-  expiresAt: string | null;
-  fileId: string | null;
-  fileName: string | null;
-  fileMimeType: string | null;
-  fileSizeBytes: number | null;
-  notes: string | null;
-  expiryStatus: LegalExpiryStatus;
-  daysRemaining: number | null;
-}
 
 const CATEGORIES: LegalDocumentCategory[] = [
   "SK_DKM",
