@@ -1,6 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -102,7 +102,6 @@ export function StrukturPage({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // Department dialog state
   const [deptOpen, setDeptOpen] = useState(false);
   const [editingDept, setEditingDept] = useState<DepartmentItem | null>(null);
   const [deptName, setDeptName] = useState("");
@@ -112,7 +111,6 @@ export function StrukturPage({
   const [deptSort, setDeptSort] = useState(0);
   const [deptActive, setDeptActive] = useState(true);
 
-  // Position dialog state
   const [posOpen, setPosOpen] = useState(false);
   const [editingPos, setEditingPos] = useState<CommitteePositionItem | null>(null);
   const [posTitle, setPosTitle] = useState("");
@@ -126,6 +124,18 @@ export function StrukturPage({
   const selectedPeriod = periods.find((p) => p.id === selectedPeriodId) ?? null;
   const canEditSelectedPeriod =
     canEdit && selectedPeriod !== null && selectedPeriod.status !== "ARCHIVED";
+
+  const periodItems: Record<string, string> = Object.fromEntries(
+    periods.map((p) => [p.id, `${p.name} (${BOARD_PERIOD_STATUS_LABELS[p.status]})`])
+  );
+  const posDeptItems: Record<string, string> = {
+    [NONE_VALUE]: "Pengurus Inti (tanpa bidang)",
+    ...Object.fromEntries(departments.filter((d) => d.isActive).map((d) => [d.id, d.name])),
+  };
+  const posUserItems: Record<string, string> = {
+    [NONE_VALUE]: "Tidak ditautkan",
+    ...Object.fromEntries(activeMembers.map((m) => [m.userId, `${m.name} (${m.email})`])),
+  };
 
   function openCreateDept() {
     setEditingDept(null);
@@ -151,7 +161,7 @@ export function StrukturPage({
     setDeptOpen(true);
   }
 
-  async function handleSaveDept(e: FormEvent) {
+  async function handleSaveDept(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     setBusy(true);
@@ -206,7 +216,7 @@ export function StrukturPage({
     setPosOpen(true);
   }
 
-  async function handleSavePos(e: FormEvent) {
+  async function handleSavePos(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!selectedPeriodId) return;
     setError(null);
@@ -327,7 +337,13 @@ export function StrukturPage({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {periods.length > 0 && (
-              <Select value={selectedPeriodId ?? ""} onValueChange={handleSelectPeriod}>
+              <Select
+                items={periodItems}
+                value={selectedPeriodId ?? null}
+                onValueChange={(v) => {
+                  if (v) handleSelectPeriod(v);
+                }}
+              >
                 <SelectTrigger className="w-56" size="sm">
                   <SelectValue placeholder="Pilih periode" />
                 </SelectTrigger>
@@ -398,7 +414,7 @@ export function StrukturPage({
                             <div className="text-muted-foreground">{pos.linkedUserEmail}</div>
                           </div>
                         ) : (
-                          <span className="text-muted-foreground">—</span>
+                          <span className="text-muted-foreground">-</span>
                         )}
                       </TableCell>
                       <TableCell>
@@ -554,7 +570,13 @@ export function StrukturPage({
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="pos-dept">Bidang (Opsional)</Label>
-                <Select value={posDeptId} onValueChange={setPosDeptId}>
+                <Select
+                  items={posDeptItems}
+                  value={posDeptId}
+                  onValueChange={(v) => {
+                    if (v) setPosDeptId(v);
+                  }}
+                >
                   <SelectTrigger id="pos-dept" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
@@ -572,7 +594,13 @@ export function StrukturPage({
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="pos-user">Tautan Akun Sistem (Opsional)</Label>
-                <Select value={posUserId} onValueChange={setPosUserId}>
+                <Select
+                  items={posUserItems}
+                  value={posUserId}
+                  onValueChange={(v) => {
+                    if (v) setPosUserId(v);
+                  }}
+                >
                   <SelectTrigger id="pos-user" className="w-full">
                     <SelectValue />
                   </SelectTrigger>

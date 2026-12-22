@@ -17,8 +17,8 @@ export function NotFoundCard({
           <CardDescription>{description}</CardDescription>
         </CardHeader>
         <CardContent>
-          <Button asChild variant="outline">
-            <Link to="/">Kembali ke Beranda</Link>
+          <Button render={<Link to="/" />} nativeButton={false} variant="outline">
+            Kembali ke Beranda
           </Button>
         </CardContent>
       </Card>

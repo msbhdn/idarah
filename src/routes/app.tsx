@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { getAppBootStateFn } from "@/modules/onboarding/server";
 
-// Hanya penjaga sesi & wajib ganti password — DashboardShell dirender di child route
+/** Penjaga sesi dan status wajib ganti password - DashboardShell dirender di child route. */
 export const Route = createFileRoute("/app")({
   beforeLoad: async () => {
     const boot = await getAppBootStateFn();

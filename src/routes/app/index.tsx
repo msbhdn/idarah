@@ -96,11 +96,9 @@ function AppIndexPage() {
             </p>
           </div>
           <div className="flex gap-2">
-            <Button asChild variant="outline" size="sm">
-              <Link to="/">
-                <Plus className="h-4 w-4" />
-                <span>Daftar Masjid Baru</span>
-              </Link>
+            <Button render={<Link to="/" />} nativeButton={false} variant="outline" size="sm">
+              <Plus className="h-4 w-4" />
+              <span>Daftar Masjid Baru</span>
             </Button>
             <Button
               variant="ghost"
@@ -124,8 +122,8 @@ function AppIndexPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Button asChild>
-                <Link to="/">Daftarkan Masjid Baru</Link>
+              <Button render={<Link to="/" />} nativeButton={false}>
+                Daftarkan Masjid Baru
               </Button>
             </CardContent>
           </Card>

@@ -1,4 +1,4 @@
-# Arsitektur Sistem — Idarah
+# Arsitektur Sistem - Idarah
 
 > Dokumen ini adalah _**living document**_ yang mencatat kondisi dan rancangan teknis sistem **Idarah**. Perbarui dokumen ini setiap kali terjadi perubahan arsitektur, skema database, pola keamanan, struktur direktori, atau peta routing.
 >
@@ -82,8 +82,8 @@ Interface `StorageAdapter` menyediakan operasi standar: `put`, `getStream`, `del
 - **`STORAGE_DRIVER=local`**: Berkas disimpan di direktori lokal terkonfigurasi (`STORAGE_LOCAL_PATH`) di luar folder statis publik.
 - **`STORAGE_DRIVER=s3`**: Berkas disimpan di bucket S3-compatible (`S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION`).
 - **Pemisahan Akses**:
-  - _Berkas Privat_ (`visibility = 'PRIVATE'` — dokumen legalitas, scan surat masuk/keluar, bukti transaksi keuangan, berkas internal kegiatan): selalu diakses lewat route terproteksi (`/api/files/$id`) yang memeriksa autentikasi, keanggotaan `mosque_id`, serta permission modul terkait (untuk driver S3 dapat mengalihkan ke _short-lived signed URL_).
-  - _Aset Publik_ (`visibility = 'PUBLIC'` — logo/kop masjid, foto kegiatan dengan `is_public = true`): disajikan melalui endpoint publik atau bucket/prefix publik yang tetap terisolasi per `mosque_id`.
+  - _Berkas Privat_ (`visibility = 'PRIVATE'` - dokumen legalitas, scan surat masuk/keluar, bukti transaksi keuangan, berkas internal kegiatan): selalu diakses lewat route terproteksi (`/api/files/$id`) yang memeriksa autentikasi, keanggotaan `mosque_id`, serta permission modul terkait (untuk driver S3 dapat mengalihkan ke _short-lived signed URL_).
+  - _Aset Publik_ (`visibility = 'PUBLIC'` - logo/kop masjid, foto kegiatan dengan `is_public = true`): disajikan melalui endpoint publik atau bucket/prefix publik yang tetap terisolasi per `mosque_id`.
 
 ### 2.3 Strategi Ekspor PDF & Excel (Kompatibel Bun)
 
@@ -169,7 +169,7 @@ erDiagram
 | `mosque_invitations`                    | `id`, `mosque_id`, `token_hash`, `role`, `department_id`, `email` (nullable), `invited_by`, `expires_at`, `used_at`, `used_by`                                                       | `UNIQUE(token_hash)`, indeks `(mosque_id, expires_at)`                         |
 | `files`                                 | `id`, `mosque_id`, `storage_driver`, `storage_key`, `original_name`, `mime_type`, `size_bytes`, `visibility` (`PRIVATE`/`PUBLIC`), `uploaded_by`, `created_at`                       | Indeks `(mosque_id, visibility)`                                               |
 
-#### B. Modul 1 — Perencanaan & Kelembagaan
+#### B. Modul 1 - Perencanaan & Kelembagaan
 
 | Tabel                       | Kolom Kunci                                                                                                                                                                                                                                                                           | Constraint / Indeks Kritis                                                  |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -180,7 +180,7 @@ erDiagram
 | `work_programs`             | `id`, `mosque_id`, `board_period_id`, `department_id`, `title`, `description`, `target_output`, `start_date`, `end_date`, `budget_amount` (`bigint`), `progress_pct` (`smallint`), `status`, `submitted_at`, `approved_by`, `approved_at`, `revision_note`, `is_public`, `created_by` | Indeks `(mosque_id, board_period_id, status)`, `(mosque_id, department_id)` |
 | `work_program_budget_items` | `id`, `mosque_id`, `work_program_id`, `label`, `quantity`, `unit`, `unit_price` (`bigint`), `total_price` (`bigint`), `notes`                                                                                                                                                         | Indeks `(work_program_id)`                                                  |
 
-#### C. Modul 2 — Administrasi & Arsip
+#### C. Modul 2 - Administrasi & Arsip
 
 | Tabel                         | Kolom Kunci                                                                                                                                                                                                                                                                  | Constraint / Indeks Kritis                                                                  |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -195,7 +195,7 @@ erDiagram
 | `activity_logs`               | `id`, `mosque_id`, `work_program_id` (nullable), `department_id` (nullable), `title`, `event_date`, `location`, `summary_notes`, `attendee_count`, `is_public`, `created_by`                                                                                                 | Indeks `(mosque_id, event_date)`, `(mosque_id, is_public)`                                  |
 | `activity_media`              | `id`, `mosque_id`, `activity_log_id`, `file_id`, `caption`, `sort_order`                                                                                                                                                                                                     | Indeks `(activity_log_id)`                                                                  |
 
-#### D. Modul 3 — Keuangan
+#### D. Modul 3 - Keuangan
 
 | Tabel                    | Kolom Kunci                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Constraint / Indeks Kritis                                                                                                                                                                           |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -205,13 +205,13 @@ erDiagram
 | `financial_transactions` | `id`, `mosque_id`, `tx_number`, `type` (`INCOME`/`EXPENSE`/`TRANSFER`), `tx_date`, `account_id`, `destination_account_id` (nullable, khusus `TRANSFER`), `fund_id`, `category_id` (nullable untuk `TRANSFER`), `amount` (`bigint`, `CHECK > 0`), `description`, `work_program_id` (nullable), `congregant_id` (nullable), `household_id` (nullable), `counterparty_name`, `attachment_file_id`, `status` (`POSTED`/`VOIDED`), `void_reason`, `voided_by`, `voided_at`, `verification_status` (`UNVERIFIED`/`VERIFIED`/`NEEDS_CLARIFICATION`), `verified_by`, `verified_at`, `verification_note`, `created_by`, `created_at` | `UNIQUE(mosque_id, tx_number)`, indeks `(mosque_id, tx_date)`, `(mosque_id, fund_id, status)`, `(mosque_id, account_id, status)`, `(mosque_id, work_program_id)`, `(mosque_id, verification_status)` |
 | `financial_period_locks` | `id`, `mosque_id`, `year` (`int`), `month` (`int`), `status` (`LOCKED`/`UNLOCKED`), `summary_snapshot` (jsonb), `locked_by`, `locked_at`, `unlocked_by`, `unlocked_at`, `unlock_reason`                                                                                                                                                                                                                                                                                                                                                                                                                                     | `UNIQUE(mosque_id, year, month)`                                                                                                                                                                     |
 
-#### E. Modul 4 — Pengawasan & Evaluasi
+#### E. Modul 4 - Pengawasan & Evaluasi
 
 | Tabel                 | Kolom Kunci                                                                                                                                                                                                                                                                                                                                                                 | Constraint / Indeks Kritis                                                                     |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `program_evaluations` | `id`, `mosque_id`, `work_program_id`, `evaluator_id`, `compliance_status` (`COMPLIANT`/`NEEDS_IMPROVEMENT`/`NON_COMPLIANT`), `findings_summary`, `recommendations`, `evaluated_at`                                                                                                                                                                                          | Indeks `(mosque_id, work_program_id)`                                                          |
 | `audit_findings`      | `id`, `mosque_id`, `title`, `description`, `severity` (`LOW`/`MEDIUM`/`HIGH`), `source_type` (`TRANSACTION`/`WORK_PROGRAM`/`CORRESPONDENCE`/`LEGAL_DOCUMENT`/`GENERAL`), `source_id` (nullable), `status` (`OPEN`/`IN_PROGRESS`/`RESOLVED`/`CLOSED`), `assigned_to` (nullable), `resolution_note`, `resolution_file_id`, `created_by`, `closed_by`, `closed_at`, `due_date` | Indeks `(mosque_id, status, severity)`, `(mosque_id, source_type, source_id)`                  |
-| `audit_logs`          | `id`, `mosque_id`, `actor_user_id`, `action`, `entity_type`, `entity_id`, `before_data` (jsonb), `after_data` (jsonb), `reason`, `created_at`                                                                                                                                                                                                                               | Indeks `(mosque_id, created_at DESC)`, `(mosque_id, entity_type, entity_id)` — **append-only** |
+| `audit_logs`          | `id`, `mosque_id`, `actor_user_id`, `action`, `entity_type`, `entity_id`, `before_data` (jsonb), `after_data` (jsonb), `reason`, `created_at`                                                                                                                                                                                                                               | Indeks `(mosque_id, created_at DESC)`, `(mosque_id, entity_type, entity_id)` - **append-only** |
 
 ---
 
@@ -274,10 +274,10 @@ idarah/
 | Login & Ganti Password Wajib | `/login`, `/change-password`                               | `/login`, `/change-password`                                      |
 | Terima Undangan Pengurus     | `/invite/[token]`                                          | `/invite/[token]`                                                 |
 | Dashboard Utama Pengurus     | `/app`                                                     | `/app/[slug]`                                                     |
-| Modul 1 — Kelembagaan        | `/app/kelembagaan/{periode,struktur,legalitas,proker}`     | `/app/[slug]/kelembagaan/{periode,struktur,legalitas,proker}`     |
-| Modul 2 — Administrasi       | `/app/administrasi/{surat,template-surat,jamaah,kegiatan}` | `/app/[slug]/administrasi/{surat,template-surat,jamaah,kegiatan}` |
-| Modul 3 — Keuangan           | `/app/keuangan/{transaksi,akun,dana,tutup-buku,laporan}`   | `/app/[slug]/keuangan/{transaksi,akun,dana,tutup-buku,laporan}`   |
-| Modul 4 — Pengawasan         | `/app/pengawasan/{dashboard,evaluasi,temuan,audit-log}`    | `/app/[slug]/pengawasan/{dashboard,evaluasi,temuan,audit-log}`    |
+| Modul 1 - Kelembagaan        | `/app/kelembagaan/{periode,struktur,legalitas,proker}`     | `/app/[slug]/kelembagaan/{periode,struktur,legalitas,proker}`     |
+| Modul 2 - Administrasi       | `/app/administrasi/{surat,template-surat,jamaah,kegiatan}` | `/app/[slug]/administrasi/{surat,template-surat,jamaah,kegiatan}` |
+| Modul 3 - Keuangan           | `/app/keuangan/{transaksi,akun,dana,tutup-buku,laporan}`   | `/app/[slug]/keuangan/{transaksi,akun,dana,tutup-buku,laporan}`   |
+| Modul 4 - Pengawasan         | `/app/pengawasan/{dashboard,evaluasi,temuan,audit-log}`    | `/app/[slug]/pengawasan/{dashboard,evaluasi,temuan,audit-log}`    |
 | Pengaturan & Pengurus        | `/app/pengaturan/{profil,publikasi,pengurus}`              | `/app/[slug]/pengaturan/{profil,publikasi,pengurus}`              |
 | Berkas Privat / Publik       | `/api/files/[id]`, `/api/files/upload`                     | `/api/files/[id]`, `/api/files/upload`                            |
 

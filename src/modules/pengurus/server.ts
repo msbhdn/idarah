@@ -40,36 +40,36 @@ const tenantTargetSchema = z.object({
 const createInvitationSchema = z.object({
   slug: z.string().optional(),
   role: roleSchema,
-  departmentId: z.string().uuid().nullable().optional(),
-  email: z.string().email("Email tidak valid").optional().or(z.literal("")),
+  departmentId: z.uuid().nullable().optional(),
+  email: z.email("Email tidak valid").optional().or(z.literal("")),
   expiresInDays: z.number().int().min(1).max(30).default(7),
 });
 
 const revokeInvitationSchema = z.object({
   slug: z.string().optional(),
-  invitationId: z.string().uuid(),
+  invitationId: z.uuid(),
 });
 
 const acceptInvitationSchema = z.object({
   token: z.string().min(16),
   name: z.string().trim().max(100).optional(),
-  email: z.string().email("Email tidak valid").optional(),
+  email: z.email("Email tidak valid").optional(),
   password: z.string().min(8, "Password minimal 8 karakter").max(128).optional(),
 });
 
 const createDirectAccountSchema = z.object({
   slug: z.string().optional(),
   name: z.string().trim().min(2, "Nama minimal 2 karakter").max(100),
-  email: z.string().email("Email tidak valid"),
+  email: z.email("Email tidak valid"),
   role: roleSchema,
-  departmentId: z.string().uuid().nullable().optional(),
+  departmentId: z.uuid().nullable().optional(),
 });
 
 const updateMemberSchema = z.object({
   slug: z.string().optional(),
-  memberId: z.string().uuid(),
+  memberId: z.uuid(),
   role: roleSchema,
-  departmentId: z.string().uuid().nullable().optional(),
+  departmentId: z.uuid().nullable().optional(),
   isActive: z.boolean(),
 });
 
@@ -93,7 +93,7 @@ async function resolveScopedDepartmentId(
 
 const resetPasswordSchema = z.object({
   slug: z.string().optional(),
-  memberId: z.string().uuid(),
+  memberId: z.uuid(),
 });
 
 export const listMembersAndInvitationsFn = createServerFn({ method: "GET" })
@@ -328,6 +328,10 @@ export const getInvitationPreviewFn = createServerFn({ method: "GET" })
     };
   });
 
+/**
+ * Menerima undangan pengurus memakai klaim atomik untuk mencegah race condition
+ * ketika dua pengguna mencoba memakai token yang sama secara bersamaan.
+ */
 export const acceptInvitationFn = createServerFn({ method: "POST" })
   .validator(acceptInvitationSchema)
   .handler(async ({ data }) => {
@@ -340,7 +344,6 @@ export const acceptInvitationFn = createServerFn({ method: "POST" })
     let createdPassword: string | null = null;
 
     const outcome = await db.transaction(async (tx) => {
-      // Klaim atomik mencegah race condition dua pengguna memakai token yang sama
       const [invite] = await tx
         .update(mosqueInvitations)
         .set({ usedAt: sql`NOW()` })

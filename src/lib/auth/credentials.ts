@@ -3,10 +3,18 @@ import { and, eq } from "drizzle-orm";
 import type { DbOrTx } from "@/db/index";
 import { accounts, sessions, users } from "@/db/schema/core";
 
+/**
+ * Menormalkan alamat email dengan memangkas spasi dan mengubah ke huruf kecil.
+ * @param email Alamat email mentah.
+ */
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
+/**
+ * Menghitung hash SHA-256 berbentuk hex dari token mentah.
+ * @param rawToken Token rahasia sebelum di-hash.
+ */
 export async function hashToken(rawToken: string): Promise<string> {
   const bytes = new TextEncoder().encode(rawToken);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -15,6 +23,7 @@ export async function hashToken(rawToken: string): Promise<string> {
     .join("");
 }
 
+/** Membuat token undangan acak 32 byte dalam format `base64url`. */
 export function generateInviteToken(): string {
   const bytes = new Uint8Array(32);
   crypto.getRandomValues(bytes);
@@ -23,6 +32,10 @@ export function generateInviteToken(): string {
 
 const TEMP_PASSWORD_CHARSET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
 
+/**
+ * Membuat password sementara acak tanpa karakter yang mudah tertukar.
+ * @param length Panjang password sementara. Default `14`.
+ */
 export function generateTemporaryPassword(length = 14): string {
   const bytes = new Uint8Array(length);
   crypto.getRandomValues(bytes);
@@ -34,13 +47,24 @@ export function generateTemporaryPassword(length = 14): string {
   return result;
 }
 
+/** Input pembuatan akun pengguna berbasis kredensial email dan password. */
 export interface CreateCredentialUserInput {
+  /** Nama lengkap pengguna. */
   name: string;
+  /** Alamat email login pengguna. */
   email: string;
+  /** Password mentah yang akan di-hash sebelum disimpan. */
   password: string;
+  /** Menandai apakah pengguna wajib mengganti password saat login berikutnya. */
   mustChangePassword?: boolean;
 }
 
+/**
+ * Membuat record `users` dan akun `credential` terkait di dalam transaksi.
+ * @param tx Koneksi database atau transaksi Drizzle aktif.
+ * @param input Data pengguna baru beserta password awal.
+ * @throws {Error} Jika record pengguna gagal dibuat.
+ */
 export async function createCredentialUser(tx: DbOrTx, input: CreateCredentialUserInput) {
   const email = normalizeEmail(input.email);
   const passwordHash = await hashPassword(input.password);
@@ -69,6 +93,13 @@ export async function createCredentialUser(tx: DbOrTx, input: CreateCredentialUs
   return user;
 }
 
+/**
+ * Memperbarui password kredensial pengguna, mengatur flag wajib ganti password, dan mencabut seluruh sesi aktif.
+ * @param tx Koneksi database atau transaksi Drizzle aktif.
+ * @param userId ID pengguna target.
+ * @param newPassword Password baru mentah yang akan di-hash.
+ * @param mustChangePassword Status wajib ganti password setelah pembaruan.
+ */
 export async function updateCredentialPasswordAndRevokeSessions(
   tx: DbOrTx,
   userId: string,

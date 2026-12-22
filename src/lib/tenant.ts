@@ -5,6 +5,7 @@ import { getAuth } from "@/lib/auth/index";
 import { isSelfHost } from "@/lib/env";
 import { hasPermission, type Permission } from "@/lib/rbac";
 
+/** Daftar slug URL yang dicadangkan sistem agar tidak bentrok dengan route aplikasi. */
 export const RESERVED_SLUGS = new Set([
   "app",
   "api",
@@ -27,6 +28,10 @@ export const RESERVED_SLUGS = new Set([
 
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+/**
+ * Memvalidasi format dan ketersediaan slug publik masjid.
+ * @param raw Slug mentah dari input pengguna.
+ */
 export function validateMosqueSlug(
   raw: string
 ): { ok: true; slug: string } | { ok: false; message: string } {
@@ -52,7 +57,14 @@ export function validateMosqueSlug(
   return { ok: true, slug };
 }
 
+/** Error HTTP terstruktur dengan kode status dan kode error aplikasi. */
 export class HttpError extends Error {
+  /**
+   * Membuat instance `HttpError`.
+   * @param status Kode status HTTP.
+   * @param code Kode error internal yang stabil.
+   * @param message Pesan error yang dapat ditampilkan.
+   */
   constructor(
     public readonly status: number,
     public readonly code: string,
@@ -63,6 +75,7 @@ export class HttpError extends Error {
   }
 }
 
+/** Mengambil status inisialisasi awal masjid pada mode `self-host`. */
 export async function getSelfHostStatus(): Promise<{
   initialized: boolean;
   mosqueCount: number;
@@ -76,6 +89,11 @@ export async function getSelfHostStatus(): Promise<{
   };
 }
 
+/**
+ * Menyelesaikan tenant masjid aktif untuk halaman publik.
+ * Pada mode `self-host`, slug diabaikan dan masjid aktif pertama dikembalikan.
+ * @param slug Slug masjid untuk mode `saas`.
+ */
 export async function resolvePublicTenant(slug?: string) {
   const db = getDb();
   if (isSelfHost()) {
@@ -115,10 +133,20 @@ export async function resolvePublicTenant(slug?: string) {
   return mosque ?? null;
 }
 
+/**
+ * Mengambil sesi pengguna saat ini jika tersedia tanpa melempar error.
+ * @param headers Header HTTP dari request masuk.
+ */
 export async function getOptionalSession(headers: Headers) {
   return getAuth().api.getSession({ headers });
 }
 
+/**
+ * Memastikan request memiliki sesi login yang sah dan password sementara sudah diganti.
+ * @param headers Header HTTP dari request masuk.
+ * @param options Pengaturan pengecualian wajib ganti password.
+ * @throws {HttpError} Dengan status `401` jika belum login atau `403` jika wajib ganti password.
+ */
 export async function requireSession(
   headers: Headers,
   options?: { allowMustChangePassword?: boolean }
@@ -140,6 +168,10 @@ export async function requireSession(
   return sessionResult;
 }
 
+/**
+ * Mengambil daftar keanggotaan masjid aktif milik seorang pengguna.
+ * @param userId ID pengguna.
+ */
 export async function getUserActiveMemberships(userId: string) {
   const db = getDb();
   return db
@@ -162,6 +194,13 @@ export async function getUserActiveMemberships(userId: string) {
     );
 }
 
+/**
+ * Memverifikasi sesi, keberadaan masjid, keanggotaan aktif, dan izin opsional sebelum akses diberikan.
+ * @param headers Header HTTP dari request masuk.
+ * @param target Identitas masjid berdasarkan `mosqueId` atau `slug`.
+ * @param permission Izin RBAC opsional yang wajib dimiliki anggota.
+ * @throws {HttpError} Jika tidak terautentikasi, masjid tidak ditemukan, bukan anggota aktif, atau izin kurang.
+ */
 export async function requireMosqueAccess(
   headers: Headers,
   target: { slug?: string; mosqueId?: string },

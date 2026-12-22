@@ -6,7 +6,7 @@ import { files } from "@/db/schema/core";
 import { getAdapterForDriver } from "@/lib/storage/index";
 import { HttpError, requireMosqueAccess } from "@/lib/tenant";
 
-const uuidSchema = z.string().uuid();
+const uuidSchema = z.uuid();
 
 function sanitizeHeaderFilename(name: string): string {
   return name.replaceAll(/["\r\n\\]/g, "_").slice(0, 180) || "file";

@@ -1,17 +1,17 @@
 import { z } from "zod";
 
+/** Skema validasi konfigurasi environment aplikasi. */
 export const envSchema = z
   .object({
     DATABASE_URL: z.string().min(1, "DATABASE_URL wajib diisi"),
     DEPLOYMENT_MODE: z.enum(["saas", "self-host"]).default("saas"),
     BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET minimal 32 karakter"),
     BETTER_AUTH_URL: z
-      .string()
       .url("BETTER_AUTH_URL harus berupa URL valid")
       .default("http://localhost:3000"),
     STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
     STORAGE_LOCAL_PATH: z.string().optional(),
-    S3_ENDPOINT: z.string().url("S3_ENDPOINT harus berupa URL valid").optional(),
+    S3_ENDPOINT: z.url("S3_ENDPOINT harus berupa URL valid").optional(),
     S3_BUCKET: z.string().min(1).optional(),
     S3_REGION: z.string().min(1).optional(),
     S3_ACCESS_KEY_ID: z.string().min(1).optional(),
@@ -21,7 +21,7 @@ export const envSchema = z
     if (val.STORAGE_DRIVER === "local") {
       if (!val.STORAGE_LOCAL_PATH || val.STORAGE_LOCAL_PATH.trim() === "") {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           path: ["STORAGE_LOCAL_PATH"],
           message: "STORAGE_LOCAL_PATH wajib diisi saat STORAGE_DRIVER=local",
         });
@@ -37,7 +37,7 @@ export const envSchema = z
       for (const key of requiredKeys) {
         if (!val[key] || val[key].trim() === "") {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: "custom",
             path: [key],
             message: `${key} wajib diisi saat STORAGE_DRIVER=s3`,
           });
@@ -46,10 +46,15 @@ export const envSchema = z
     }
   });
 
+/** Tipe konfigurasi environment yang telah tervalidasi. */
 export type AppEnv = z.infer<typeof envSchema>;
 
 let cachedEnv: AppEnv | null = null;
 
+/**
+ * Memvalidasi dan mengembalikan konfigurasi environment yang di-cache.
+ * @throws {Error} Jika salah satu variabel environment wajib tidak valid atau hilang.
+ */
 export function getEnv(): AppEnv {
   if (cachedEnv) return cachedEnv;
   const parsed = envSchema.safeParse({
@@ -68,16 +73,18 @@ export function getEnv(): AppEnv {
 
   if (!parsed.success) {
     const details = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
-    throw new Error(`Konfigurasi environment tidak valid — ${details}`);
+    throw new Error(`Konfigurasi environment tidak valid - ${details}`);
   }
   cachedEnv = parsed.data;
   return cachedEnv;
 }
 
+/** Mengecek apakah aplikasi berjalan pada mode `self-host`. */
 export function isSelfHost(): boolean {
   return getEnv().DEPLOYMENT_MODE === "self-host";
 }
 
+/** Mengecek apakah aplikasi berjalan pada mode `saas`. */
 export function isSaas(): boolean {
   return getEnv().DEPLOYMENT_MODE === "saas";
 }
