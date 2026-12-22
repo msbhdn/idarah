@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { LegalitasPage } from "@/modules/kelembagaan/LegalitasPage";
+import { LegalitasPage } from "@/modules/kelembagaan/legalitas/LegalitasPage";
 import { listLegalDocumentsFn } from "@/modules/kelembagaan/server";
 
 export const Route = createFileRoute("/app/kelembagaan/legalitas")({
