@@ -70,6 +70,7 @@ function AppIndexPage() {
         role={active.role}
         userName={boot.user!.name}
         userEmail={boot.user!.email}
+        defaultSidebarOpen={boot.sidebarOpen}
       >
         <DashboardHome
           mode="self-host"

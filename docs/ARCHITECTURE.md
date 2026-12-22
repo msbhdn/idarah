@@ -238,9 +238,11 @@ idarah/
 │   │   ├── storage/               # Interface StorageAdapter + implementasi local & s3
 │   │   ├── audit.ts               # Helper append-only auditService.record()
 │   │   ├── format.ts              # Helper formatDate, formatRupiah, formatFileSize
+│   │   ├── sidebar-cookie.ts      # Parser cookie sidebar_state untuk SSR defaultOpen
 │   │   ├── pdf/                   # Generator PDF surat berkop & laporan keuangan
 │   │   └── excel/                 # Generator laporan .xlsx
 │   ├── hooks/
+│   │   ├── use-mobile.ts          # Hook breakpoint mobile untuk shadcn Sidebar
 │   │   └── use-server-action.ts   # Hook state busy, error, dan router.invalidate()
 │   ├── modules/
 │   │   ├── onboarding/            # Registrasi masjid SaaS (SaasRegisterForm.tsx, schemas.ts, server.ts)
@@ -251,8 +253,8 @@ idarah/
 │   │   ├── pengawasan/            # Modul 4 (subfolder per sub-fitur, schemas.ts, server.ts)
 │   │   └── publik/                # Query aman (sanitized) & komponen Halaman Publik
 │   ├── components/
-│   │   ├── ui/                    # Komponen shadcn/ui (base-vega / @base-ui/react, termasuk field, separator, checkbox)
-│   │   └── layout/                # Shell dashboard, sidebar RBAC-aware, header tenant
+│   │   ├── ui/                    # Komponen shadcn/ui (base-vega / @base-ui/react, termasuk field, separator, checkbox, sidebar, dropdown-menu)
+│   │   └── layout/                # DashboardShell, AppSidebar (shadcn Sidebar RBAC-aware), header & NavUser
 │   ├── types/                     # Definisi interface per modul (kelembagaan, pengurus, dll.)
 │   ├── routes/                    # File-based routing TanStack Start
 │   │   ├── __root.tsx

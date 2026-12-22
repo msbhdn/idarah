@@ -9,6 +9,7 @@ import { auditService } from "@/lib/audit";
 import { createCredentialUser, normalizeEmail } from "@/lib/auth/credentials";
 import { getAuth } from "@/lib/auth/index";
 import { getEnv, isSaas, isSelfHost } from "@/lib/env";
+import { parseSidebarStateCookie } from "@/lib/sidebar-cookie";
 import {
   getOptionalSession,
   getSelfHostStatus,
@@ -54,6 +55,7 @@ export const getAppBootStateFn = createServerFn({ method: "GET" }).handler(async
         }
       : null,
     memberships,
+    sidebarOpen: parseSidebarStateCookie(headers.get("cookie")),
   };
 });
 

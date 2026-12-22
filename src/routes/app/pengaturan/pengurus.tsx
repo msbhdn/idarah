@@ -28,6 +28,7 @@ function SelfHostPengurusRoute() {
       role={active.role}
       userName={boot.user!.name}
       userEmail={boot.user!.email}
+      defaultSidebarOpen={boot.sidebarOpen}
     >
       <PengurusPage
         mosque={data.mosque}
