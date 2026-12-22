@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ProkerPage } from "@/modules/kelembagaan/ProkerPage";
+import { ProkerPage } from "@/modules/kelembagaan/proker/ProkerPage";
 import { listWorkProgramsFn } from "@/modules/kelembagaan/server";
 
 export const Route = createFileRoute("/app/kelembagaan/proker")({
