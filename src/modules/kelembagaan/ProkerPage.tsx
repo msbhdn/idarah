@@ -43,10 +43,10 @@ import { Textarea } from "@/components/ui/textarea";
 import type { MosqueRole } from "@/db/schema/core";
 import type { BoardPeriodStatus, WorkProgramStatus } from "@/db/schema/kelembagaan";
 import type { BudgetItem, WorkProgramItem } from "@/types/kelembagaan";
+import { formatRupiah } from "@/lib/format";
 import {
   canEditWorkProgramDetails,
   canUpdateWorkProgramProgress,
-  formatRupiah,
   WORK_PROGRAM_STATUS_LABELS,
 } from "./rules";
 import {

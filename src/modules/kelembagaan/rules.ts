@@ -174,13 +174,3 @@ export function calculateBudgetItemTotal(quantity: number, unitPrice: number): n
   }
   return total;
 }
-
-const rupiahFormatter = new Intl.NumberFormat("id-ID", {
-  style: "currency",
-  currency: "IDR",
-  maximumFractionDigits: 0,
-});
-
-export function formatRupiah(amount: number): string {
-  return rupiahFormatter.format(amount);
-}

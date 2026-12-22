@@ -1,0 +1,37 @@
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+const rupiahFormatter = new Intl.NumberFormat("id-ID", {
+  style: "currency",
+  currency: "IDR",
+  maximumFractionDigits: 0,
+});
+
+export function formatDate(input: string | Date | null, fallback = "-"): string {
+  if (!input) return fallback;
+  if (typeof input === "string" && ISO_DATE_RE.test(input)) {
+    const [y = 0, m = 1, d = 1] = input.split("-").map(Number);
+    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("id-ID", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  }
+  const date = input instanceof Date ? input : new Date(input);
+  return date.toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+export function formatRupiah(amount: number): string {
+  return rupiahFormatter.format(amount);
+}
+
+export function formatFileSize(bytes: number | null): string {
+  if (!bytes) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}

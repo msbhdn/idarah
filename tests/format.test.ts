@@ -1,0 +1,61 @@
+import { describe, expect, test } from "bun:test";
+import { formatDate, formatFileSize, formatRupiah } from "@/lib/format";
+
+describe("formatDate", () => {
+  test("returns fallback for null and empty string", () => {
+    expect(formatDate(null)).toBe("-");
+    expect(formatDate("")).toBe("-");
+    expect(formatDate(null, "Belum ada")).toBe("Belum ada");
+  });
+
+  test("formats ISO YYYY-MM-DD in UTC without timezone shift", () => {
+    const expected = new Date(Date.UTC(2026, 0, 1)).toLocaleDateString("id-ID", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+    expect(formatDate("2026-01-01")).toBe(expected);
+  });
+
+  test("formats Date instance and ISO timestamp string", () => {
+    const date = new Date(2026, 5, 15, 10, 30, 0);
+    const expected = date.toLocaleDateString("id-ID", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+    expect(formatDate(date)).toBe(expected);
+    expect(formatDate(date.toISOString())).toBe(expected);
+  });
+});
+
+describe("formatRupiah", () => {
+  const expected = (n: number) =>
+    new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR",
+      maximumFractionDigits: 0,
+    }).format(n);
+
+  test("formats zero, positive, and large integers", () => {
+    expect(formatRupiah(0)).toBe(expected(0));
+    expect(formatRupiah(15000)).toBe(expected(15000));
+    expect(formatRupiah(125000000)).toBe(expected(125000000));
+  });
+});
+
+describe("formatFileSize", () => {
+  test("returns empty string for null and zero", () => {
+    expect(formatFileSize(null)).toBe("");
+    expect(formatFileSize(0)).toBe("");
+  });
+
+  test("formats bytes, KB, and MB", () => {
+    expect(formatFileSize(512)).toBe("512 B");
+    expect(formatFileSize(1024)).toBe("1.0 KB");
+    expect(formatFileSize(1536)).toBe("1.5 KB");
+    expect(formatFileSize(1024 * 1024)).toBe("1.0 MB");
+    expect(formatFileSize(2.5 * 1024 * 1024)).toBe("2.5 MB");
+  });
+});
