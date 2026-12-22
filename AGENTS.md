@@ -30,3 +30,13 @@ Take the first option that fully works:
 - A shortcut with a known limit gets a code comment in this form: `shortcut: <the limit>, <when to upgrade>`.
 
 Never cut: validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs, anything the user asked for.
+
+## Frontend & UI conventions
+
+Follow these standards across all UI modules (`onboarding`, `pengurus`, `kelembagaan`, `administrasi`, `keuangan`, `pengawasan` - full details in `docs/ARCHITECTURE.md` section 6):
+
+- **Thin page orchestrators & cohesive components**: `*Page.tsx` holds only page-level filter, dialog-open, and editing state (~150-300 lines soft target per `.tsx`); extract independent dialogs, sub-entity sections, and complex tables into `src/modules/<domain>/<subfeature>/` (or `src/modules/<domain>/` for single-page domains like `pengurus/`). Import component files directly from routes (no barrel re-exports), and never split trivial one-off markup.
+- **Dialog state localization & `key` reset**: Keep form state and actions inside each dialog/section. Keep `<Dialog open={...}>` mounted outside for Base UI close animations, and pass a React `key` (e.g. ``key={`${open ? "open" : "closed"}-${editing?.id ?? "new"}`}``) to the inner form component so `useForm({ defaultValues })` resets cleanly without `useEffect`.
+- **TanStack Form + shadcn `Field` (`base-vega`)**: Use `useForm` and `<form.Field>` directly (Zod v4 via Standard Schema, no adapter) with `FieldGroup`, `Field`, `FieldLabel`, `FieldDescription`, `FieldError` (`data-invalid`, `aria-invalid`), `Checkbox` (`checked` + `onCheckedChange`), `Separator`, and `Select` (`items` prop + `<SelectGroup>`).
+- **Single-source Zod schemas (`schemas.ts`)**: Keep field validators and `*FormSchema` in client-safe `src/modules/<domain>/schemas.ts` (Zod-only imports); `server.ts` imports and `.extend(...)`s them with `slug` / `id`.
+- **Shared helpers**: Use `useServerAction()` (`src/hooks/use-server-action.ts`, passing `{ invalidate: false }` when handling navigation manually) and `formatDate` / `formatRupiah` / `formatFileSize` (`src/lib/format.ts`).
