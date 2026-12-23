@@ -1,11 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, Calendar, CheckCircle2, ClipboardList, Users } from "lucide-react";
+import { AlertTriangle, Calendar, CheckCircle2, ClipboardList, Users, Wallet } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { MosqueRole } from "@/db/schema/core";
 import type { LegalDocumentCategory, WorkProgramStatus } from "@/db/schema/kelembagaan";
+import { formatRupiah } from "@/lib/format";
 import { hasPermission, ROLE_LABELS } from "@/lib/rbac";
 import { LEGAL_CATEGORY_LABELS, type LegalExpiryStatus } from "@/modules/kelembagaan/rules";
 
@@ -31,6 +32,14 @@ export interface DashboardOverviewData {
   };
   programCounts: Record<WorkProgramStatus, number>;
   isDepartmentScoped: boolean;
+  financeSummary: {
+    totalBalance: number;
+    unrestrictedBalance: number;
+    restrictedBalance: number;
+    unverifiedCount: number;
+    needsClarificationCount: number;
+    canViewTransactions: boolean;
+  } | null;
 }
 
 export function DashboardHome({
@@ -49,19 +58,23 @@ export function DashboardHome({
   const periodePath = `${basePath}/kelembagaan/periode`;
   const legalitasPath = `${basePath}/kelembagaan/legalitas`;
   const prokerPath = `${basePath}/kelembagaan/proker`;
+  const financePath = overview.financeSummary?.canViewTransactions
+    ? `${basePath}/keuangan/transaksi`
+    : `${basePath}/keuangan/dana`;
 
   const canReadUsers = hasPermission(role, "users:read");
   const totalPrograms = Object.values(overview.programCounts).reduce((a, b) => a + b, 0);
   const activeAlertCount =
     overview.legalAlerts.expiredCount + overview.legalAlerts.expiringSoonCount;
+  const financeSummary = overview.financeSummary;
 
   return (
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold tracking-tight">Selamat Datang di {mosque.name}</h2>
         <p className="text-sm text-muted-foreground">
-          Anda masuk sebagai <strong>{ROLE_LABELS[role]}</strong>. Fondasi Fase 0 dan Modul 1
-          (Perencanaan &amp; Kelembagaan) sudah aktif.
+          Anda masuk sebagai <strong>{ROLE_LABELS[role]}</strong>. Fondasi Fase 0, Modul 1
+          (Perencanaan &amp; Kelembagaan), dan Modul 3 (Keuangan inti) sudah aktif.
         </p>
       </div>
 
@@ -102,7 +115,45 @@ export function DashboardHome({
         </Alert>
       )}
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div
+        className={`grid gap-4 ${financeSummary ? "md:grid-cols-2 lg:grid-cols-4" : "md:grid-cols-3"}`}
+      >
+        {financeSummary && (
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription>Total Saldo Keuangan</CardDescription>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Wallet className="h-4 w-4 shrink-0 text-primary" />
+                <span>{formatRupiah(financeSummary.totalBalance)}</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="space-y-1 text-xs text-muted-foreground">
+                <p>
+                  Tidak Terikat: {formatRupiah(financeSummary.unrestrictedBalance)} · Terikat:{" "}
+                  {formatRupiah(financeSummary.restrictedBalance)}
+                </p>
+                {financeSummary.canViewTransactions &&
+                  (financeSummary.unverifiedCount > 0 ||
+                    financeSummary.needsClarificationCount > 0) && (
+                    <p>
+                      {financeSummary.unverifiedCount} belum diverifikasi ·{" "}
+                      {financeSummary.needsClarificationCount} perlu klarifikasi
+                    </p>
+                  )}
+              </div>
+              <Button
+                render={<Link to={financePath} />}
+                nativeButton={false}
+                size="sm"
+                variant="outline"
+              >
+                Buka Keuangan
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Periode Aktif</CardDescription>
@@ -189,10 +240,15 @@ export function DashboardHome({
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm">
           {[
-            { phase: "Fase 1", title: "Kelembagaan & Proker", active: true },
-            { phase: "Fase 2", title: "Keuangan & Publik Inti", active: false },
-            { phase: "Fase 3", title: "Administrasi & Arsip", active: false },
-            { phase: "Fase 4", title: "Pengawasan & Evaluasi", active: false },
+            { phase: "Fase 1", title: "Kelembagaan & Proker", active: true, status: "Aktif" },
+            {
+              phase: "Fase 2",
+              title: "Keuangan & Publik Inti",
+              active: true,
+              status: "Fase 2A Aktif",
+            },
+            { phase: "Fase 3", title: "Administrasi & Arsip", active: false, status: null },
+            { phase: "Fase 4", title: "Pengawasan & Evaluasi", active: false, status: null },
           ].map((item) => (
             <div
               key={item.phase}
@@ -202,7 +258,12 @@ export function DashboardHome({
             >
               <div className="flex items-center justify-between gap-2">
                 <Badge variant={item.active ? "default" : "outline"}>{item.phase}</Badge>
-                {item.active && <CheckCircle2 className="h-4 w-4 text-primary" />}
+                {item.active && (
+                  <div className="flex items-center gap-1 text-xs font-medium text-primary">
+                    {item.status && item.status !== "Aktif" && <span>{item.status}</span>}
+                    <CheckCircle2 className="h-4 w-4 text-primary" />
+                  </div>
+                )}
               </div>
               <div className="font-medium">{item.title}</div>
             </div>

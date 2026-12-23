@@ -15,10 +15,12 @@ import {
   type LegalDocumentCategory,
   type WorkProgramStatus,
 } from "@/db/schema/kelembagaan";
+import { financialTransactions, funds } from "@/db/schema/keuangan";
 import { auditService } from "@/lib/audit";
 import { assertDepartmentScope, hasPermission } from "@/lib/rbac";
 import { getAdapterForDriver } from "@/lib/storage/index";
 import { HttpError, requireMosqueAccess } from "@/lib/tenant";
+import { computeFundBalances } from "@/modules/keuangan/rules";
 import {
   calculateBudgetItemTotal,
   canEditWorkProgramDetails,
@@ -267,6 +269,83 @@ export const getDashboardOverviewFn = createServerFn({ method: "GET" })
       }
     }
 
+    const role = member.role as MosqueRole;
+    const canViewTransactions = hasPermission(role, "transaction:read");
+    const canViewFinanceSummary =
+      canViewTransactions || hasPermission(role, "finance_report:read_summary");
+
+    let financeSummary: {
+      totalBalance: number;
+      unrestrictedBalance: number;
+      restrictedBalance: number;
+      unverifiedCount: number;
+      needsClarificationCount: number;
+      canViewTransactions: boolean;
+    } | null = null;
+
+    if (canViewFinanceSummary) {
+      const [fundRows, txRows] = await Promise.all([
+        db
+          .select({
+            id: funds.id,
+            restrictionType: funds.restrictionType,
+          })
+          .from(funds)
+          .where(eq(funds.mosqueId, mosque.id)),
+        db
+          .select({
+            type: financialTransactions.type,
+            status: financialTransactions.status,
+            accountId: financialTransactions.accountId,
+            destinationAccountId: financialTransactions.destinationAccountId,
+            fundId: financialTransactions.fundId,
+            destinationFundId: financialTransactions.destinationFundId,
+            amount: financialTransactions.amount,
+            verificationStatus: financialTransactions.verificationStatus,
+          })
+          .from(financialTransactions)
+          .where(
+            and(
+              eq(financialTransactions.mosqueId, mosque.id),
+              eq(financialTransactions.status, "POSTED")
+            )
+          ),
+      ]);
+
+      const fundBalances = computeFundBalances(fundRows, txRows);
+      let unrestrictedBalance = 0;
+      let restrictedBalance = 0;
+      for (const fund of fundRows) {
+        const balance = fundBalances.get(fund.id) ?? 0;
+        if (fund.restrictionType === "RESTRICTED") {
+          restrictedBalance += balance;
+        } else {
+          unrestrictedBalance += balance;
+        }
+      }
+
+      let unverifiedCount = 0;
+      let needsClarificationCount = 0;
+      if (canViewTransactions) {
+        for (const tx of txRows) {
+          if (tx.verificationStatus === "UNVERIFIED") {
+            unverifiedCount += 1;
+          } else if (tx.verificationStatus === "NEEDS_CLARIFICATION") {
+            needsClarificationCount += 1;
+          }
+        }
+      }
+
+      financeSummary = {
+        totalBalance: unrestrictedBalance + restrictedBalance,
+        unrestrictedBalance,
+        restrictedBalance,
+        unverifiedCount,
+        needsClarificationCount,
+        canViewTransactions,
+      };
+    }
+
     return {
       activePeriod: activePeriod ?? null,
       activeDepartmentCount: Number(deptCountRow?.value ?? 0),
@@ -277,6 +356,7 @@ export const getDashboardOverviewFn = createServerFn({ method: "GET" })
       },
       programCounts,
       isDepartmentScoped: isCoordinator,
+      financeSummary,
     };
   });
 
@@ -1267,37 +1347,63 @@ export const listWorkProgramsFn = createServerFn({ method: "GET" })
       }>
     >();
 
+    const realizedByProgram = new Map<string, number>();
+
     if (programRows.length > 0) {
       const programIds = programRows.map((p) => p.id);
-      const itemRows = await db
-        .select({
-          id: workProgramBudgetItems.id,
-          workProgramId: workProgramBudgetItems.workProgramId,
-          label: workProgramBudgetItems.label,
-          quantity: workProgramBudgetItems.quantity,
-          unit: workProgramBudgetItems.unit,
-          unitPrice: workProgramBudgetItems.unitPrice,
-          totalPrice: workProgramBudgetItems.totalPrice,
-          notes: workProgramBudgetItems.notes,
-        })
-        .from(workProgramBudgetItems)
-        .where(
-          and(
-            eq(workProgramBudgetItems.mosqueId, mosque.id),
-            inArray(workProgramBudgetItems.workProgramId, programIds)
+      const [itemRows, realizedRows] = await Promise.all([
+        db
+          .select({
+            id: workProgramBudgetItems.id,
+            workProgramId: workProgramBudgetItems.workProgramId,
+            label: workProgramBudgetItems.label,
+            quantity: workProgramBudgetItems.quantity,
+            unit: workProgramBudgetItems.unit,
+            unitPrice: workProgramBudgetItems.unitPrice,
+            totalPrice: workProgramBudgetItems.totalPrice,
+            notes: workProgramBudgetItems.notes,
+          })
+          .from(workProgramBudgetItems)
+          .where(
+            and(
+              eq(workProgramBudgetItems.mosqueId, mosque.id),
+              inArray(workProgramBudgetItems.workProgramId, programIds)
+            )
           )
-        )
-        .orderBy(asc(workProgramBudgetItems.createdAt));
+          .orderBy(asc(workProgramBudgetItems.createdAt)),
+        db
+          .select({
+            workProgramId: financialTransactions.workProgramId,
+            total: sql<number>`COALESCE(SUM(${financialTransactions.amount}), 0)::bigint`,
+          })
+          .from(financialTransactions)
+          .where(
+            and(
+              eq(financialTransactions.mosqueId, mosque.id),
+              eq(financialTransactions.status, "POSTED"),
+              eq(financialTransactions.type, "EXPENSE"),
+              inArray(financialTransactions.workProgramId, programIds)
+            )
+          )
+          .groupBy(financialTransactions.workProgramId),
+      ]);
 
       for (const item of itemRows) {
         const list = itemsByProgram.get(item.workProgramId) ?? [];
         list.push(item);
         itemsByProgram.set(item.workProgramId, list);
       }
+
+      for (const row of realizedRows) {
+        if (row.workProgramId) {
+          realizedByProgram.set(row.workProgramId, Number(row.total));
+        }
+      }
     }
 
     const programs = programRows.map((p) => ({
       ...p,
+      realizedAmount: realizedByProgram.get(p.id) ?? 0,
       budgetItems: itemsByProgram.get(p.id) ?? [],
     }));
 
