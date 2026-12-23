@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import type { MosqueRole } from "@/db/schema/core";
+import { hasPermission } from "@/lib/rbac";
 import { uploadMosqueFile } from "@/lib/storage/index";
 import { HttpError, requireMosqueAccess } from "@/lib/tenant";
 
@@ -15,7 +17,7 @@ export const Route = createFileRoute("/api/files/upload")({
 
         const rawPurpose = formData.get("purpose");
         const purpose = typeof rawPurpose === "string" && rawPurpose ? rawPurpose : "legal";
-        if (purpose !== "legal") {
+        if (purpose !== "legal" && purpose !== "transaction") {
           return Response.json({ error: "Tujuan unggahan tidak dikenali." }, { status: 400 });
         }
 
@@ -24,7 +26,21 @@ export const Route = createFileRoute("/api/files/upload")({
 
         let access: Awaited<ReturnType<typeof requireMosqueAccess>>;
         try {
-          access = await requireMosqueAccess(request.headers, { slug }, "legal:create");
+          if (purpose === "legal") {
+            access = await requireMosqueAccess(request.headers, { slug }, "legal:create");
+          } else {
+            access = await requireMosqueAccess(request.headers, { slug });
+            const role = access.member.role as MosqueRole;
+            if (
+              !hasPermission(role, "transaction:create") &&
+              !hasPermission(role, "transaction:update")
+            ) {
+              return Response.json(
+                { error: "Peran Anda tidak memiliki izin untuk mengunggah bukti transaksi." },
+                { status: 403 }
+              );
+            }
+          }
         } catch (err) {
           if (err instanceof HttpError) {
             return Response.json({ error: err.message }, { status: err.status });
