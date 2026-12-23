@@ -243,7 +243,7 @@ function TransaksiFormBody({
               value.type !== "TRANSFER" && value.workProgramId !== NO_PROGRAM_VALUE
                 ? value.workProgramId
                 : null,
-            counterpartyName: value.counterpartyName || null,
+            counterpartyName: value.type === "TRANSFER" ? null : value.counterpartyName || null,
             restrictionTransferReason:
               value.type === "TRANSFER" ? value.restrictionTransferReason || null : null,
             attachmentFileId,
@@ -299,6 +299,7 @@ function TransaksiFormBody({
                       if (nextType === "TRANSFER") {
                         form.setFieldValue("categoryId", "");
                         form.setFieldValue("workProgramId", NO_PROGRAM_VALUE);
+                        form.setFieldValue("counterpartyName", "");
                       } else {
                         const currentCat = categories.find(
                           (c) => c.id === form.getFieldValue("categoryId")
@@ -448,40 +449,45 @@ function TransaksiFormBody({
           selector={(s) => ({
             type: s.values.type,
             accountId: s.values.accountId,
+            destinationAccountId: s.values.destinationAccountId,
             fundId: s.values.fundId,
             destinationFundId: s.values.destinationFundId,
             amount: s.values.amount,
           })}
         >
-          {({ type, accountId, fundId, destinationFundId, amount }) => {
+          {({ type, accountId, destinationAccountId, fundId, destinationFundId, amount }) => {
             const warnings: string[] = [];
             if ((type === "EXPENSE" || type === "TRANSFER") && amount > 0) {
-              const srcAcc = accounts.find((a) => a.id === accountId);
-              if (srcAcc) {
-                const projected = getProjectedBalanceAfterTx(
-                  srcAcc.id,
-                  srcAcc.balance,
-                  amount,
-                  editing,
-                  true
-                );
-                if (projected < 0) {
-                  warnings.push(`saldo akun "${srcAcc.name}" menjadi ${formatRupiah(projected)}`);
+              if (type === "EXPENSE" || accountId !== destinationAccountId) {
+                const srcAcc = accounts.find((a) => a.id === accountId);
+                if (srcAcc) {
+                  const projected = getProjectedBalanceAfterTx(
+                    srcAcc.id,
+                    srcAcc.balance,
+                    amount,
+                    editing,
+                    true
+                  );
+                  if (projected < 0) {
+                    warnings.push(`saldo akun "${srcAcc.name}" menjadi ${formatRupiah(projected)}`);
+                  }
                 }
               }
-              const srcFund = funds.find((f) => f.id === fundId);
-              if (srcFund) {
-                const projected = getProjectedBalanceAfterTx(
-                  srcFund.id,
-                  srcFund.balance,
-                  amount,
-                  editing,
-                  false
-                );
-                if (projected < 0) {
-                  warnings.push(
-                    `saldo pos dana "${srcFund.name}" menjadi ${formatRupiah(projected)}`
+              if (type === "EXPENSE" || fundId !== destinationFundId) {
+                const srcFund = funds.find((f) => f.id === fundId);
+                if (srcFund) {
+                  const projected = getProjectedBalanceAfterTx(
+                    srcFund.id,
+                    srcFund.balance,
+                    amount,
+                    editing,
+                    false
                   );
+                  if (projected < 0) {
+                    warnings.push(
+                      `saldo pos dana "${srcFund.name}" menjadi ${formatRupiah(projected)}`
+                    );
+                  }
                 }
               }
             }

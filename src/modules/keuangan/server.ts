@@ -64,15 +64,20 @@ import {
 
 const LINKABLE_PROGRAM_STATUSES: WorkProgramStatus[] = ["APPROVED", "IN_PROGRESS", "COMPLETED"];
 
-const listTransactionsFilterSchema = tenantTargetSchema.extend({
-  type: financialTxTypeSchema.optional(),
-  fundId: z.uuid().optional(),
-  accountId: z.uuid().optional(),
-  verificationStatus: z.enum(["UNVERIFIED", "VERIFIED", "NEEDS_CLARIFICATION"]).optional(),
-  status: z.enum(["POSTED", "VOIDED"]).optional(),
-  month: z.number().int().min(1).max(12).optional(),
-  year: z.number().int().min(2000).max(2100).optional(),
-});
+const listTransactionsFilterSchema = tenantTargetSchema
+  .extend({
+    type: financialTxTypeSchema.optional(),
+    fundId: z.uuid().optional(),
+    accountId: z.uuid().optional(),
+    verificationStatus: z.enum(["UNVERIFIED", "VERIFIED", "NEEDS_CLARIFICATION"]).optional(),
+    status: z.enum(["POSTED", "VOIDED"]).optional(),
+    month: z.number().int().min(1).max(12).optional(),
+    year: z.number().int().min(2000).max(2100).optional(),
+  })
+  .refine((v) => v.month === undefined || v.year !== undefined, {
+    message: "Filter bulan wajib disertai tahun.",
+    path: ["year"],
+  });
 
 function isPgUniqueViolation(err: unknown): boolean {
   if (!err || typeof err !== "object") return false;
@@ -1132,7 +1137,8 @@ export const createTransactionFn = createServerFn({ method: "POST" })
           amount: data.amount,
           description: data.description,
           workProgramId: data.type === "TRANSFER" ? null : workProgramId,
-          counterpartyName: cleanOptionalText(data.counterpartyName),
+          counterpartyName:
+            data.type === "TRANSFER" ? null : cleanOptionalText(data.counterpartyName),
           attachmentFileId,
           status: "POSTED",
           verificationStatus: "UNVERIFIED",
@@ -1334,7 +1340,8 @@ export const updateTransactionFn = createServerFn({ method: "POST" })
         amount: data.amount,
         description: data.description,
         workProgramId: data.type === "TRANSFER" ? null : workProgramId,
-        counterpartyName: cleanOptionalText(data.counterpartyName),
+        counterpartyName:
+          data.type === "TRANSFER" ? null : cleanOptionalText(data.counterpartyName),
         attachmentFileId: nextAttachmentFileId,
         ...(resetVerification
           ? {

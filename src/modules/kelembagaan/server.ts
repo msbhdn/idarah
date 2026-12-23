@@ -112,6 +112,18 @@ async function cleanupOrphanFile(mosqueId: string, fileId: string | null): Promi
       .limit(1);
     if (stillReferenced) return;
 
+    const [txReferenced] = await db
+      .select({ id: financialTransactions.id })
+      .from(financialTransactions)
+      .where(
+        and(
+          eq(financialTransactions.mosqueId, mosqueId),
+          eq(financialTransactions.attachmentFileId, fileId)
+        )
+      )
+      .limit(1);
+    if (txReferenced) return;
+
     const [deleted] = await db
       .delete(files)
       .where(and(eq(files.id, fileId), eq(files.mosqueId, mosqueId)))
