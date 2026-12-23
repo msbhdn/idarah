@@ -61,21 +61,50 @@ interface PublikasiPageProps {
 }
 
 export function PublikasiPage({ slug, mosqueSlug, publicSettings, canEdit }: PublikasiPageProps) {
+  const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const formKey = JSON.stringify(publicSettings);
   return (
-    <PublikasiForm
-      key={formKey}
-      slug={slug}
-      mosqueSlug={mosqueSlug}
-      publicSettings={publicSettings}
-      canEdit={canEdit}
-    />
+    <div className="space-y-4">
+      {!canEdit && (
+        <Alert>
+          <Info />
+          <AlertDescription>
+            Hanya Admin / Ketua yang dapat mengubah preferensi publikasi dan privasi halaman publik.
+          </AlertDescription>
+        </Alert>
+      )}
+      {savedMessage && (
+        <Alert>
+          <AlertDescription>{savedMessage}</AlertDescription>
+        </Alert>
+      )}
+      <PublikasiForm
+        key={formKey}
+        slug={slug}
+        mosqueSlug={mosqueSlug}
+        publicSettings={publicSettings}
+        canEdit={canEdit}
+        onSaved={(msg) => setSavedMessage(msg)}
+        onClearSaved={() => setSavedMessage(null)}
+      />
+    </div>
   );
 }
 
-function PublikasiForm({ slug, mosqueSlug, publicSettings, canEdit }: PublikasiPageProps) {
+interface PublikasiFormProps extends PublikasiPageProps {
+  onSaved: (message: string) => void;
+  onClearSaved: () => void;
+}
+
+function PublikasiForm({
+  slug,
+  mosqueSlug,
+  publicSettings,
+  canEdit,
+  onSaved,
+  onClearSaved,
+}: PublikasiFormProps) {
   const { busy, error, run } = useServerAction();
-  const [savedMessage, setSavedMessage] = useState<string | null>(null);
 
   const form = useForm({
     defaultValues: publicSettings,
@@ -83,7 +112,7 @@ function PublikasiForm({ slug, mosqueSlug, publicSettings, canEdit }: PublikasiP
       onSubmit: publicSettingsFormSchema,
     },
     onSubmit: async ({ value }) => {
-      setSavedMessage(null);
+      onClearSaved();
       const res = await run(
         async () => {
           await updatePublicSettingsFn({
@@ -96,7 +125,7 @@ function PublikasiForm({ slug, mosqueSlug, publicSettings, canEdit }: PublikasiP
         { fallbackError: "Gagal menyimpan pengaturan publikasi." }
       );
       if (res.ok) {
-        setSavedMessage("Pengaturan publikasi & privasi berhasil disimpan.");
+        onSaved("Pengaturan publikasi & privasi berhasil disimpan.");
       }
     },
   });
@@ -127,21 +156,7 @@ function PublikasiForm({ slug, mosqueSlug, publicSettings, canEdit }: PublikasiP
 
   return (
     <div className="space-y-4">
-      {!canEdit && (
-        <Alert>
-          <Info />
-          <AlertDescription>
-            Hanya Admin / Ketua yang dapat mengubah preferensi publikasi dan privasi halaman publik.
-          </AlertDescription>
-        </Alert>
-      )}
-
       {error && <Alert variant="destructive">{error}</Alert>}
-      {savedMessage && (
-        <Alert>
-          <AlertDescription>{savedMessage}</AlertDescription>
-        </Alert>
-      )}
 
       <Card className="border-amber-500/40 bg-amber-500/5">
         <CardHeader className="pb-2">
@@ -194,7 +209,7 @@ function PublikasiForm({ slug, mosqueSlug, publicSettings, canEdit }: PublikasiP
                           checked={field.state.value}
                           disabled={!canEdit || busy}
                           onCheckedChange={(checked) => {
-                            setSavedMessage(null);
+                            onClearSaved();
                             field.handleChange(checked === true);
                           }}
                         />

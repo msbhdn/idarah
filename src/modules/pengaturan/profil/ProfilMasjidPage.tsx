@@ -40,6 +40,7 @@ interface ProfilMasjidPageProps {
 }
 
 export function ProfilMasjidPage({ slug, mosque, canEdit }: ProfilMasjidPageProps) {
+  const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const formKey = [
     mosque.id,
     mosque.name,
@@ -49,12 +50,40 @@ export function ProfilMasjidPage({ slug, mosque, canEdit }: ProfilMasjidPageProp
     mosque.logoFileId ?? "none",
   ].join("|");
 
-  return <ProfilMasjidForm key={formKey} slug={slug} mosque={mosque} canEdit={canEdit} />;
+  return (
+    <div className="space-y-4">
+      {!canEdit && (
+        <Alert>
+          <Info />
+          <AlertDescription>
+            Hanya Admin / Ketua yang dapat mengubah profil dan logo masjid.
+          </AlertDescription>
+        </Alert>
+      )}
+      {savedMessage && (
+        <Alert>
+          <AlertDescription>{savedMessage}</AlertDescription>
+        </Alert>
+      )}
+      <ProfilMasjidForm
+        key={formKey}
+        slug={slug}
+        mosque={mosque}
+        canEdit={canEdit}
+        onSaved={(msg) => setSavedMessage(msg)}
+        onClearSaved={() => setSavedMessage(null)}
+      />
+    </div>
+  );
 }
 
-function ProfilMasjidForm({ slug, mosque, canEdit }: ProfilMasjidPageProps) {
+interface ProfilMasjidFormProps extends ProfilMasjidPageProps {
+  onSaved: (message: string) => void;
+  onClearSaved: () => void;
+}
+
+function ProfilMasjidForm({ slug, mosque, canEdit, onSaved, onClearSaved }: ProfilMasjidFormProps) {
   const { busy, error, setError, clearError, run } = useServerAction();
-  const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const [existingLogoFileId, setExistingLogoFileId] = useState<string | null>(mosque.logoFileId);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewObjectUrl, setPreviewObjectUrl] = useState<string | null>(null);
@@ -87,7 +116,7 @@ function ProfilMasjidForm({ slug, mosque, canEdit }: ProfilMasjidPageProps) {
   }
 
   function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
-    setSavedMessage(null);
+    onClearSaved();
     clearError();
     const file = e.target.files?.[0] ?? null;
     if (!file) {
@@ -115,7 +144,7 @@ function ProfilMasjidForm({ slug, mosque, canEdit }: ProfilMasjidPageProps) {
   }
 
   function handleRemoveLogo() {
-    setSavedMessage(null);
+    onClearSaved();
     clearError();
     clearSelectedFile();
     setExistingLogoFileId(null);
@@ -134,7 +163,7 @@ function ProfilMasjidForm({ slug, mosque, canEdit }: ProfilMasjidPageProps) {
       onSubmit: mosqueProfileFormSchema,
     },
     onSubmit: async ({ value }) => {
-      setSavedMessage(null);
+      onClearSaved();
       const res = await run(
         async () => {
           let nextLogoFileId: string | null | undefined = existingLogoFileId;
@@ -149,7 +178,10 @@ function ProfilMasjidForm({ slug, mosque, canEdit }: ProfilMasjidPageProps) {
               method: "POST",
               body: formData,
             });
-            const body = (await uploadRes.json()) as { id?: string; error?: string };
+            const body = (await uploadRes.json().catch(() => ({}))) as {
+              id?: string;
+              error?: string;
+            };
             if (!uploadRes.ok || !body.id) {
               throw new Error(body.error ?? "Gagal mengunggah logo masjid.");
             }
@@ -174,7 +206,7 @@ function ProfilMasjidForm({ slug, mosque, canEdit }: ProfilMasjidPageProps) {
 
       if (res.ok) {
         clearSelectedFile();
-        setSavedMessage("Profil dan logo masjid berhasil disimpan.");
+        onSaved("Profil dan logo masjid berhasil disimpan.");
       }
     },
   });
@@ -183,21 +215,7 @@ function ProfilMasjidForm({ slug, mosque, canEdit }: ProfilMasjidPageProps) {
 
   return (
     <div className="space-y-4">
-      {!canEdit && (
-        <Alert>
-          <Info />
-          <AlertDescription>
-            Hanya Admin / Ketua yang dapat mengubah profil dan logo masjid.
-          </AlertDescription>
-        </Alert>
-      )}
-
       {error && <Alert variant="destructive">{error}</Alert>}
-      {savedMessage && (
-        <Alert>
-          <AlertDescription>{savedMessage}</AlertDescription>
-        </Alert>
-      )}
 
       <form
         noValidate
@@ -298,7 +316,7 @@ function ProfilMasjidForm({ slug, mosque, canEdit }: ProfilMasjidPageProps) {
                         disabled={!canEdit || busy}
                         onBlur={field.handleBlur}
                         onChange={(e) => {
-                          setSavedMessage(null);
+                          onClearSaved();
                           field.handleChange(e.target.value);
                         }}
                         aria-invalid={isInvalid}
@@ -323,7 +341,7 @@ function ProfilMasjidForm({ slug, mosque, canEdit }: ProfilMasjidPageProps) {
                         disabled={!canEdit || busy}
                         onBlur={field.handleBlur}
                         onChange={(e) => {
-                          setSavedMessage(null);
+                          onClearSaved();
                           field.handleChange(e.target.value);
                         }}
                         aria-invalid={isInvalid}
@@ -348,7 +366,7 @@ function ProfilMasjidForm({ slug, mosque, canEdit }: ProfilMasjidPageProps) {
                           disabled={!canEdit || busy}
                           onBlur={field.handleBlur}
                           onChange={(e) => {
-                            setSavedMessage(null);
+                            onClearSaved();
                             field.handleChange(e.target.value);
                           }}
                           aria-invalid={isInvalid}
@@ -373,7 +391,7 @@ function ProfilMasjidForm({ slug, mosque, canEdit }: ProfilMasjidPageProps) {
                           disabled={!canEdit || busy}
                           onBlur={field.handleBlur}
                           onChange={(e) => {
-                            setSavedMessage(null);
+                            onClearSaved();
                             field.handleChange(e.target.value);
                           }}
                           aria-invalid={isInvalid}
