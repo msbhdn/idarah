@@ -1,0 +1,380 @@
+import { useForm } from "@tanstack/react-form";
+import type { z } from "zod";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import type { BoardPeriodStatus } from "@/db/schema/kelembagaan";
+import { useServerAction } from "@/hooks/use-server-action";
+import type { WorkProgramItem } from "@/types/kelembagaan";
+import { workProgramFormSchema } from "../schemas";
+import { createWorkProgramFn, updateWorkProgramFn } from "../server";
+
+interface ProkerFormDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  slug?: string;
+  editing: WorkProgramItem | null;
+  activePeriods: Array<{ id: string; name: string; status: BoardPeriodStatus }>;
+  activeDepartments: Array<{ id: string; name: string; isActive: boolean }>;
+  isDepartmentScoped: boolean;
+  memberDepartmentId: string | null;
+}
+
+export function ProkerFormDialog({
+  open,
+  onOpenChange,
+  slug,
+  editing,
+  activePeriods,
+  activeDepartments,
+  isDepartmentScoped,
+  memberDepartmentId,
+}: ProkerFormDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{editing ? "Edit Program Kerja" : "Tambah Program Kerja"}</DialogTitle>
+          <DialogDescription>
+            Program baru dibuat sebagai Draf. Rincian item RAB dapat ditambahkan setelah disimpan.
+          </DialogDescription>
+        </DialogHeader>
+        <ProkerFormBody
+          key={`${open ? "open" : "closed"}-${editing?.id ?? "new"}`}
+          slug={slug}
+          editing={editing}
+          activePeriods={activePeriods}
+          activeDepartments={activeDepartments}
+          isDepartmentScoped={isDepartmentScoped}
+          memberDepartmentId={memberDepartmentId}
+          onClose={() => onOpenChange(false)}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ProkerFormBody({
+  slug,
+  editing,
+  activePeriods,
+  activeDepartments,
+  isDepartmentScoped,
+  memberDepartmentId,
+  onClose,
+}: Omit<ProkerFormDialogProps, "open" | "onOpenChange"> & { onClose: () => void }) {
+  const { busy, error, run } = useServerAction();
+  const hasBudgetItems = Boolean(editing && editing.budgetItems.length > 0);
+  const periodItems = Object.fromEntries(activePeriods.map((p) => [p.id, p.name]));
+  const deptItems = Object.fromEntries(activeDepartments.map((d) => [d.id, d.name]));
+
+  const defaultValues: z.input<typeof workProgramFormSchema> = {
+    boardPeriodId: editing?.boardPeriodId ?? activePeriods[0]?.id ?? "",
+    departmentId:
+      editing?.departmentId ??
+      (isDepartmentScoped && memberDepartmentId
+        ? memberDepartmentId
+        : (activeDepartments[0]?.id ?? "")),
+    title: editing?.title ?? "",
+    description: editing?.description ?? "",
+    targetOutput: editing?.targetOutput ?? "",
+    startDate: editing?.startDate ?? "",
+    endDate: editing?.endDate ?? "",
+    budgetAmount: editing?.budgetAmount ?? 0,
+    isPublic: editing?.isPublic ?? true,
+  };
+
+  const form = useForm({
+    defaultValues,
+    validators: {
+      onSubmit: workProgramFormSchema,
+    },
+    onSubmit: async ({ value }) => {
+      const payload = {
+        slug,
+        departmentId: value.departmentId,
+        title: value.title,
+        description: value.description || null,
+        targetOutput: value.targetOutput || null,
+        startDate: value.startDate || null,
+        endDate: value.endDate || null,
+        isPublic: value.isPublic,
+      };
+      const res = await run(
+        async () => {
+          if (editing) {
+            await updateWorkProgramFn({
+              data: {
+                ...payload,
+                id: editing.id,
+                ...(hasBudgetItems ? {} : { budgetAmount: value.budgetAmount }),
+              },
+            });
+          } else {
+            await createWorkProgramFn({
+              data: {
+                ...payload,
+                boardPeriodId: value.boardPeriodId,
+                budgetAmount: value.budgetAmount,
+              },
+            });
+          }
+        },
+        { fallbackError: "Gagal menyimpan program kerja." }
+      );
+      if (res.ok) onClose();
+    },
+  });
+
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      {error && <Alert variant="destructive">{error}</Alert>}
+      <FieldGroup className="gap-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <form.Field name="boardPeriodId">
+            {(field) => {
+              const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+              return (
+                <Field data-invalid={isInvalid}>
+                  <FieldLabel htmlFor="prk-per">Periode</FieldLabel>
+                  <Select
+                    disabled={Boolean(editing)}
+                    items={periodItems}
+                    value={field.state.value}
+                    onValueChange={(v) => {
+                      if (v) field.handleChange(v);
+                    }}
+                  >
+                    <SelectTrigger id="prk-per" className="w-full" aria-invalid={isInvalid}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        {activePeriods.map((p) => (
+                          <SelectItem key={p.id} value={p.id}>
+                            {p.name}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                </Field>
+              );
+            }}
+          </form.Field>
+
+          <form.Field name="departmentId">
+            {(field) => {
+              const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+              return (
+                <Field data-invalid={isInvalid}>
+                  <FieldLabel htmlFor="prk-dept">Bidang</FieldLabel>
+                  <Select
+                    disabled={isDepartmentScoped}
+                    items={deptItems}
+                    value={field.state.value}
+                    onValueChange={(v) => {
+                      if (v) field.handleChange(v);
+                    }}
+                  >
+                    <SelectTrigger id="prk-dept" className="w-full" aria-invalid={isInvalid}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        {activeDepartments.map((d) => (
+                          <SelectItem key={d.id} value={d.id}>
+                            {d.name}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                </Field>
+              );
+            }}
+          </form.Field>
+        </div>
+
+        <form.Field name="title">
+          {(field) => {
+            const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+            return (
+              <Field data-invalid={isInvalid}>
+                <FieldLabel htmlFor="prk-title">Judul Program Kerja</FieldLabel>
+                <Input
+                  id="prk-title"
+                  placeholder="Pesantren Kilat Ramadhan 1448H"
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  aria-invalid={isInvalid}
+                />
+                {isInvalid && <FieldError errors={field.state.meta.errors} />}
+              </Field>
+            );
+          }}
+        </form.Field>
+
+        <form.Field name="description">
+          {(field) => {
+            const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+            return (
+              <Field data-invalid={isInvalid}>
+                <FieldLabel htmlFor="prk-desc">Deskripsi</FieldLabel>
+                <Textarea
+                  id="prk-desc"
+                  rows={2}
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  aria-invalid={isInvalid}
+                />
+                {isInvalid && <FieldError errors={field.state.meta.errors} />}
+              </Field>
+            );
+          }}
+        </form.Field>
+
+        <form.Field name="targetOutput">
+          {(field) => {
+            const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+            return (
+              <Field data-invalid={isInvalid}>
+                <FieldLabel htmlFor="prk-target">Target / Output (Opsional)</FieldLabel>
+                <Input
+                  id="prk-target"
+                  placeholder="100 peserta remaja & laporan kegiatan"
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  aria-invalid={isInvalid}
+                />
+                {isInvalid && <FieldError errors={field.state.meta.errors} />}
+              </Field>
+            );
+          }}
+        </form.Field>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <form.Field name="startDate">
+            {(field) => {
+              const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+              return (
+                <Field data-invalid={isInvalid}>
+                  <FieldLabel htmlFor="prk-start">Mulai</FieldLabel>
+                  <Input
+                    id="prk-start"
+                    type="date"
+                    value={field.state.value ?? ""}
+                    onBlur={field.handleBlur}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    aria-invalid={isInvalid}
+                  />
+                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                </Field>
+              );
+            }}
+          </form.Field>
+
+          <form.Field name="endDate">
+            {(field) => {
+              const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+              return (
+                <Field data-invalid={isInvalid}>
+                  <FieldLabel htmlFor="prk-end">Selesai</FieldLabel>
+                  <Input
+                    id="prk-end"
+                    type="date"
+                    value={field.state.value ?? ""}
+                    onBlur={field.handleBlur}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    aria-invalid={isInvalid}
+                  />
+                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                </Field>
+              );
+            }}
+          </form.Field>
+        </div>
+
+        <form.Field name="budgetAmount">
+          {(field) => {
+            const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+            return (
+              <Field data-invalid={isInvalid}>
+                <FieldLabel htmlFor="prk-budget">Estimasi Anggaran / RAB (Rp)</FieldLabel>
+                <Input
+                  id="prk-budget"
+                  type="number"
+                  min={0}
+                  step={1}
+                  disabled={hasBudgetItems}
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(e) => field.handleChange(Number(e.target.value) || 0)}
+                  aria-invalid={isInvalid}
+                />
+                {hasBudgetItems && (
+                  <FieldDescription>Dihitung otomatis dari rincian item RAB.</FieldDescription>
+                )}
+                {isInvalid && <FieldError errors={field.state.meta.errors} />}
+              </Field>
+            );
+          }}
+        </form.Field>
+
+        <form.Field name="isPublic">
+          {(field) => (
+            <Field orientation="horizontal">
+              <Checkbox
+                id="prk-public"
+                checked={field.state.value}
+                onCheckedChange={(v) => field.handleChange(v === true)}
+              />
+              <FieldLabel htmlFor="prk-public" className="cursor-pointer font-normal">
+                Tampilkan program ini di Halaman Publik Transparan
+              </FieldLabel>
+            </Field>
+          )}
+        </form.Field>
+      </FieldGroup>
+
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" onClick={onClose}>
+          Batal
+        </Button>
+        <Button type="submit" disabled={busy}>
+          {busy ? "Menyimpan..." : "Simpan"}
+        </Button>
+      </div>
+    </form>
+  );
+}

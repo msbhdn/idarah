@@ -30,6 +30,7 @@ function SelfHostKelembagaanLayout() {
       role={active.role}
       userName={boot.user!.name}
       userEmail={boot.user!.email}
+      defaultSidebarOpen={boot.sidebarOpen}
     >
       <KelembagaanNav>
         <Outlet />

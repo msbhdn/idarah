@@ -1,0 +1,303 @@
+import { describe, expect, test } from "bun:test";
+import {
+  boardPeriodFormSchema,
+  budgetItemFormSchema,
+  legalDocumentFormSchema,
+  workProgramFormSchema,
+  workProgramNoteFormSchema,
+  workProgramProgressFormSchema,
+} from "@/modules/kelembagaan/schemas";
+import {
+  completeFirstPasswordFormSchema,
+  createRegisterSaasFormSchema,
+  loginFormSchema,
+  setupSelfHostSchema,
+} from "@/modules/onboarding/schemas";
+import {
+  acceptInvitationFormSchema,
+  createDirectAccountFormSchema,
+  createInvitationFormSchema,
+} from "@/modules/pengurus/schemas";
+
+describe("kelembagaan schemas", () => {
+  test("boardPeriodFormSchema validates date range and name", () => {
+    const valid = boardPeriodFormSchema.safeParse({
+      name: "Periode 2026-2029",
+      startDate: "2026-01-01",
+      endDate: "2029-12-31",
+      decreeDocumentId: "__NONE__",
+    });
+    expect(valid.success).toBe(true);
+
+    const invalidRange = boardPeriodFormSchema.safeParse({
+      name: "Periode Salah",
+      startDate: "2026-06-01",
+      endDate: "2026-05-31",
+      decreeDocumentId: "",
+    });
+    expect(invalidRange.success).toBe(false);
+    if (!invalidRange.success) {
+      expect(invalidRange.error.issues[0]?.path).toEqual(["endDate"]);
+      expect(invalidRange.error.issues[0]?.message).toBe(
+        "Tanggal selesai tidak boleh sebelum tanggal mulai."
+      );
+    }
+
+    const shortName = boardPeriodFormSchema.safeParse({
+      name: "ab",
+      startDate: "2026-01-01",
+      endDate: "2026-01-01",
+      decreeDocumentId: "",
+    });
+    expect(shortName.success).toBe(false);
+  });
+
+  test("legalDocumentFormSchema allows blank optional dates and rejects expiresAt < issuedAt", () => {
+    expect(
+      legalDocumentFormSchema.safeParse({
+        category: "SK_DKM",
+        title: "SK Pengurus 2026",
+        documentNumber: "001/SK/2026",
+        issuer: "Kemenag",
+        issuedAt: "",
+        expiresAt: "",
+        notes: "",
+      }).success
+    ).toBe(true);
+
+    const invalidExpiry = legalDocumentFormSchema.safeParse({
+      category: "SK_DKM",
+      title: "SK Pengurus 2026",
+      documentNumber: "",
+      issuer: "",
+      issuedAt: "2026-06-10",
+      expiresAt: "2026-06-09",
+      notes: "",
+    });
+    expect(invalidExpiry.success).toBe(false);
+    if (!invalidExpiry.success) {
+      expect(invalidExpiry.error.issues[0]?.path).toEqual(["expiresAt"]);
+      expect(invalidExpiry.error.issues[0]?.message).toBe(
+        "Tanggal kedaluwarsa tidak boleh sebelum tanggal terbit."
+      );
+    }
+  });
+
+  test("workProgramFormSchema validates date range and budgetAmount", () => {
+    const base = {
+      boardPeriodId: "period-1",
+      departmentId: "dept-1",
+      title: "Kajian Rutin",
+      description: "Setiap Jumat",
+      targetOutput: "12 sesi",
+      startDate: "2026-01-01",
+      endDate: "2026-12-31",
+      budgetAmount: 500_000,
+      isPublic: true,
+    };
+    expect(workProgramFormSchema.safeParse(base).success).toBe(true);
+
+    expect(
+      workProgramFormSchema.safeParse({
+        ...base,
+        startDate: "2026-05-01",
+        endDate: "2026-04-01",
+      }).success
+    ).toBe(false);
+
+    expect(workProgramFormSchema.safeParse({ ...base, budgetAmount: -1 }).success).toBe(false);
+    expect(workProgramFormSchema.safeParse({ ...base, budgetAmount: 100.5 }).success).toBe(false);
+  });
+
+  test("budgetItemFormSchema rejects qty 0 and negative price", () => {
+    const base = {
+      label: "Konsumsi",
+      quantity: 10,
+      unit: "box",
+      unitPrice: 25_000,
+      notes: "",
+    };
+    expect(budgetItemFormSchema.safeParse(base).success).toBe(true);
+    expect(budgetItemFormSchema.safeParse({ ...base, quantity: 0 }).success).toBe(false);
+    expect(budgetItemFormSchema.safeParse({ ...base, unitPrice: -100 }).success).toBe(false);
+  });
+
+  test("workProgramProgressFormSchema and workProgramNoteFormSchema bounds", () => {
+    expect(
+      workProgramProgressFormSchema.safeParse({ progressPct: 0, isPublic: true }).success
+    ).toBe(true);
+    expect(
+      workProgramProgressFormSchema.safeParse({ progressPct: 100, isPublic: false }).success
+    ).toBe(true);
+    expect(
+      workProgramProgressFormSchema.safeParse({ progressPct: 101, isPublic: true }).success
+    ).toBe(false);
+    expect(workProgramNoteFormSchema.safeParse({ note: "   " }).success).toBe(false);
+    expect(workProgramNoteFormSchema.safeParse({ note: "Perbaiki RAB" }).success).toBe(true);
+  });
+});
+
+describe("pengurus schemas", () => {
+  test("createInvitationFormSchema handles empty/bad email and expiresInDays bounds", () => {
+    expect(
+      createInvitationFormSchema.safeParse({
+        role: "SEKRETARIS",
+        departmentId: "",
+        email: "",
+        expiresInDays: 7,
+      }).success
+    ).toBe(true);
+
+    expect(
+      createInvitationFormSchema.safeParse({
+        role: "SEKRETARIS",
+        departmentId: "",
+        email: "bukan-email",
+        expiresInDays: 7,
+      }).success
+    ).toBe(false);
+
+    expect(
+      createInvitationFormSchema.safeParse({
+        role: "BENDAHARA",
+        departmentId: "",
+        email: "bendahara@masjid.id",
+        expiresInDays: 0,
+      }).success
+    ).toBe(false);
+
+    expect(
+      createInvitationFormSchema.safeParse({
+        role: "BENDAHARA",
+        departmentId: "",
+        email: "bendahara@masjid.id",
+        expiresInDays: 31,
+      }).success
+    ).toBe(false);
+  });
+
+  test("createDirectAccountFormSchema and acceptInvitationFormSchema", () => {
+    expect(
+      createDirectAccountFormSchema.safeParse({
+        name: "Ahmad",
+        email: "ahmad@masjid.id",
+        role: "KOORDINATOR_BIDANG",
+        departmentId: "dept-1",
+      }).success
+    ).toBe(true);
+    expect(
+      createDirectAccountFormSchema.safeParse({
+        name: "A",
+        email: "bad",
+        role: "PENGAWAS",
+        departmentId: "",
+      }).success
+    ).toBe(false);
+
+    expect(
+      acceptInvitationFormSchema.safeParse({
+        name: "Budi",
+        email: "budi@masjid.id",
+        password: "password123",
+      }).success
+    ).toBe(true);
+    expect(
+      acceptInvitationFormSchema.safeParse({
+        name: "Budi",
+        email: "budi@masjid.id",
+        password: "short",
+      }).success
+    ).toBe(false);
+  });
+});
+
+describe("onboarding schemas", () => {
+  test("loginFormSchema and setupSelfHostSchema", () => {
+    expect(
+      loginFormSchema.safeParse({ email: "admin@masjid.id", password: "secret" }).success
+    ).toBe(true);
+    expect(loginFormSchema.safeParse({ email: "bad", password: "" }).success).toBe(false);
+
+    expect(
+      setupSelfHostSchema.safeParse({
+        mosqueName: "Masjid Al-Ikhlas",
+        adminName: "Admin",
+        adminEmail: "admin@masjid.id",
+        adminPassword: "password123",
+      }).success
+    ).toBe(true);
+    expect(
+      setupSelfHostSchema.safeParse({
+        mosqueName: "Ma",
+        adminName: "A",
+        adminEmail: "invalid",
+        adminPassword: "123",
+      }).success
+    ).toBe(false);
+  });
+
+  test("completeFirstPasswordFormSchema checks confirm mismatch and same password", () => {
+    expect(
+      completeFirstPasswordFormSchema.safeParse({
+        currentPassword: "oldpassword1",
+        newPassword: "newpassword1",
+        confirmPassword: "newpassword1",
+      }).success
+    ).toBe(true);
+
+    const mismatch = completeFirstPasswordFormSchema.safeParse({
+      currentPassword: "oldpassword1",
+      newPassword: "newpassword1",
+      confirmPassword: "newpassword2",
+    });
+    expect(mismatch.success).toBe(false);
+    if (!mismatch.success) {
+      expect(mismatch.error.issues[0]?.path).toEqual(["confirmPassword"]);
+      expect(mismatch.error.issues[0]?.message).toBe("Konfirmasi password baru tidak cocok.");
+    }
+
+    const same = completeFirstPasswordFormSchema.safeParse({
+      currentPassword: "samepassword1",
+      newPassword: "samepassword1",
+      confirmPassword: "samepassword1",
+    });
+    expect(same.success).toBe(false);
+    if (!same.success) {
+      expect(same.error.issues[0]?.path).toEqual(["newPassword"]);
+      expect(same.error.issues[0]?.message).toBe(
+        "Password baru harus berbeda dari password sementara."
+      );
+    }
+  });
+
+  test("createRegisterSaasFormSchema enforces admin fields only when logged out", () => {
+    const emptyAdmin = {
+      mosqueName: "Masjid Nurul Huda",
+      slug: "nurul-huda",
+      mosqueAddress: "",
+      adminName: "",
+      adminEmail: "",
+      adminPassword: "",
+    };
+
+    expect(createRegisterSaasFormSchema(true).safeParse(emptyAdmin).success).toBe(true);
+
+    const guestResult = createRegisterSaasFormSchema(false).safeParse(emptyAdmin);
+    expect(guestResult.success).toBe(false);
+    if (!guestResult.success) {
+      const paths = guestResult.error.issues.map((i) => i.path[0]);
+      expect(paths).toContain("adminName");
+      expect(paths).toContain("adminEmail");
+      expect(paths).toContain("adminPassword");
+    }
+
+    expect(
+      createRegisterSaasFormSchema(false).safeParse({
+        ...emptyAdmin,
+        adminName: "Pengurus Baru",
+        adminEmail: "baru@masjid.id",
+        adminPassword: "password123",
+      }).success
+    ).toBe(true);
+  });
+});

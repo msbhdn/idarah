@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PeriodePage } from "@/modules/kelembagaan/PeriodePage";
+import { PeriodePage } from "@/modules/kelembagaan/periode/PeriodePage";
 import { listBoardPeriodsFn } from "@/modules/kelembagaan/server";
 
 export const Route = createFileRoute("/app/$slug/kelembagaan/periode")({

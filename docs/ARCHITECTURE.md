@@ -237,17 +237,24 @@ idarah/
 │   │   ├── auth/                  # Konfigurasi Better Auth & alur undangan/temp password
 │   │   ├── storage/               # Interface StorageAdapter + implementasi local & s3
 │   │   ├── audit.ts               # Helper append-only auditService.record()
+│   │   ├── format.ts              # Helper formatDate, formatRupiah, formatFileSize
+│   │   ├── sidebar-cookie.ts      # Parser cookie sidebar_state untuk SSR defaultOpen
 │   │   ├── pdf/                   # Generator PDF surat berkop & laporan keuangan
 │   │   └── excel/                 # Generator laporan .xlsx
+│   ├── hooks/
+│   │   ├── use-mobile.ts          # Hook breakpoint mobile untuk shadcn Sidebar
+│   │   └── use-server-action.ts   # Hook state busy, error, dan router.invalidate()
 │   ├── modules/
-│   │   ├── kelembagaan/           # Server Functions, Zod schemas, queries, & komponen Modul 1
-│   │   ├── administrasi/          # Server Functions, Zod schemas, queries, & komponen Modul 2
-│   │   ├── keuangan/              # Server Functions, Zod schemas, queries, & komponen Modul 3
-│   │   ├── pengawasan/            # Server Functions, Zod schemas, queries, & komponen Modul 4
+│   │   ├── onboarding/            # Registrasi masjid SaaS (SaasRegisterForm.tsx, schemas.ts, server.ts)
+│   │   ├── pengurus/              # Manajemen pengurus & undangan (komponen modular, schemas.ts, server.ts)
+│   │   ├── kelembagaan/           # Modul 1: schemas.ts, server.ts, rules.ts, & subfolder proker/, struktur/, legalitas/, periode/
+│   │   ├── administrasi/          # Modul 2 (subfolder per sub-fitur, schemas.ts, server.ts)
+│   │   ├── keuangan/              # Modul 3 (subfolder per sub-fitur, schemas.ts, server.ts)
+│   │   ├── pengawasan/            # Modul 4 (subfolder per sub-fitur, schemas.ts, server.ts)
 │   │   └── publik/                # Query aman (sanitized) & komponen Halaman Publik
 │   ├── components/
-│   │   ├── ui/                    # Komponen shadcn/ui
-│   │   └── layout/                # Shell dashboard, sidebar RBAC-aware, header tenant
+│   │   ├── ui/                    # Komponen shadcn/ui (base-vega / @base-ui/react, termasuk field, separator, checkbox, sidebar, dropdown-menu)
+│   │   └── layout/                # DashboardShell, AppSidebar (shadcn Sidebar RBAC-aware), header & NavUser
 │   ├── types/                     # Definisi interface per modul (kelembagaan, pengurus, dll.)
 │   ├── routes/                    # File-based routing TanStack Start
 │   │   ├── __root.tsx
@@ -283,3 +290,17 @@ idarah/
 | Berkas Privat / Publik       | `/api/files/[id]`, `/api/files/upload`                     | `/api/files/[id]`, `/api/files/upload`                            |
 
 > **Catatan Implementasi Routing**: Agar komponen UI dashboard tidak diduplikasi antara `/app/*` dan `/app/[slug]/*`, seluruh halaman modul diimplementasikan sebagai komponen reusable di `src/modules/*` dan dirender oleh route wrapper tipis sesuai mode aktif.
+
+---
+
+## 6. Konvensi Arsitektur Frontend & React
+
+Konvensi berikut berlaku untuk seluruh pengembangan modul UI (`onboarding`, `pengurus`, `kelembagaan`, serta modul lanjutan `administrasi`, `keuangan`, dan `pengawasan`):
+
+1. **Pemecahan Berbasis Tanggung Jawab & Target Lunak**: Komponen `*Page.tsx` berperan sebagai orkestrator tipis yang hanya memegang state UI tingkat halaman (filter aktif, status buka/tutup dialog, dan item yang sedang diedit). Target lunak ukuran file adalah sekitar 150-300 baris per file `.tsx` berdasarkan kohesi (tidak dipaksakan lewat rule ESLint/Oxlint `max-lines` yang kaku).
+2. **Lokalisasi State & Reset Form via React `key`**: Setiap dialog/modal dan section mandiri memegang state form, state upload, serta pemanggilan aksinya sendiri. `<Dialog open={...}>` tetap ter-mount di komponen luar agar animasi tutup Base UI berjalan mulus, sementara komponen isi form di dalamnya diberi React `key` (misalnya ``key={`${open ? "open" : "closed"}-${editing?.id ?? "new"}`}``) sehingga `useForm({ defaultValues })` selalu terinisialisasi bersih tanpa `useEffect` reset.
+3. **Struktur Subfolder per Sub-Fitur**: Pecahan halaman diletakkan di `src/modules/<domain>/<subfeature>/` (seperti `kelembagaan/proker/`, `kelembagaan/struktur/`, `kelembagaan/legalitas/`, `kelembagaan/periode/`), atau langsung di `src/modules/<domain>/` bila domain hanya memiliki satu halaman (seperti `pengurus/`). File route di `src/routes/**` mengimpor komponen halaman secara langsung tanpa barrel file (`index.ts`).
+4. **Form Management (`@tanstack/react-form` + shadcn `Field` + Shared Zod)**: Ikuti pola resmi `ui.shadcn.com/docs/forms/tanstack-form` dengan memanggil `useForm` dan `<form.Field>` secara langsung tanpa paket adapter tambahan (TanStack Form v1 mendukung Zod v4 secara native lewat Standard Schema). Gunakan primitif `FieldGroup`, `Field`, `FieldLabel`, `FieldDescription`, `FieldError` (dengan `data-invalid` dan `aria-invalid`), `Checkbox`, dan `Separator` sesuai gaya `base-vega` (`@base-ui/react`: `Select` wajib memakai prop `items` dan `<SelectGroup>`, sedangkan `Checkbox` memakai `checked` + `onCheckedChange`).
+5. **Single Source of Truth Validasi (`schemas.ts`)**: Definisikan validator field dan `*FormSchema` serta schema payload server di `src/modules/<domain>/schemas.ts` (wajib client-safe: hanya mengimpor `zod` tanpa dependensi server/DB). File `server.ts` mengimpor schema tersebut dan memperluasnya dengan `.extend(...)` untuk field transport/identitas seperti `slug` dan `id`.
+6. **Shared Helpers Minimalis**: Gunakan `useServerAction()` (`src/hooks/use-server-action.ts`) untuk menyeragamkan pola `busy`, `error`, dan `router.invalidate()` (kirim `{ invalidate: false }` saat navigasi atau invalidation ditangani manual, misalnya saat redirect setelah registrasi), serta gunakan `src/lib/format.ts` untuk `formatDate`, `formatRupiah`, dan `formatFileSize`.
+7. **Anti Over-Splitting**: Jangan memecah markup pendek sekali pakai hanya demi memangkas jumlah baris. Pecah komponen hanya ketika memiliki tanggung jawab independen: dialog form/aksi, section sub-entitas mandiri, tabel kompleks, atau form yang dipakai ulang.

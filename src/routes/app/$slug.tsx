@@ -30,6 +30,7 @@ function SaasTenantLayout() {
       userName={boot.user!.name}
       userEmail={boot.user!.email}
       memberships={boot.memberships}
+      defaultSidebarOpen={boot.sidebarOpen}
     >
       <Outlet />
     </DashboardShell>

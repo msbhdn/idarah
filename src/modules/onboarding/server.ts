@@ -9,6 +9,7 @@ import { auditService } from "@/lib/audit";
 import { createCredentialUser, normalizeEmail } from "@/lib/auth/credentials";
 import { getAuth } from "@/lib/auth/index";
 import { getEnv, isSaas, isSelfHost } from "@/lib/env";
+import { parseSidebarStateCookie } from "@/lib/sidebar-cookie";
 import {
   getOptionalSession,
   getSelfHostStatus,
@@ -18,28 +19,7 @@ import {
   validateMosqueSlug,
 } from "@/lib/tenant";
 
-const setupSelfHostSchema = z.object({
-  mosqueName: z.string().trim().min(3, "Nama masjid minimal 3 karakter").max(120),
-  mosqueAddress: z.string().trim().max(300).optional(),
-  mosquePhone: z.string().trim().max(40).optional(),
-  adminName: z.string().trim().min(2, "Nama admin minimal 2 karakter").max(100),
-  adminEmail: z.email("Email tidak valid"),
-  adminPassword: z.string().min(8, "Password minimal 8 karakter").max(128),
-});
-
-const registerSaasSchema = z.object({
-  mosqueName: z.string().trim().min(3, "Nama masjid minimal 3 karakter").max(120),
-  slug: z.string().trim().min(3).max(64),
-  mosqueAddress: z.string().trim().max(300).optional(),
-  adminName: z.string().trim().max(100).optional(),
-  adminEmail: z.email("Email tidak valid").optional(),
-  adminPassword: z.string().min(8, "Password minimal 8 karakter").max(128).optional(),
-});
-
-const completeFirstPasswordSchema = z.object({
-  currentPassword: z.string().min(1, "Password saat ini wajib diisi"),
-  newPassword: z.string().min(8, "Password baru minimal 8 karakter").max(128),
-});
+import { completeFirstPasswordSchema, registerSaasSchema, setupSelfHostSchema } from "./schemas";
 
 function toSlugBase(name: string): string {
   const cleaned = name
@@ -75,6 +55,7 @@ export const getAppBootStateFn = createServerFn({ method: "GET" }).handler(async
         }
       : null,
     memberships,
+    sidebarOpen: parseSidebarStateCookie(headers.get("cookie")),
   };
 });
 
