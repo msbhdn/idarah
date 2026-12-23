@@ -17,7 +17,7 @@ import {
 import { getCurrentJakartaYearMonth } from "@/modules/keuangan/rules";
 import type { FinanceReportData } from "@/types/keuangan";
 
-const isoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal harus YYYY-MM-DD.");
+const isoDateSchema = z.iso.date("Format tanggal harus YYYY-MM-DD.");
 
 const exportQuerySchema = z.object({
   type: z.enum(["friday", "monthly", "annual", "isak35", "proker"]),
@@ -88,6 +88,24 @@ export const Route = createFileRoute("/api/keuangan/export")({
           return jsonError(403, "Akses ditolak.", "FORBIDDEN");
         }
 
+        if (Boolean(params.fromDate) !== Boolean(params.toDate)) {
+          return jsonError(
+            400,
+            "Parameter fromDate dan toDate harus diisi bersamaan.",
+            "INVALID_RANGE"
+          );
+        }
+        if (params.fromDate && params.toDate && params.fromDate > params.toDate) {
+          return jsonError(
+            400,
+            "Tanggal mulai tidak boleh melebihi tanggal selesai.",
+            "INVALID_RANGE"
+          );
+        }
+        if (params.type === "isak35" && params.month !== undefined && params.year === undefined) {
+          return jsonError(400, "Parameter bulan wajib disertai tahun.", "INVALID_PARAMS");
+        }
+
         const db = getDb();
         const current = getCurrentJakartaYearMonth();
         const mosqueHeader: MosqueReportHeader = {
@@ -97,10 +115,10 @@ export const Route = createFileRoute("/api/keuangan/export")({
           email: access.mosque.email,
         };
 
-        let report: FinanceReportData;
-        let periodTag: string;
-
         try {
+          let report: FinanceReportData;
+          let periodTag: string;
+
           switch (params.type) {
             case "friday": {
               let fromDate: string;
@@ -108,13 +126,6 @@ export const Route = createFileRoute("/api/keuangan/export")({
               let fridayDate: string | undefined;
 
               if (params.fromDate && params.toDate) {
-                if (params.fromDate > params.toDate) {
-                  return jsonError(
-                    400,
-                    "Tanggal mulai tidak boleh melebihi tanggal akhir.",
-                    "INVALID_RANGE"
-                  );
-                }
                 fromDate = params.fromDate;
                 toDate = params.toDate;
                 fridayDate = params.fridayDate;
@@ -146,13 +157,6 @@ export const Route = createFileRoute("/api/keuangan/export")({
               let toDate: string;
 
               if (params.fromDate && params.toDate) {
-                if (params.fromDate > params.toDate) {
-                  return jsonError(
-                    400,
-                    "Tanggal mulai tidak boleh melebihi tanggal akhir.",
-                    "INVALID_RANGE"
-                  );
-                }
                 fromDate = params.fromDate;
                 toDate = params.toDate;
               } else if (params.year && params.month) {
@@ -175,31 +179,31 @@ export const Route = createFileRoute("/api/keuangan/export")({
               break;
             }
           }
+
+          const bytes =
+            params.format === "pdf"
+              ? generateFinanceReportPdf(mosqueHeader, report)
+              : await generateFinanceReportExcel(mosqueHeader, report);
+
+          const contentType =
+            params.format === "pdf"
+              ? "application/pdf"
+              : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+          const filename = sanitizeFilename(`laporan-${params.type}-${periodTag}.${params.format}`);
+
+          return new Response(new Blob([bytes as BlobPart], { type: contentType }), {
+            status: 200,
+            headers: {
+              "Content-Type": contentType,
+              "Content-Disposition": `attachment; filename="${filename}"`,
+              "X-Content-Type-Options": "nosniff",
+              "Cache-Control": "private, no-store",
+            },
+          });
         } catch (err) {
-          const message = err instanceof Error ? err.message : "Gagal menyusun laporan.";
-          return jsonError(400, message, "REPORT_ERROR");
+          console.error("Gagal mengekspor laporan keuangan:", err);
+          return jsonError(500, "Gagal menyusun laporan.", "INTERNAL_ERROR");
         }
-
-        const bytes =
-          params.format === "pdf"
-            ? generateFinanceReportPdf(mosqueHeader, report)
-            : await generateFinanceReportExcel(mosqueHeader, report);
-
-        const contentType =
-          params.format === "pdf"
-            ? "application/pdf"
-            : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-        const filename = sanitizeFilename(`laporan-${params.type}-${periodTag}.${params.format}`);
-
-        return new Response(new Blob([bytes as BlobPart], { type: contentType }), {
-          status: 200,
-          headers: {
-            "Content-Type": contentType,
-            "Content-Disposition": `attachment; filename="${filename}"`,
-            "X-Content-Type-Options": "nosniff",
-            "Cache-Control": "private, no-store",
-          },
-        });
       },
     },
   },

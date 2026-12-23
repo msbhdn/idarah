@@ -4,11 +4,7 @@ import { hasPermission } from "@/lib/rbac";
 import { LaporanPage } from "@/modules/keuangan/laporan/LaporanPage";
 import { getFinanceReportDataFn } from "@/modules/keuangan/server";
 
-const isoDateParamSchema = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .optional()
-  .catch(undefined);
+const isoDateParamSchema = z.iso.date().optional().catch(undefined);
 
 const laporanSearchSchema = z.object({
   type: z.enum(["friday", "monthly", "annual", "isak35", "proker"]).optional().catch(undefined),

@@ -36,7 +36,7 @@ import type {
   MonthVerificationSummary,
   PeriodLockItem,
 } from "@/types/keuangan";
-import { isoDateSchema, tenantTargetSchema } from "../kelembagaan/schemas";
+import { tenantTargetSchema } from "../kelembagaan/schemas";
 import {
   buildFridayReport,
   buildFundSummaryReport,
@@ -1875,11 +1875,13 @@ export const unlockFinancialPeriodFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+const reportIsoDateSchema = z.iso.date("Format tanggal harus YYYY-MM-DD.");
+
 const financeReportQuerySchema = tenantTargetSchema.extend({
   type: z.enum(["friday", "monthly", "annual", "isak35", "proker"]).optional(),
-  fridayDate: isoDateSchema.optional(),
-  fromDate: isoDateSchema.optional(),
-  toDate: isoDateSchema.optional(),
+  fridayDate: reportIsoDateSchema.optional(),
+  fromDate: reportIsoDateSchema.optional(),
+  toDate: reportIsoDateSchema.optional(),
   year: z.number().int().min(2000).max(2100).optional(),
   month: z.number().int().min(1).max(12).optional(),
   boardPeriodId: z.uuid().nullable().optional(),
@@ -1916,6 +1918,24 @@ export const getFinanceReportDataFn = createServerFn({ method: "GET" })
     const activeType: FinanceReportType =
       data?.type && allowedTypes.includes(data.type) ? data.type : allowedTypes[0]!;
 
+    if (Boolean(data?.fromDate) !== Boolean(data?.toDate)) {
+      throw new HttpError(
+        400,
+        "INVALID_RANGE",
+        "Parameter fromDate dan toDate harus diisi bersamaan."
+      );
+    }
+    if (data?.fromDate && data?.toDate && data.fromDate > data.toDate) {
+      throw new HttpError(
+        400,
+        "INVALID_RANGE",
+        "Tanggal mulai tidak boleh melebihi tanggal selesai."
+      );
+    }
+    if (activeType === "isak35" && data?.month !== undefined && data?.year === undefined) {
+      throw new HttpError(400, "INVALID_PARAMS", "Parameter bulan wajib disertai tahun.");
+    }
+
     const db = getDb();
     const periods = await db
       .select({
@@ -1939,9 +1959,6 @@ export const getFinanceReportDataFn = createServerFn({ method: "GET" })
         let fridayDate: string | undefined;
 
         if (data?.fromDate && data?.toDate) {
-          if (data.fromDate > data.toDate) {
-            throw new Error("Tanggal mulai tidak boleh melebihi tanggal akhir.");
-          }
           fromDate = data.fromDate;
           toDate = data.toDate;
           fridayDate = data.fridayDate;
@@ -1971,9 +1988,6 @@ export const getFinanceReportDataFn = createServerFn({ method: "GET" })
         let toDate: string;
 
         if (data?.fromDate && data?.toDate) {
-          if (data.fromDate > data.toDate) {
-            throw new Error("Tanggal mulai tidak boleh melebihi tanggal akhir.");
-          }
           fromDate = data.fromDate;
           toDate = data.toDate;
         } else {
