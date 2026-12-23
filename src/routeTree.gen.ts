@@ -23,6 +23,7 @@ import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiFilesIdRouteImport } from './routes/api/files/$id'
 import { Route as ApiFilesUploadRouteImport } from './routes/api/files/upload'
+import { Route as ApiKeuanganExportRouteImport } from './routes/api/keuangan/export'
 import { Route as AppSlugIndexRouteImport } from './routes/app/$slug/index'
 import { Route as AppSlugKelembagaanRouteImport } from './routes/app/$slug/kelembagaan'
 import { Route as AppSlugKeuanganRouteImport } from './routes/app/$slug/keuangan'
@@ -117,6 +118,11 @@ const ApiFilesIdRoute = ApiFilesIdRouteImport.update({
 const ApiFilesUploadRoute = ApiFilesUploadRouteImport.update({
   id: '/api/files/upload',
   path: '/api/files/upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiKeuanganExportRoute = ApiKeuanganExportRouteImport.update({
+  id: '/api/keuangan/export',
+  path: '/api/keuangan/export',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppSlugIndexRoute = AppSlugIndexRouteImport.update({
@@ -267,6 +273,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/files/$id': typeof ApiFilesIdRoute
   '/api/files/upload': typeof ApiFilesUploadRoute
+  '/api/keuangan/export': typeof ApiKeuanganExportRoute
   '/app/$slug/kelembagaan': typeof AppSlugKelembagaanRouteWithChildren
   '/app/$slug/keuangan': typeof AppSlugKeuanganRouteWithChildren
   '/app/kelembagaan/legalitas': typeof AppKelembagaanLegalitasRoute
@@ -304,6 +311,7 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/files/$id': typeof ApiFilesIdRoute
   '/api/files/upload': typeof ApiFilesUploadRoute
+  '/api/keuangan/export': typeof ApiKeuanganExportRoute
   '/app/kelembagaan/legalitas': typeof AppKelembagaanLegalitasRoute
   '/app/kelembagaan/periode': typeof AppKelembagaanPeriodeRoute
   '/app/kelembagaan/proker': typeof AppKelembagaanProkerRoute
@@ -344,6 +352,7 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/files/$id': typeof ApiFilesIdRoute
   '/api/files/upload': typeof ApiFilesUploadRoute
+  '/api/keuangan/export': typeof ApiKeuanganExportRoute
   '/app/$slug/kelembagaan': typeof AppSlugKelembagaanRouteWithChildren
   '/app/$slug/keuangan': typeof AppSlugKeuanganRouteWithChildren
   '/app/kelembagaan/legalitas': typeof AppKelembagaanLegalitasRoute
@@ -387,6 +396,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/files/$id'
     | '/api/files/upload'
+    | '/api/keuangan/export'
     | '/app/$slug/kelembagaan'
     | '/app/$slug/keuangan'
     | '/app/kelembagaan/legalitas'
@@ -424,6 +434,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/files/$id'
     | '/api/files/upload'
+    | '/api/keuangan/export'
     | '/app/kelembagaan/legalitas'
     | '/app/kelembagaan/periode'
     | '/app/kelembagaan/proker'
@@ -463,6 +474,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/files/$id'
     | '/api/files/upload'
+    | '/api/keuangan/export'
     | '/app/$slug/kelembagaan'
     | '/app/$slug/keuangan'
     | '/app/kelembagaan/legalitas'
@@ -501,6 +513,7 @@ export interface RootRouteChildren {
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiFilesIdRoute: typeof ApiFilesIdRoute
   ApiFilesUploadRoute: typeof ApiFilesUploadRoute
+  ApiKeuanganExportRoute: typeof ApiKeuanganExportRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -601,6 +614,13 @@ declare module '@tanstack/react-router' {
       path: '/api/files/upload'
       fullPath: '/api/files/upload'
       preLoaderRoute: typeof ApiFilesUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/keuangan/export': {
+      id: '/api/keuangan/export'
+      path: '/api/keuangan/export'
+      fullPath: '/api/keuangan/export'
+      preLoaderRoute: typeof ApiKeuanganExportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/$slug/': {
@@ -906,6 +926,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiFilesIdRoute: ApiFilesIdRoute,
   ApiFilesUploadRoute: ApiFilesUploadRoute,
+  ApiKeuanganExportRoute: ApiKeuanganExportRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
