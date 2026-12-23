@@ -66,7 +66,7 @@ describe.skipIf(!dbConfigured)("PostgreSQL integration (Fase 0)", () => {
       expect(fundRows.length).toBe(7);
       expect(fundRows.filter((f) => f.restrictionType === "UNRESTRICTED").length).toBe(2);
       expect(fundRows.filter((f) => f.restrictionType === "RESTRICTED").length).toBe(5);
-      expect(catRows.length).toBe(11);
+      expect(catRows.length).toBe(12);
       expect(tagRows.length).toBe(7);
 
       const mosqueBFunds = await db.select().from(funds).where(eq(funds.mosqueId, mosqueIdB));

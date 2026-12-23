@@ -88,6 +88,30 @@ export function ProkerTable({
               <TableCell className="text-xs">
                 <div className="font-medium">{formatRupiah(p.budgetAmount)}</div>
                 <div className="text-muted-foreground">{p.budgetItems.length} item RAB</div>
+                {(() => {
+                  const absorptionPct =
+                    p.budgetAmount > 0
+                      ? Math.round((p.realizedAmount / p.budgetAmount) * 100)
+                      : null;
+                  const isOverBudget = p.budgetAmount > 0 && p.realizedAmount > p.budgetAmount;
+                  return (
+                    <div className="mt-1 flex flex-wrap items-center gap-1">
+                      <span
+                        className={
+                          isOverBudget ? "font-medium text-destructive" : "text-muted-foreground"
+                        }
+                      >
+                        Realisasi: {formatRupiah(p.realizedAmount)}
+                        {absorptionPct !== null ? ` (${absorptionPct}%)` : ""}
+                      </span>
+                      {isOverBudget && (
+                        <Badge variant="destructive" className="px-1.5 py-0 text-[10px]">
+                          Over-budget
+                        </Badge>
+                      )}
+                    </div>
+                  );
+                })()}
               </TableCell>
               <TableCell className="min-w-28">
                 <div className="flex items-center gap-2 text-xs">

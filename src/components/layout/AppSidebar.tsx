@@ -178,7 +178,7 @@ export function AppSidebar({ mode, mosque, role, memberships }: AppSidebarProps)
                 {group.items.map((item) => {
                   const Icon = NAV_ITEM_ICONS[item.key] ?? LayoutDashboard;
                   const href = `${basePath}${item.subPath}`;
-                  if (item.phase > 1) {
+                  if (item.phase > 2) {
                     return (
                       <SidebarMenuItem key={item.key}>
                         <SidebarMenuButton
