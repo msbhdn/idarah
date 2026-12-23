@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { DEFAULT_PUBLIC_SETTINGS, normalizePublicSettings } from "@/db/schema/core";
 import {
   boardPeriodFormSchema,
   budgetItemFormSchema,
@@ -13,6 +14,12 @@ import {
   loginFormSchema,
   setupSelfHostSchema,
 } from "@/modules/onboarding/schemas";
+import {
+  mosqueProfileFormSchema,
+  publicSettingsFormSchema,
+  updateMosqueProfileSchema,
+  updatePublicSettingsSchema,
+} from "@/modules/pengaturan/schemas";
 import {
   acceptInvitationFormSchema,
   createDirectAccountFormSchema,
@@ -494,5 +501,101 @@ describe("keuangan schemas", () => {
     expect(
       unlockPeriodFormSchema.safeParse({ reason: "Ada koreksi transaksi akhir bulan" }).success
     ).toBe(true);
+  });
+});
+
+describe("pengaturan schemas and public settings normalization", () => {
+  test("DEFAULT_PUBLIC_SETTINGS and normalizePublicSettings preserve defaults for legacy rows", () => {
+    expect(DEFAULT_PUBLIC_SETTINGS.show_program_budget).toBe(false);
+    expect(normalizePublicSettings(null)).toEqual(DEFAULT_PUBLIC_SETTINGS);
+    expect(normalizePublicSettings(undefined)).toEqual(DEFAULT_PUBLIC_SETTINGS);
+    expect(normalizePublicSettings({ show_fund_balances: false })).toEqual({
+      ...DEFAULT_PUBLIC_SETTINGS,
+      show_fund_balances: false,
+      show_program_budget: false,
+    });
+    expect(normalizePublicSettings({ show_program_budget: true }).show_program_budget).toBe(true);
+  });
+
+  test("mosqueProfileFormSchema and updateMosqueProfileSchema validate fields and logoFileId", () => {
+    expect(
+      mosqueProfileFormSchema.safeParse({
+        name: "Masjid Al-Ikhlas",
+        address: "Jl. Merdeka No. 1",
+        phone: "08123456789",
+        email: "",
+      }).success
+    ).toBe(true);
+
+    expect(
+      mosqueProfileFormSchema.safeParse({
+        name: "ab",
+        address: "",
+        phone: "",
+        email: "info@masjid.id",
+      }).success
+    ).toBe(false);
+
+    expect(
+      mosqueProfileFormSchema.safeParse({
+        name: "Masjid Al-Ikhlas",
+        address: "",
+        phone: "",
+        email: "bukan-email",
+      }).success
+    ).toBe(false);
+
+    expect(
+      updateMosqueProfileSchema.safeParse({
+        slug: "al-ikhlas",
+        name: "Masjid Al-Ikhlas",
+        address: "",
+        phone: "",
+        email: "info@masjid.id",
+        logoFileId: "550e8400-e29b-41d4-a716-446655440000",
+      }).success
+    ).toBe(true);
+
+    expect(
+      updateMosqueProfileSchema.safeParse({
+        name: "Masjid Al-Ikhlas",
+        address: "",
+        phone: "",
+        email: "",
+        logoFileId: null,
+      }).success
+    ).toBe(true);
+
+    expect(
+      updateMosqueProfileSchema.safeParse({
+        name: "Masjid Al-Ikhlas",
+        address: "",
+        phone: "",
+        email: "",
+        logoFileId: "not-a-uuid",
+      }).success
+    ).toBe(false);
+  });
+
+  test("publicSettingsFormSchema and updatePublicSettingsSchema require all booleans", () => {
+    const valid = {
+      show_fund_balances: true,
+      show_recent_transactions: false,
+      anonymize_donors: true,
+      show_verification_badge: true,
+      show_program_budget: false,
+    };
+    expect(publicSettingsFormSchema.safeParse(valid).success).toBe(true);
+    expect(updatePublicSettingsSchema.safeParse({ slug: "al-ikhlas", ...valid }).success).toBe(
+      true
+    );
+    expect(
+      publicSettingsFormSchema.safeParse({
+        show_fund_balances: true,
+        show_recent_transactions: false,
+        anonymize_donors: true,
+        show_verification_badge: true,
+      }).success
+    ).toBe(false);
   });
 });

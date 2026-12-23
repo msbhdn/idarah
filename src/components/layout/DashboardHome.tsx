@@ -74,7 +74,7 @@ export function DashboardHome({
         <h2 className="text-2xl font-bold tracking-tight">Selamat Datang di {mosque.name}</h2>
         <p className="text-sm text-muted-foreground">
           Anda masuk sebagai <strong>{ROLE_LABELS[role]}</strong>. Fondasi Fase 0, Modul 1
-          (Perencanaan &amp; Kelembagaan), dan Modul 3 (Keuangan inti) sudah aktif.
+          (Perencanaan &amp; Kelembagaan), serta Modul 3 (Keuangan &amp; Publik Inti) sudah aktif.
         </p>
       </div>
 
@@ -245,7 +245,7 @@ export function DashboardHome({
               phase: "Fase 2",
               title: "Keuangan & Publik Inti",
               active: true,
-              status: "Fase 2A Aktif",
+              status: "Aktif",
             },
             { phase: "Fase 3", title: "Administrasi & Arsip", active: false, status: null },
             { phase: "Fase 4", title: "Pengawasan & Evaluasi", active: false, status: null },

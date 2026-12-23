@@ -39,6 +39,8 @@ import { Route as AppKeuanganLaporanRouteImport } from './routes/app/keuangan/la
 import { Route as AppKeuanganTransaksiRouteImport } from './routes/app/keuangan/transaksi'
 import { Route as AppKeuanganTutupBukuRouteImport } from './routes/app/keuangan/tutup-buku'
 import { Route as AppPengaturanPengurusRouteImport } from './routes/app/pengaturan/pengurus'
+import { Route as AppPengaturanProfilRouteImport } from './routes/app/pengaturan/profil'
+import { Route as AppPengaturanPublikasiRouteImport } from './routes/app/pengaturan/publikasi'
 import { Route as AppSlugKelembagaanIndexRouteImport } from './routes/app/$slug/kelembagaan/index'
 import { Route as AppSlugKelembagaanLegalitasRouteImport } from './routes/app/$slug/kelembagaan/legalitas'
 import { Route as AppSlugKelembagaanPeriodeRouteImport } from './routes/app/$slug/kelembagaan/periode'
@@ -51,6 +53,8 @@ import { Route as AppSlugKeuanganLaporanRouteImport } from './routes/app/$slug/k
 import { Route as AppSlugKeuanganTransaksiRouteImport } from './routes/app/$slug/keuangan/transaksi'
 import { Route as AppSlugKeuanganTutupBukuRouteImport } from './routes/app/$slug/keuangan/tutup-buku'
 import { Route as AppSlugPengaturanPengurusRouteImport } from './routes/app/$slug/pengaturan/pengurus'
+import { Route as AppSlugPengaturanProfilRouteImport } from './routes/app/$slug/pengaturan/profil'
+import { Route as AppSlugPengaturanPublikasiRouteImport } from './routes/app/$slug/pengaturan/publikasi'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -202,6 +206,16 @@ const AppPengaturanPengurusRoute = AppPengaturanPengurusRouteImport.update({
   path: '/pengaturan/pengurus',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPengaturanProfilRoute = AppPengaturanProfilRouteImport.update({
+  id: '/pengaturan/profil',
+  path: '/pengaturan/profil',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPengaturanPublikasiRoute = AppPengaturanPublikasiRouteImport.update({
+  id: '/pengaturan/publikasi',
+  path: '/pengaturan/publikasi',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSlugKelembagaanIndexRoute = AppSlugKelembagaanIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -269,6 +283,17 @@ const AppSlugPengaturanPengurusRoute =
     path: '/pengaturan/pengurus',
     getParentRoute: () => AppSlugRoute,
   } as any)
+const AppSlugPengaturanProfilRoute = AppSlugPengaturanProfilRouteImport.update({
+  id: '/pengaturan/profil',
+  path: '/pengaturan/profil',
+  getParentRoute: () => AppSlugRoute,
+} as any)
+const AppSlugPengaturanPublikasiRoute =
+  AppSlugPengaturanPublikasiRouteImport.update({
+    id: '/pengaturan/publikasi',
+    path: '/pengaturan/publikasi',
+    getParentRoute: () => AppSlugRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -298,6 +323,8 @@ export interface FileRoutesByFullPath {
   '/app/keuangan/transaksi': typeof AppKeuanganTransaksiRoute
   '/app/keuangan/tutup-buku': typeof AppKeuanganTutupBukuRoute
   '/app/pengaturan/pengurus': typeof AppPengaturanPengurusRoute
+  '/app/pengaturan/profil': typeof AppPengaturanProfilRoute
+  '/app/pengaturan/publikasi': typeof AppPengaturanPublikasiRoute
   '/app/$slug/': typeof AppSlugIndexRoute
   '/app/kelembagaan/': typeof AppKelembagaanIndexRoute
   '/app/keuangan/': typeof AppKeuanganIndexRoute
@@ -311,6 +338,8 @@ export interface FileRoutesByFullPath {
   '/app/$slug/keuangan/transaksi': typeof AppSlugKeuanganTransaksiRoute
   '/app/$slug/keuangan/tutup-buku': typeof AppSlugKeuanganTutupBukuRoute
   '/app/$slug/pengaturan/pengurus': typeof AppSlugPengaturanPengurusRoute
+  '/app/$slug/pengaturan/profil': typeof AppSlugPengaturanProfilRoute
+  '/app/$slug/pengaturan/publikasi': typeof AppSlugPengaturanPublikasiRoute
   '/app/$slug/kelembagaan/': typeof AppSlugKelembagaanIndexRoute
   '/app/$slug/keuangan/': typeof AppSlugKeuanganIndexRoute
 }
@@ -336,6 +365,8 @@ export interface FileRoutesByTo {
   '/app/keuangan/transaksi': typeof AppKeuanganTransaksiRoute
   '/app/keuangan/tutup-buku': typeof AppKeuanganTutupBukuRoute
   '/app/pengaturan/pengurus': typeof AppPengaturanPengurusRoute
+  '/app/pengaturan/profil': typeof AppPengaturanProfilRoute
+  '/app/pengaturan/publikasi': typeof AppPengaturanPublikasiRoute
   '/app/$slug': typeof AppSlugIndexRoute
   '/app/kelembagaan': typeof AppKelembagaanIndexRoute
   '/app/keuangan': typeof AppKeuanganIndexRoute
@@ -349,6 +380,8 @@ export interface FileRoutesByTo {
   '/app/$slug/keuangan/transaksi': typeof AppSlugKeuanganTransaksiRoute
   '/app/$slug/keuangan/tutup-buku': typeof AppSlugKeuanganTutupBukuRoute
   '/app/$slug/pengaturan/pengurus': typeof AppSlugPengaturanPengurusRoute
+  '/app/$slug/pengaturan/profil': typeof AppSlugPengaturanProfilRoute
+  '/app/$slug/pengaturan/publikasi': typeof AppSlugPengaturanPublikasiRoute
   '/app/$slug/kelembagaan': typeof AppSlugKelembagaanIndexRoute
   '/app/$slug/keuangan': typeof AppSlugKeuanganIndexRoute
 }
@@ -381,6 +414,8 @@ export interface FileRoutesById {
   '/app/keuangan/transaksi': typeof AppKeuanganTransaksiRoute
   '/app/keuangan/tutup-buku': typeof AppKeuanganTutupBukuRoute
   '/app/pengaturan/pengurus': typeof AppPengaturanPengurusRoute
+  '/app/pengaturan/profil': typeof AppPengaturanProfilRoute
+  '/app/pengaturan/publikasi': typeof AppPengaturanPublikasiRoute
   '/app/$slug/': typeof AppSlugIndexRoute
   '/app/kelembagaan/': typeof AppKelembagaanIndexRoute
   '/app/keuangan/': typeof AppKeuanganIndexRoute
@@ -394,6 +429,8 @@ export interface FileRoutesById {
   '/app/$slug/keuangan/transaksi': typeof AppSlugKeuanganTransaksiRoute
   '/app/$slug/keuangan/tutup-buku': typeof AppSlugKeuanganTutupBukuRoute
   '/app/$slug/pengaturan/pengurus': typeof AppSlugPengaturanPengurusRoute
+  '/app/$slug/pengaturan/profil': typeof AppSlugPengaturanProfilRoute
+  '/app/$slug/pengaturan/publikasi': typeof AppSlugPengaturanPublikasiRoute
   '/app/$slug/kelembagaan/': typeof AppSlugKelembagaanIndexRoute
   '/app/$slug/keuangan/': typeof AppSlugKeuanganIndexRoute
 }
@@ -427,6 +464,8 @@ export interface FileRouteTypes {
     | '/app/keuangan/transaksi'
     | '/app/keuangan/tutup-buku'
     | '/app/pengaturan/pengurus'
+    | '/app/pengaturan/profil'
+    | '/app/pengaturan/publikasi'
     | '/app/$slug/'
     | '/app/kelembagaan/'
     | '/app/keuangan/'
@@ -440,6 +479,8 @@ export interface FileRouteTypes {
     | '/app/$slug/keuangan/transaksi'
     | '/app/$slug/keuangan/tutup-buku'
     | '/app/$slug/pengaturan/pengurus'
+    | '/app/$slug/pengaturan/profil'
+    | '/app/$slug/pengaturan/publikasi'
     | '/app/$slug/kelembagaan/'
     | '/app/$slug/keuangan/'
   fileRoutesByTo: FileRoutesByTo
@@ -465,6 +506,8 @@ export interface FileRouteTypes {
     | '/app/keuangan/transaksi'
     | '/app/keuangan/tutup-buku'
     | '/app/pengaturan/pengurus'
+    | '/app/pengaturan/profil'
+    | '/app/pengaturan/publikasi'
     | '/app/$slug'
     | '/app/kelembagaan'
     | '/app/keuangan'
@@ -478,6 +521,8 @@ export interface FileRouteTypes {
     | '/app/$slug/keuangan/transaksi'
     | '/app/$slug/keuangan/tutup-buku'
     | '/app/$slug/pengaturan/pengurus'
+    | '/app/$slug/pengaturan/profil'
+    | '/app/$slug/pengaturan/publikasi'
     | '/app/$slug/kelembagaan'
     | '/app/$slug/keuangan'
   id:
@@ -509,6 +554,8 @@ export interface FileRouteTypes {
     | '/app/keuangan/transaksi'
     | '/app/keuangan/tutup-buku'
     | '/app/pengaturan/pengurus'
+    | '/app/pengaturan/profil'
+    | '/app/pengaturan/publikasi'
     | '/app/$slug/'
     | '/app/kelembagaan/'
     | '/app/keuangan/'
@@ -522,6 +569,8 @@ export interface FileRouteTypes {
     | '/app/$slug/keuangan/transaksi'
     | '/app/$slug/keuangan/tutup-buku'
     | '/app/$slug/pengaturan/pengurus'
+    | '/app/$slug/pengaturan/profil'
+    | '/app/$slug/pengaturan/publikasi'
     | '/app/$slug/kelembagaan/'
     | '/app/$slug/keuangan/'
   fileRoutesById: FileRoutesById
@@ -752,6 +801,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPengaturanPengurusRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/pengaturan/profil': {
+      id: '/app/pengaturan/profil'
+      path: '/pengaturan/profil'
+      fullPath: '/app/pengaturan/profil'
+      preLoaderRoute: typeof AppPengaturanProfilRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/pengaturan/publikasi': {
+      id: '/app/pengaturan/publikasi'
+      path: '/pengaturan/publikasi'
+      fullPath: '/app/pengaturan/publikasi'
+      preLoaderRoute: typeof AppPengaturanPublikasiRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/$slug/kelembagaan/': {
       id: '/app/$slug/kelembagaan/'
       path: '/'
@@ -836,6 +899,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSlugPengaturanPengurusRouteImport
       parentRoute: typeof AppSlugRoute
     }
+    '/app/$slug/pengaturan/profil': {
+      id: '/app/$slug/pengaturan/profil'
+      path: '/pengaturan/profil'
+      fullPath: '/app/$slug/pengaturan/profil'
+      preLoaderRoute: typeof AppSlugPengaturanProfilRouteImport
+      parentRoute: typeof AppSlugRoute
+    }
+    '/app/$slug/pengaturan/publikasi': {
+      id: '/app/$slug/pengaturan/publikasi'
+      path: '/pengaturan/publikasi'
+      fullPath: '/app/$slug/pengaturan/publikasi'
+      preLoaderRoute: typeof AppSlugPengaturanPublikasiRouteImport
+      parentRoute: typeof AppSlugRoute
+    }
   }
 }
 
@@ -885,6 +962,8 @@ interface AppSlugRouteChildren {
   AppSlugKeuanganRoute: typeof AppSlugKeuanganRouteWithChildren
   AppSlugIndexRoute: typeof AppSlugIndexRoute
   AppSlugPengaturanPengurusRoute: typeof AppSlugPengaturanPengurusRoute
+  AppSlugPengaturanProfilRoute: typeof AppSlugPengaturanProfilRoute
+  AppSlugPengaturanPublikasiRoute: typeof AppSlugPengaturanPublikasiRoute
 }
 
 const AppSlugRouteChildren: AppSlugRouteChildren = {
@@ -892,6 +971,8 @@ const AppSlugRouteChildren: AppSlugRouteChildren = {
   AppSlugKeuanganRoute: AppSlugKeuanganRouteWithChildren,
   AppSlugIndexRoute: AppSlugIndexRoute,
   AppSlugPengaturanPengurusRoute: AppSlugPengaturanPengurusRoute,
+  AppSlugPengaturanProfilRoute: AppSlugPengaturanProfilRoute,
+  AppSlugPengaturanPublikasiRoute: AppSlugPengaturanPublikasiRoute,
 }
 
 const AppSlugRouteWithChildren =
@@ -945,6 +1026,8 @@ interface AppRouteChildren {
   AppKeuanganRoute: typeof AppKeuanganRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   AppPengaturanPengurusRoute: typeof AppPengaturanPengurusRoute
+  AppPengaturanProfilRoute: typeof AppPengaturanProfilRoute
+  AppPengaturanPublikasiRoute: typeof AppPengaturanPublikasiRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -953,6 +1036,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppKeuanganRoute: AppKeuanganRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   AppPengaturanPengurusRoute: AppPengaturanPengurusRoute,
+  AppPengaturanProfilRoute: AppPengaturanProfilRoute,
+  AppPengaturanPublikasiRoute: AppPengaturanPublikasiRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
