@@ -39,12 +39,15 @@ export const DEFAULT_FUNDS = [
   },
 ];
 
+export const OPENING_BALANCE_CATEGORY_NAME = "Saldo Awal";
+
 export const DEFAULT_TRANSACTION_CATEGORIES = [
   { type: "INCOME" as const, name: "Infak Jumat" },
   { type: "INCOME" as const, name: "Infak Harian / Kotak Amal" },
   { type: "INCOME" as const, name: "Donasi / Transfer" },
   { type: "INCOME" as const, name: "Zakat Fitrah / Mal" },
   { type: "INCOME" as const, name: "Wakaf" },
+  { type: "INCOME" as const, name: OPENING_BALANCE_CATEGORY_NAME },
   { type: "EXPENSE" as const, name: "Operasional Listrik / Air / Internet" },
   { type: "EXPENSE" as const, name: "Honor Imam / Khatib / Marbot" },
   { type: "EXPENSE" as const, name: "Kebersihan & Perawatan" },
