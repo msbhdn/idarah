@@ -1,10 +1,12 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { Building2, ShieldCheck } from "lucide-react";
+import { NotFoundCard } from "@/components/layout/NotFound";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { SaasRegisterForm } from "@/modules/onboarding/SaasRegisterForm";
-import { getAppBootStateFn, getPublicMosqueFn } from "@/modules/onboarding/server";
+import { getAppBootStateFn } from "@/modules/onboarding/server";
+import { PublicMosquePage } from "@/modules/publik/PublicMosquePage";
+import { getPublicMosquePageDataFn } from "@/modules/publik/server";
 
 export const Route = createFileRoute("/")({
   loader: async () => {
@@ -13,59 +15,27 @@ export const Route = createFileRoute("/")({
       if (!boot.initialized) {
         throw redirect({ to: "/setup" });
       }
-      const pub = await getPublicMosqueFn();
-      return { boot, mosque: pub.mosque };
+      const pubData = await getPublicMosquePageDataFn();
+      return { boot, pubData };
     }
-    return { boot, mosque: null };
+    return { boot, pubData: null };
   },
   component: IndexPage,
 });
 
 function IndexPage() {
-  const { boot, mosque } = Route.useLoaderData();
+  const { boot, pubData } = Route.useLoaderData();
 
   if (boot.mode === "self-host") {
-    return (
-      <div className="min-h-screen bg-muted/30 flex flex-col">
-        <header className="border-b bg-card">
-          <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
-            <div className="flex items-center gap-2 font-semibold">
-              <Building2 className="size-5 text-primary" />
-              <span>{mosque?.name ?? "Idarah"}</span>
-            </div>
-            <Button
-              render={<Link to={boot.user ? "/app" : "/login"} />}
-              nativeButton={false}
-              size="sm"
-              variant="outline"
-            >
-              {boot.user ? "Buka Dashboard" : "Login Pengurus"}
-            </Button>
-          </div>
-        </header>
-        <main className="max-w-4xl mx-auto px-4 py-12 flex flex-col gap-6 w-full">
-          <Card>
-            <CardHeader>
-              <Badge variant="secondary" className="w-fit">
-                Halaman Publik Transparan
-              </Badge>
-              <CardTitle className="text-2xl mt-2">{mosque?.name}</CardTitle>
-              <CardDescription>
-                {mosque?.address || "Profil publik masjid dikelola oleh pengurus DKM."}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="text-sm text-muted-foreground flex flex-col gap-2">
-              {mosque?.phone && <p>Telepon: {mosque.phone}</p>}
-              {mosque?.email && <p>Email: {mosque.email}</p>}
-              <p className="pt-2">
-                Ringkasan keuangan publik, struktur pengurus aktif, program kerja, dan dokumentasi
-                kegiatan akan tampil di halaman ini pada fase berikutnya.
-              </p>
-            </CardContent>
-          </Card>
-        </main>
-      </div>
-    );
+    if (!pubData) {
+      return (
+        <NotFoundCard
+          title="Masjid Tidak Ditemukan"
+          description="Halaman publik masjid belum tersedia atau sedang tidak aktif."
+        />
+      );
+    }
+    return <PublicMosquePage data={pubData} isLoggedIn={Boolean(boot.user)} />;
   }
 
   return (
