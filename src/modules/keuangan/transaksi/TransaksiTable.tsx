@@ -1,0 +1,238 @@
+import { ArrowRight, Ban, Lock, Paperclip, Pencil, ShieldCheck } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import type { FinancialTxType, VerificationStatus } from "@/db/schema/keuangan";
+import { formatDate, formatRupiah } from "@/lib/format";
+import type { FinancialTransactionItem } from "@/types/keuangan";
+import {
+  canEditTransaction,
+  FUND_RESTRICTION_LABELS,
+  TX_STATUS_LABELS,
+  TX_TYPE_LABELS,
+  VERIFICATION_STATUS_LABELS,
+} from "../rules";
+
+function txTypeVariant(type: FinancialTxType): "default" | "secondary" | "outline" {
+  if (type === "INCOME") return "default";
+  if (type === "EXPENSE") return "secondary";
+  return "outline";
+}
+
+function verificationVariant(
+  status: VerificationStatus
+): "default" | "secondary" | "destructive" | "outline" {
+  if (status === "VERIFIED") return "default";
+  if (status === "NEEDS_CLARIFICATION") return "destructive";
+  return "outline";
+}
+
+export function TransaksiTable({
+  transactions,
+  canEdit,
+  canVoid,
+  canVerify,
+  onEdit,
+  onVoid,
+  onVerify,
+}: {
+  transactions: FinancialTransactionItem[];
+  canEdit: boolean;
+  canVoid: boolean;
+  canVerify: boolean;
+  onEdit: (tx: FinancialTransactionItem) => void;
+  onVoid: (tx: FinancialTransactionItem) => void;
+  onVerify: (tx: FinancialTransactionItem) => void;
+}) {
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>No. &amp; Tanggal</TableHead>
+          <TableHead>Jenis &amp; Keterangan</TableHead>
+          <TableHead>Akun Kas</TableHead>
+          <TableHead>Pos Dana (ISAK 35)</TableHead>
+          <TableHead>Kategori / Proker</TableHead>
+          <TableHead className="text-right">Nominal</TableHead>
+          <TableHead>Status &amp; Verifikasi</TableHead>
+          <TableHead className="text-right">Aksi</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {transactions.map((tx) => {
+          const isVoided = tx.status === "VOIDED";
+          const showEdit = canEdit && !tx.isPeriodLocked && canEditTransaction(tx);
+          const showVoid = canVoid && !tx.isPeriodLocked && tx.status === "POSTED";
+          const showVerify = canVerify && tx.status === "POSTED";
+
+          return (
+            <TableRow key={tx.id} className={isVoided ? "opacity-60" : ""}>
+              <TableCell className="text-xs whitespace-nowrap">
+                <div className="flex items-center gap-1 font-mono font-medium">
+                  <span className={isVoided ? "line-through" : ""}>{tx.txNumber}</span>
+                  {tx.isPeriodLocked && (
+                    <span title="Periode terkunci (Tutup Buku)">
+                      <Lock className="size-3 text-muted-foreground" />
+                    </span>
+                  )}
+                </div>
+                <div className="text-muted-foreground">{formatDate(tx.txDate)}</div>
+              </TableCell>
+
+              <TableCell className="max-w-xs whitespace-normal">
+                <div className="mb-1 flex flex-wrap items-center gap-1.5">
+                  <Badge variant={txTypeVariant(tx.type)}>{TX_TYPE_LABELS[tx.type]}</Badge>
+                  {tx.attachmentFileId && (
+                    <a
+                      href={`/api/files/${tx.attachmentFileId}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-0.5 text-xs text-primary hover:underline"
+                      title={tx.attachmentFileName ?? "Lihat bukti"}
+                    >
+                      <Paperclip className="size-3" />
+                      <span>Bukti</span>
+                    </a>
+                  )}
+                </div>
+                <div className={`text-sm ${isVoided ? "line-through" : ""}`}>{tx.description}</div>
+                {tx.counterpartyName && (
+                  <div className="text-xs text-muted-foreground">Pihak: {tx.counterpartyName}</div>
+                )}
+                {tx.voidReason && (
+                  <div className="mt-0.5 text-xs text-destructive">
+                    Alasan void: {tx.voidReason}
+                  </div>
+                )}
+              </TableCell>
+
+              <TableCell className="text-xs">
+                {tx.type === "TRANSFER" && tx.destinationAccountName ? (
+                  <div className="flex flex-wrap items-center gap-1">
+                    <span>{tx.accountName}</span>
+                    <ArrowRight className="size-3 text-muted-foreground" />
+                    <span>{tx.destinationAccountName}</span>
+                  </div>
+                ) : (
+                  <span>{tx.accountName}</span>
+                )}
+              </TableCell>
+
+              <TableCell className="text-xs">
+                <div className="flex flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-1">
+                    <span className="font-medium">{tx.fundName}</span>
+                    {tx.type === "TRANSFER" && tx.destinationFundName && (
+                      <>
+                        <ArrowRight className="size-3 text-muted-foreground" />
+                        <span className="font-medium">{tx.destinationFundName}</span>
+                      </>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    <Badge
+                      variant={tx.fundRestrictionType === "RESTRICTED" ? "secondary" : "outline"}
+                    >
+                      {FUND_RESTRICTION_LABELS[tx.fundRestrictionType]}
+                    </Badge>
+                    {tx.type === "TRANSFER" &&
+                      tx.destinationFundRestrictionType &&
+                      tx.destinationFundRestrictionType !== tx.fundRestrictionType && (
+                        <Badge
+                          variant={
+                            tx.destinationFundRestrictionType === "RESTRICTED"
+                              ? "secondary"
+                              : "outline"
+                          }
+                        >
+                          -&gt; {FUND_RESTRICTION_LABELS[tx.destinationFundRestrictionType]}
+                        </Badge>
+                      )}
+                  </div>
+                </div>
+              </TableCell>
+
+              <TableCell className="text-xs">
+                <div>{tx.categoryName ?? (tx.type === "TRANSFER" ? "Mutasi Kas" : "-")}</div>
+                {tx.workProgramTitle && (
+                  <div className="text-muted-foreground">Proker: {tx.workProgramTitle}</div>
+                )}
+              </TableCell>
+
+              <TableCell
+                className={`text-right font-medium tabular-nums whitespace-nowrap ${
+                  isVoided ? "text-muted-foreground line-through" : ""
+                }`}
+              >
+                {formatRupiah(tx.amount)}
+              </TableCell>
+
+              <TableCell className="text-xs">
+                <div className="flex flex-col gap-1">
+                  <Badge variant={isVoided ? "destructive" : "outline"}>
+                    {TX_STATUS_LABELS[tx.status]}
+                  </Badge>
+                  {!isVoided && (
+                    <Badge variant={verificationVariant(tx.verificationStatus)}>
+                      {VERIFICATION_STATUS_LABELS[tx.verificationStatus]}
+                    </Badge>
+                  )}
+                  {tx.verificationNote && (
+                    <div className="max-w-44 whitespace-normal text-muted-foreground">
+                      {tx.verificationNote}
+                    </div>
+                  )}
+                </div>
+              </TableCell>
+
+              <TableCell className="text-right">
+                <div className="flex flex-wrap justify-end gap-1">
+                  {showVerify && (
+                    <Button
+                      variant="outline"
+                      size="icon-sm"
+                      onClick={() => onVerify(tx)}
+                      aria-label={`Verifikasi ${tx.txNumber}`}
+                      title="Verifikasi pengawas"
+                    >
+                      <ShieldCheck />
+                    </Button>
+                  )}
+                  {showEdit && (
+                    <Button
+                      variant="outline"
+                      size="icon-sm"
+                      onClick={() => onEdit(tx)}
+                      aria-label={`Edit ${tx.txNumber}`}
+                      title="Edit transaksi"
+                    >
+                      <Pencil />
+                    </Button>
+                  )}
+                  {showVoid && (
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => onVoid(tx)}
+                      aria-label={`Void ${tx.txNumber}`}
+                      title="Batalkan (Void)"
+                    >
+                      <Ban className="text-destructive" />
+                    </Button>
+                  )}
+                </div>
+              </TableCell>
+            </TableRow>
+          );
+        })}
+      </TableBody>
+    </Table>
+  );
+}
