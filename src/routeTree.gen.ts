@@ -23,6 +23,7 @@ import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiFilesIdRouteImport } from './routes/api/files/$id'
 import { Route as ApiFilesUploadRouteImport } from './routes/api/files/upload'
+import { Route as ApiKeuanganExportRouteImport } from './routes/api/keuangan/export'
 import { Route as AppSlugIndexRouteImport } from './routes/app/$slug/index'
 import { Route as AppSlugKelembagaanRouteImport } from './routes/app/$slug/kelembagaan'
 import { Route as AppSlugKeuanganRouteImport } from './routes/app/$slug/keuangan'
@@ -34,6 +35,7 @@ import { Route as AppKelembagaanStrukturRouteImport } from './routes/app/kelemba
 import { Route as AppKeuanganIndexRouteImport } from './routes/app/keuangan/index'
 import { Route as AppKeuanganAkunRouteImport } from './routes/app/keuangan/akun'
 import { Route as AppKeuanganDanaRouteImport } from './routes/app/keuangan/dana'
+import { Route as AppKeuanganLaporanRouteImport } from './routes/app/keuangan/laporan'
 import { Route as AppKeuanganTransaksiRouteImport } from './routes/app/keuangan/transaksi'
 import { Route as AppKeuanganTutupBukuRouteImport } from './routes/app/keuangan/tutup-buku'
 import { Route as AppPengaturanPengurusRouteImport } from './routes/app/pengaturan/pengurus'
@@ -45,6 +47,7 @@ import { Route as AppSlugKelembagaanStrukturRouteImport } from './routes/app/$sl
 import { Route as AppSlugKeuanganIndexRouteImport } from './routes/app/$slug/keuangan/index'
 import { Route as AppSlugKeuanganAkunRouteImport } from './routes/app/$slug/keuangan/akun'
 import { Route as AppSlugKeuanganDanaRouteImport } from './routes/app/$slug/keuangan/dana'
+import { Route as AppSlugKeuanganLaporanRouteImport } from './routes/app/$slug/keuangan/laporan'
 import { Route as AppSlugKeuanganTransaksiRouteImport } from './routes/app/$slug/keuangan/transaksi'
 import { Route as AppSlugKeuanganTutupBukuRouteImport } from './routes/app/$slug/keuangan/tutup-buku'
 import { Route as AppSlugPengaturanPengurusRouteImport } from './routes/app/$slug/pengaturan/pengurus'
@@ -119,6 +122,11 @@ const ApiFilesUploadRoute = ApiFilesUploadRouteImport.update({
   path: '/api/files/upload',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiKeuanganExportRoute = ApiKeuanganExportRouteImport.update({
+  id: '/api/keuangan/export',
+  path: '/api/keuangan/export',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppSlugIndexRoute = AppSlugIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -172,6 +180,11 @@ const AppKeuanganAkunRoute = AppKeuanganAkunRouteImport.update({
 const AppKeuanganDanaRoute = AppKeuanganDanaRouteImport.update({
   id: '/dana',
   path: '/dana',
+  getParentRoute: () => AppKeuanganRoute,
+} as any)
+const AppKeuanganLaporanRoute = AppKeuanganLaporanRouteImport.update({
+  id: '/laporan',
+  path: '/laporan',
   getParentRoute: () => AppKeuanganRoute,
 } as any)
 const AppKeuanganTransaksiRoute = AppKeuanganTransaksiRouteImport.update({
@@ -233,6 +246,11 @@ const AppSlugKeuanganDanaRoute = AppSlugKeuanganDanaRouteImport.update({
   path: '/dana',
   getParentRoute: () => AppSlugKeuanganRoute,
 } as any)
+const AppSlugKeuanganLaporanRoute = AppSlugKeuanganLaporanRouteImport.update({
+  id: '/laporan',
+  path: '/laporan',
+  getParentRoute: () => AppSlugKeuanganRoute,
+} as any)
 const AppSlugKeuanganTransaksiRoute =
   AppSlugKeuanganTransaksiRouteImport.update({
     id: '/transaksi',
@@ -267,6 +285,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/files/$id': typeof ApiFilesIdRoute
   '/api/files/upload': typeof ApiFilesUploadRoute
+  '/api/keuangan/export': typeof ApiKeuanganExportRoute
   '/app/$slug/kelembagaan': typeof AppSlugKelembagaanRouteWithChildren
   '/app/$slug/keuangan': typeof AppSlugKeuanganRouteWithChildren
   '/app/kelembagaan/legalitas': typeof AppKelembagaanLegalitasRoute
@@ -275,6 +294,7 @@ export interface FileRoutesByFullPath {
   '/app/kelembagaan/struktur': typeof AppKelembagaanStrukturRoute
   '/app/keuangan/akun': typeof AppKeuanganAkunRoute
   '/app/keuangan/dana': typeof AppKeuanganDanaRoute
+  '/app/keuangan/laporan': typeof AppKeuanganLaporanRoute
   '/app/keuangan/transaksi': typeof AppKeuanganTransaksiRoute
   '/app/keuangan/tutup-buku': typeof AppKeuanganTutupBukuRoute
   '/app/pengaturan/pengurus': typeof AppPengaturanPengurusRoute
@@ -287,6 +307,7 @@ export interface FileRoutesByFullPath {
   '/app/$slug/kelembagaan/struktur': typeof AppSlugKelembagaanStrukturRoute
   '/app/$slug/keuangan/akun': typeof AppSlugKeuanganAkunRoute
   '/app/$slug/keuangan/dana': typeof AppSlugKeuanganDanaRoute
+  '/app/$slug/keuangan/laporan': typeof AppSlugKeuanganLaporanRoute
   '/app/$slug/keuangan/transaksi': typeof AppSlugKeuanganTransaksiRoute
   '/app/$slug/keuangan/tutup-buku': typeof AppSlugKeuanganTutupBukuRoute
   '/app/$slug/pengaturan/pengurus': typeof AppSlugPengaturanPengurusRoute
@@ -304,12 +325,14 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/files/$id': typeof ApiFilesIdRoute
   '/api/files/upload': typeof ApiFilesUploadRoute
+  '/api/keuangan/export': typeof ApiKeuanganExportRoute
   '/app/kelembagaan/legalitas': typeof AppKelembagaanLegalitasRoute
   '/app/kelembagaan/periode': typeof AppKelembagaanPeriodeRoute
   '/app/kelembagaan/proker': typeof AppKelembagaanProkerRoute
   '/app/kelembagaan/struktur': typeof AppKelembagaanStrukturRoute
   '/app/keuangan/akun': typeof AppKeuanganAkunRoute
   '/app/keuangan/dana': typeof AppKeuanganDanaRoute
+  '/app/keuangan/laporan': typeof AppKeuanganLaporanRoute
   '/app/keuangan/transaksi': typeof AppKeuanganTransaksiRoute
   '/app/keuangan/tutup-buku': typeof AppKeuanganTutupBukuRoute
   '/app/pengaturan/pengurus': typeof AppPengaturanPengurusRoute
@@ -322,6 +345,7 @@ export interface FileRoutesByTo {
   '/app/$slug/kelembagaan/struktur': typeof AppSlugKelembagaanStrukturRoute
   '/app/$slug/keuangan/akun': typeof AppSlugKeuanganAkunRoute
   '/app/$slug/keuangan/dana': typeof AppSlugKeuanganDanaRoute
+  '/app/$slug/keuangan/laporan': typeof AppSlugKeuanganLaporanRoute
   '/app/$slug/keuangan/transaksi': typeof AppSlugKeuanganTransaksiRoute
   '/app/$slug/keuangan/tutup-buku': typeof AppSlugKeuanganTutupBukuRoute
   '/app/$slug/pengaturan/pengurus': typeof AppSlugPengaturanPengurusRoute
@@ -344,6 +368,7 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/files/$id': typeof ApiFilesIdRoute
   '/api/files/upload': typeof ApiFilesUploadRoute
+  '/api/keuangan/export': typeof ApiKeuanganExportRoute
   '/app/$slug/kelembagaan': typeof AppSlugKelembagaanRouteWithChildren
   '/app/$slug/keuangan': typeof AppSlugKeuanganRouteWithChildren
   '/app/kelembagaan/legalitas': typeof AppKelembagaanLegalitasRoute
@@ -352,6 +377,7 @@ export interface FileRoutesById {
   '/app/kelembagaan/struktur': typeof AppKelembagaanStrukturRoute
   '/app/keuangan/akun': typeof AppKeuanganAkunRoute
   '/app/keuangan/dana': typeof AppKeuanganDanaRoute
+  '/app/keuangan/laporan': typeof AppKeuanganLaporanRoute
   '/app/keuangan/transaksi': typeof AppKeuanganTransaksiRoute
   '/app/keuangan/tutup-buku': typeof AppKeuanganTutupBukuRoute
   '/app/pengaturan/pengurus': typeof AppPengaturanPengurusRoute
@@ -364,6 +390,7 @@ export interface FileRoutesById {
   '/app/$slug/kelembagaan/struktur': typeof AppSlugKelembagaanStrukturRoute
   '/app/$slug/keuangan/akun': typeof AppSlugKeuanganAkunRoute
   '/app/$slug/keuangan/dana': typeof AppSlugKeuanganDanaRoute
+  '/app/$slug/keuangan/laporan': typeof AppSlugKeuanganLaporanRoute
   '/app/$slug/keuangan/transaksi': typeof AppSlugKeuanganTransaksiRoute
   '/app/$slug/keuangan/tutup-buku': typeof AppSlugKeuanganTutupBukuRoute
   '/app/$slug/pengaturan/pengurus': typeof AppSlugPengaturanPengurusRoute
@@ -387,6 +414,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/files/$id'
     | '/api/files/upload'
+    | '/api/keuangan/export'
     | '/app/$slug/kelembagaan'
     | '/app/$slug/keuangan'
     | '/app/kelembagaan/legalitas'
@@ -395,6 +423,7 @@ export interface FileRouteTypes {
     | '/app/kelembagaan/struktur'
     | '/app/keuangan/akun'
     | '/app/keuangan/dana'
+    | '/app/keuangan/laporan'
     | '/app/keuangan/transaksi'
     | '/app/keuangan/tutup-buku'
     | '/app/pengaturan/pengurus'
@@ -407,6 +436,7 @@ export interface FileRouteTypes {
     | '/app/$slug/kelembagaan/struktur'
     | '/app/$slug/keuangan/akun'
     | '/app/$slug/keuangan/dana'
+    | '/app/$slug/keuangan/laporan'
     | '/app/$slug/keuangan/transaksi'
     | '/app/$slug/keuangan/tutup-buku'
     | '/app/$slug/pengaturan/pengurus'
@@ -424,12 +454,14 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/files/$id'
     | '/api/files/upload'
+    | '/api/keuangan/export'
     | '/app/kelembagaan/legalitas'
     | '/app/kelembagaan/periode'
     | '/app/kelembagaan/proker'
     | '/app/kelembagaan/struktur'
     | '/app/keuangan/akun'
     | '/app/keuangan/dana'
+    | '/app/keuangan/laporan'
     | '/app/keuangan/transaksi'
     | '/app/keuangan/tutup-buku'
     | '/app/pengaturan/pengurus'
@@ -442,6 +474,7 @@ export interface FileRouteTypes {
     | '/app/$slug/kelembagaan/struktur'
     | '/app/$slug/keuangan/akun'
     | '/app/$slug/keuangan/dana'
+    | '/app/$slug/keuangan/laporan'
     | '/app/$slug/keuangan/transaksi'
     | '/app/$slug/keuangan/tutup-buku'
     | '/app/$slug/pengaturan/pengurus'
@@ -463,6 +496,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/files/$id'
     | '/api/files/upload'
+    | '/api/keuangan/export'
     | '/app/$slug/kelembagaan'
     | '/app/$slug/keuangan'
     | '/app/kelembagaan/legalitas'
@@ -471,6 +505,7 @@ export interface FileRouteTypes {
     | '/app/kelembagaan/struktur'
     | '/app/keuangan/akun'
     | '/app/keuangan/dana'
+    | '/app/keuangan/laporan'
     | '/app/keuangan/transaksi'
     | '/app/keuangan/tutup-buku'
     | '/app/pengaturan/pengurus'
@@ -483,6 +518,7 @@ export interface FileRouteTypes {
     | '/app/$slug/kelembagaan/struktur'
     | '/app/$slug/keuangan/akun'
     | '/app/$slug/keuangan/dana'
+    | '/app/$slug/keuangan/laporan'
     | '/app/$slug/keuangan/transaksi'
     | '/app/$slug/keuangan/tutup-buku'
     | '/app/$slug/pengaturan/pengurus'
@@ -501,6 +537,7 @@ export interface RootRouteChildren {
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiFilesIdRoute: typeof ApiFilesIdRoute
   ApiFilesUploadRoute: typeof ApiFilesUploadRoute
+  ApiKeuanganExportRoute: typeof ApiKeuanganExportRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -603,6 +640,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiFilesUploadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/keuangan/export': {
+      id: '/api/keuangan/export'
+      path: '/api/keuangan/export'
+      fullPath: '/api/keuangan/export'
+      preLoaderRoute: typeof ApiKeuanganExportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/$slug/': {
       id: '/app/$slug/'
       path: '/'
@@ -678,6 +722,13 @@ declare module '@tanstack/react-router' {
       path: '/dana'
       fullPath: '/app/keuangan/dana'
       preLoaderRoute: typeof AppKeuanganDanaRouteImport
+      parentRoute: typeof AppKeuanganRoute
+    }
+    '/app/keuangan/laporan': {
+      id: '/app/keuangan/laporan'
+      path: '/laporan'
+      fullPath: '/app/keuangan/laporan'
+      preLoaderRoute: typeof AppKeuanganLaporanRouteImport
       parentRoute: typeof AppKeuanganRoute
     }
     '/app/keuangan/transaksi': {
@@ -757,6 +808,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSlugKeuanganDanaRouteImport
       parentRoute: typeof AppSlugKeuanganRoute
     }
+    '/app/$slug/keuangan/laporan': {
+      id: '/app/$slug/keuangan/laporan'
+      path: '/laporan'
+      fullPath: '/app/$slug/keuangan/laporan'
+      preLoaderRoute: typeof AppSlugKeuanganLaporanRouteImport
+      parentRoute: typeof AppSlugKeuanganRoute
+    }
     '/app/$slug/keuangan/transaksi': {
       id: '/app/$slug/keuangan/transaksi'
       path: '/transaksi'
@@ -803,6 +861,7 @@ const AppSlugKelembagaanRouteWithChildren =
 interface AppSlugKeuanganRouteChildren {
   AppSlugKeuanganAkunRoute: typeof AppSlugKeuanganAkunRoute
   AppSlugKeuanganDanaRoute: typeof AppSlugKeuanganDanaRoute
+  AppSlugKeuanganLaporanRoute: typeof AppSlugKeuanganLaporanRoute
   AppSlugKeuanganTransaksiRoute: typeof AppSlugKeuanganTransaksiRoute
   AppSlugKeuanganTutupBukuRoute: typeof AppSlugKeuanganTutupBukuRoute
   AppSlugKeuanganIndexRoute: typeof AppSlugKeuanganIndexRoute
@@ -811,6 +870,7 @@ interface AppSlugKeuanganRouteChildren {
 const AppSlugKeuanganRouteChildren: AppSlugKeuanganRouteChildren = {
   AppSlugKeuanganAkunRoute: AppSlugKeuanganAkunRoute,
   AppSlugKeuanganDanaRoute: AppSlugKeuanganDanaRoute,
+  AppSlugKeuanganLaporanRoute: AppSlugKeuanganLaporanRoute,
   AppSlugKeuanganTransaksiRoute: AppSlugKeuanganTransaksiRoute,
   AppSlugKeuanganTutupBukuRoute: AppSlugKeuanganTutupBukuRoute,
   AppSlugKeuanganIndexRoute: AppSlugKeuanganIndexRoute,
@@ -860,6 +920,7 @@ const AppKelembagaanRouteWithChildren = AppKelembagaanRoute._addFileChildren(
 interface AppKeuanganRouteChildren {
   AppKeuanganAkunRoute: typeof AppKeuanganAkunRoute
   AppKeuanganDanaRoute: typeof AppKeuanganDanaRoute
+  AppKeuanganLaporanRoute: typeof AppKeuanganLaporanRoute
   AppKeuanganTransaksiRoute: typeof AppKeuanganTransaksiRoute
   AppKeuanganTutupBukuRoute: typeof AppKeuanganTutupBukuRoute
   AppKeuanganIndexRoute: typeof AppKeuanganIndexRoute
@@ -868,6 +929,7 @@ interface AppKeuanganRouteChildren {
 const AppKeuanganRouteChildren: AppKeuanganRouteChildren = {
   AppKeuanganAkunRoute: AppKeuanganAkunRoute,
   AppKeuanganDanaRoute: AppKeuanganDanaRoute,
+  AppKeuanganLaporanRoute: AppKeuanganLaporanRoute,
   AppKeuanganTransaksiRoute: AppKeuanganTransaksiRoute,
   AppKeuanganTutupBukuRoute: AppKeuanganTutupBukuRoute,
   AppKeuanganIndexRoute: AppKeuanganIndexRoute,
@@ -906,6 +968,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiFilesIdRoute: ApiFilesIdRoute,
   ApiFilesUploadRoute: ApiFilesUploadRoute,
+  ApiKeuanganExportRoute: ApiKeuanganExportRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

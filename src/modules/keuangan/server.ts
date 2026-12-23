@@ -6,6 +6,7 @@ import { z } from "zod";
 import { getDb, type DbOrTx } from "@/db/index";
 import { files, users, type MosqueRole } from "@/db/schema/core";
 import {
+  boardPeriods,
   departments,
   legalDocuments,
   workPrograms,
@@ -26,6 +27,8 @@ import { hasPermission } from "@/lib/rbac";
 import { getAdapterForDriver } from "@/lib/storage/index";
 import { HttpError, requireMosqueAccess } from "@/lib/tenant";
 import type {
+  FinanceReportData,
+  FinanceReportType,
   FinancialAccountItem,
   FinancialTransactionItem,
   FundItem,
@@ -34,6 +37,15 @@ import type {
   PeriodLockItem,
 } from "@/types/keuangan";
 import { tenantTargetSchema } from "../kelembagaan/schemas";
+import {
+  buildFridayReport,
+  buildFundSummaryReport,
+  buildPeriodicReport,
+  buildProkerRealizationReport,
+  getDefaultFridayRange,
+  getRangeForFriday,
+  getYearRange,
+} from "./reports";
 import {
   canEditTransaction,
   computeAccountBalances,
@@ -1415,7 +1427,6 @@ export const updateTransactionFn = createServerFn({ method: "POST" })
 
     return { ok: true };
   });
-
 export const voidTransactionFn = createServerFn({ method: "POST" })
   .validator(voidTransactionSchema)
   .handler(async ({ data }) => {
@@ -1862,4 +1873,168 @@ export const unlockFinancialPeriodFn = createServerFn({ method: "POST" })
     });
 
     return { ok: true };
+  });
+
+const reportIsoDateSchema = z.iso.date("Format tanggal harus YYYY-MM-DD.");
+
+const financeReportQuerySchema = tenantTargetSchema.extend({
+  type: z.enum(["friday", "monthly", "annual", "isak35", "proker"]).optional(),
+  fridayDate: reportIsoDateSchema.optional(),
+  fromDate: reportIsoDateSchema.optional(),
+  toDate: reportIsoDateSchema.optional(),
+  year: z.number().int().min(2000).max(2100).optional(),
+  month: z.number().int().min(1).max(12).optional(),
+  boardPeriodId: z.uuid().nullable().optional(),
+});
+
+export const getFinanceReportDataFn = createServerFn({ method: "GET" })
+  .validator(financeReportQuerySchema.optional())
+  .handler(async ({ data }) => {
+    const headers = new Headers(getRequestHeaders());
+    const { mosque, member } = await requireMosqueAccess(headers, { slug: data?.slug });
+    const role = member.role as MosqueRole;
+
+    const canReadFull = hasPermission(role, "finance_report:read");
+    const canReadSummary = hasPermission(role, "finance_report:read_summary");
+    const canReadOwnProgram = hasPermission(role, "finance_report:read_own_program");
+    const canExport = hasPermission(role, "finance_report:export");
+
+    if (!canReadFull && !canReadSummary && !canReadOwnProgram) {
+      throw new HttpError(
+        403,
+        "INSUFFICIENT_PERMISSION",
+        "Peran Anda tidak memiliki izin untuk melihat laporan keuangan."
+      );
+    }
+
+    const allowedTypes: FinanceReportType[] = canReadFull
+      ? ["friday", "monthly", "annual", "isak35", "proker"]
+      : canReadSummary
+        ? ["friday", "monthly", "annual", "isak35"]
+        : ["proker"];
+
+    const isSummaryOnly = !canReadFull && canReadSummary;
+    const isDepartmentScoped = !canReadFull && canReadOwnProgram;
+    const activeType: FinanceReportType =
+      data?.type && allowedTypes.includes(data.type) ? data.type : allowedTypes[0]!;
+
+    if (Boolean(data?.fromDate) !== Boolean(data?.toDate)) {
+      throw new HttpError(
+        400,
+        "INVALID_RANGE",
+        "Parameter fromDate dan toDate harus diisi bersamaan."
+      );
+    }
+    if (data?.fromDate && data?.toDate && data.fromDate > data.toDate) {
+      throw new HttpError(
+        400,
+        "INVALID_RANGE",
+        "Tanggal mulai tidak boleh melebihi tanggal selesai."
+      );
+    }
+    if (activeType === "isak35" && data?.month !== undefined && data?.year === undefined) {
+      throw new HttpError(400, "INVALID_PARAMS", "Parameter bulan wajib disertai tahun.");
+    }
+
+    const db = getDb();
+    const periods = await db
+      .select({
+        id: boardPeriods.id,
+        name: boardPeriods.name,
+        status: boardPeriods.status,
+        startDate: boardPeriods.startDate,
+        endDate: boardPeriods.endDate,
+      })
+      .from(boardPeriods)
+      .where(eq(boardPeriods.mosqueId, mosque.id))
+      .orderBy(desc(boardPeriods.startDate), asc(boardPeriods.name));
+
+    const current = getCurrentJakartaYearMonth();
+    let report: FinanceReportData;
+
+    switch (activeType) {
+      case "friday": {
+        let fromDate: string;
+        let toDate: string;
+        let fridayDate: string | undefined;
+
+        if (data?.fromDate && data?.toDate) {
+          fromDate = data.fromDate;
+          toDate = data.toDate;
+          fridayDate = data.fridayDate;
+        } else if (data?.fridayDate) {
+          ({ fromDate, toDate, fridayDate } = getRangeForFriday(data.fridayDate));
+        } else {
+          ({ fromDate, toDate, fridayDate } = getDefaultFridayRange());
+        }
+
+        const fridayReport = await buildFridayReport(db, mosque.id, fromDate, toDate, fridayDate);
+        report = isSummaryOnly ? { ...fridayReport, transactions: [] } : fridayReport;
+        break;
+      }
+      case "monthly": {
+        const year = data?.year ?? current.year;
+        const month = data?.month ?? current.month;
+        report = await buildPeriodicReport(db, mosque.id, "monthly", year, month);
+        break;
+      }
+      case "annual": {
+        const year = data?.year ?? current.year;
+        report = await buildPeriodicReport(db, mosque.id, "annual", year);
+        break;
+      }
+      case "isak35": {
+        let fromDate: string;
+        let toDate: string;
+
+        if (data?.fromDate && data?.toDate) {
+          fromDate = data.fromDate;
+          toDate = data.toDate;
+        } else {
+          ({ fromDate, toDate } = getYearRange(data?.year ?? current.year));
+        }
+
+        report = await buildFundSummaryReport(db, mosque.id, fromDate, toDate);
+        break;
+      }
+      case "proker": {
+        const boardPeriodId = data?.boardPeriodId ?? null;
+        if (isDepartmentScoped && !member.departmentId) {
+          const periodLabel = boardPeriodId
+            ? (periods.find((p) => p.id === boardPeriodId)?.name ?? "Periode Tidak Ditemukan")
+            : "Semua Periode Kepengurusan";
+          report = {
+            reportType: "proker",
+            boardPeriodId,
+            periodLabel,
+            totalBudget: 0,
+            totalRealizedExpense: 0,
+            totalLinkedIncome: 0,
+            rows: [],
+          };
+        } else {
+          report = await buildProkerRealizationReport(db, mosque.id, {
+            boardPeriodId,
+            departmentId: isDepartmentScoped ? member.departmentId : null,
+          });
+        }
+        break;
+      }
+    }
+
+    return {
+      mosque: {
+        id: mosque.id,
+        name: mosque.name,
+        slug: mosque.slug,
+      },
+      role,
+      allowedTypes,
+      activeType,
+      canExport,
+      isSummaryOnly,
+      isDepartmentScoped,
+      periods,
+      report,
+    };
   });
