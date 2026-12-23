@@ -4,6 +4,9 @@ import { hasPermission } from "@/lib/rbac";
 import { uploadMosqueFile } from "@/lib/storage/index";
 import { HttpError, requireMosqueAccess } from "@/lib/tenant";
 
+const ALLOWED_MOSQUE_LOGO_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_MOSQUE_LOGO_SIZE_BYTES = 2 * 1024 * 1024;
+
 export const Route = createFileRoute("/api/files/upload")({
   server: {
     handlers: {
@@ -17,7 +20,7 @@ export const Route = createFileRoute("/api/files/upload")({
 
         const rawPurpose = formData.get("purpose");
         const purpose = typeof rawPurpose === "string" && rawPurpose ? rawPurpose : "legal";
-        if (purpose !== "legal" && purpose !== "transaction") {
+        if (purpose !== "legal" && purpose !== "transaction" && purpose !== "mosque_logo") {
           return Response.json({ error: "Tujuan unggahan tidak dikenali." }, { status: 400 });
         }
 
@@ -28,6 +31,8 @@ export const Route = createFileRoute("/api/files/upload")({
         try {
           if (purpose === "legal") {
             access = await requireMosqueAccess(request.headers, { slug }, "legal:create");
+          } else if (purpose === "mosque_logo") {
+            access = await requireMosqueAccess(request.headers, { slug }, "settings:update");
           } else {
             access = await requireMosqueAccess(request.headers, { slug });
             const role = access.member.role as MosqueRole;
@@ -53,14 +58,31 @@ export const Route = createFileRoute("/api/files/upload")({
           return Response.json({ error: "Berkas wajib dipilih." }, { status: 400 });
         }
 
+        if (purpose === "mosque_logo") {
+          if (!ALLOWED_MOSQUE_LOGO_MIME_TYPES.has(file.type)) {
+            return Response.json(
+              { error: "Logo masjid harus berformat JPG, PNG, atau WEBP." },
+              { status: 400 }
+            );
+          }
+          if (file.size > MAX_MOSQUE_LOGO_SIZE_BYTES) {
+            return Response.json({ error: "Ukuran logo maksimal 2 MB." }, { status: 400 });
+          }
+        }
+
         try {
+          const data = await file.arrayBuffer();
+          if (purpose === "mosque_logo" && data.byteLength > MAX_MOSQUE_LOGO_SIZE_BYTES) {
+            return Response.json({ error: "Ukuran logo maksimal 2 MB." }, { status: 400 });
+          }
+
           const record = await uploadMosqueFile({
             mosqueId: access.mosque.id,
             uploadedBy: access.user.id,
-            visibility: "PRIVATE",
+            visibility: purpose === "mosque_logo" ? "PUBLIC" : "PRIVATE",
             fileName: file.name,
             mimeType: file.type,
-            data: await file.arrayBuffer(),
+            data,
           });
 
           return Response.json(
