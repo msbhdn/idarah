@@ -1,31 +1,34 @@
 import { useForm } from "@tanstack/react-form";
+import { useMemo } from "react";
 import type { z } from "zod";
-import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "@/components/ui/combobox";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
+import { toast } from "@/components/ui/toast";
 import { useServerAction } from "@/hooks/use-server-action";
 import type { BoardPeriodItem, LegalDocOption } from "@/types/kelembagaan";
 import { LEGAL_CATEGORY_LABELS } from "../rules";
 import { boardPeriodFormSchema } from "../schemas";
 import { createBoardPeriodFn, updateBoardPeriodFn } from "../server";
 
-const NO_DECREE = "__NONE__";
+type DecreeOption = { value: string; label: string };
 
 interface PeriodeFormDialogProps {
   open: boolean;
@@ -69,23 +72,22 @@ function PeriodeFormBody({
   legalDocs,
   onClose,
 }: Omit<PeriodeFormDialogProps, "open" | "onOpenChange"> & { onClose: () => void }) {
-  const { busy, error, run } = useServerAction();
+  const { busy, run } = useServerAction();
 
-  const decreeItems: Record<string, string> = {
-    [NO_DECREE]: "Tidak ditautkan",
-    ...Object.fromEntries(
-      legalDocs.map((doc) => [
-        doc.id,
-        `[${LEGAL_CATEGORY_LABELS[doc.category]}] ${doc.title}${doc.documentNumber ? ` (${doc.documentNumber})` : ""}`,
-      ])
-    ),
-  };
+  const decreeOptions = useMemo<DecreeOption[]>(
+    () =>
+      legalDocs.map((doc) => ({
+        value: doc.id,
+        label: `[${LEGAL_CATEGORY_LABELS[doc.category]}] ${doc.title}${doc.documentNumber ? ` (${doc.documentNumber})` : ""}`,
+      })),
+    [legalDocs]
+  );
 
   const defaultValues: z.input<typeof boardPeriodFormSchema> = {
     name: editing?.name ?? "",
     startDate: editing?.startDate ?? "",
     endDate: editing?.endDate ?? "",
-    decreeDocumentId: editing?.decreeDocumentId ?? NO_DECREE,
+    decreeDocumentId: editing?.decreeDocumentId ?? "",
   };
 
   const form = useForm({
@@ -99,7 +101,7 @@ function PeriodeFormBody({
         name: value.name,
         startDate: value.startDate,
         endDate: value.endDate,
-        decreeDocumentId: value.decreeDocumentId === NO_DECREE ? null : value.decreeDocumentId,
+        decreeDocumentId: value.decreeDocumentId || null,
       };
       const res = await run(
         async () => {
@@ -111,126 +113,150 @@ function PeriodeFormBody({
         },
         { fallbackError: "Gagal menyimpan periode kepengurusan." }
       );
-      if (res.ok) onClose();
+      if (res.ok) {
+        toast.add({
+          type: "success",
+          title: editing ? "Periode kepengurusan diperbarui" : "Periode kepengurusan ditambahkan",
+          description: `Periode "${value.name}" berhasil disimpan.`,
+        });
+        onClose();
+        return;
+      }
+
+      toast.add({
+        type: "error",
+        title: "Gagal menyimpan periode kepengurusan",
+        description: res.error,
+      });
     },
   });
 
   return (
     <form
       noValidate
-      className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         void form.handleSubmit();
       }}
     >
-      {error && <Alert variant="destructive">{error}</Alert>}
-      <FieldGroup className="gap-4">
-        <form.Field name="name">
-          {(field) => {
-            const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-            return (
-              <Field data-invalid={isInvalid}>
-                <FieldLabel htmlFor="per-name">Nama Periode</FieldLabel>
-                <Input
-                  id="per-name"
-                  placeholder="Periode 2026-2029"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  aria-invalid={isInvalid}
-                />
-                {isInvalid && <FieldError errors={field.state.meta.errors} />}
-              </Field>
-            );
-          }}
-        </form.Field>
+      <div className="-mx-4 no-scrollbar max-h-[60vh] overflow-y-auto px-4 pb-6">
+        <FieldSet className="min-w-0">
+          <FieldGroup>
+            <form.Field name="name">
+              {(field) => {
+                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                return (
+                  <Field data-invalid={isInvalid}>
+                    <FieldLabel htmlFor="per-name">Nama Periode</FieldLabel>
+                    <Input
+                      id="per-name"
+                      placeholder="Periode 2026-2029"
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      aria-invalid={isInvalid}
+                    />
+                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                  </Field>
+                );
+              }}
+            </form.Field>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <form.Field name="startDate">
-            {(field) => {
-              const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-              return (
-                <Field data-invalid={isInvalid}>
-                  <FieldLabel htmlFor="per-start">Tanggal Mulai</FieldLabel>
-                  <Input
-                    id="per-start"
-                    type="date"
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    aria-invalid={isInvalid}
-                  />
-                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                </Field>
-              );
-            }}
-          </form.Field>
+            <div className="grid gap-6 sm:grid-cols-2">
+              <form.Field name="startDate">
+                {(field) => {
+                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                  return (
+                    <Field data-invalid={isInvalid}>
+                      <FieldLabel htmlFor="per-start">Tanggal Mulai</FieldLabel>
+                      <Input
+                        id="per-start"
+                        type="date"
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                        aria-invalid={isInvalid}
+                        className="appearance-none max-w-full"
+                      />
+                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                    </Field>
+                  );
+                }}
+              </form.Field>
 
-          <form.Field name="endDate">
-            {(field) => {
-              const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-              return (
-                <Field data-invalid={isInvalid}>
-                  <FieldLabel htmlFor="per-end">Tanggal Selesai</FieldLabel>
-                  <Input
-                    id="per-end"
-                    type="date"
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    aria-invalid={isInvalid}
-                  />
-                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                </Field>
-              );
-            }}
-          </form.Field>
-        </div>
+              <form.Field name="endDate">
+                {(field) => {
+                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                  return (
+                    <Field data-invalid={isInvalid}>
+                      <FieldLabel htmlFor="per-end">Tanggal Selesai</FieldLabel>
+                      <Input
+                        id="per-end"
+                        type="date"
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                        aria-invalid={isInvalid}
+                        className="appearance-none max-w-full"
+                      />
+                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                    </Field>
+                  );
+                }}
+              </form.Field>
+            </div>
 
-        <form.Field name="decreeDocumentId">
-          {(field) => {
-            const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-            return (
-              <Field data-invalid={isInvalid}>
-                <FieldLabel htmlFor="per-decree">Dokumen SK Pengangkatan (Opsional)</FieldLabel>
-                <Select
-                  items={decreeItems}
-                  value={field.state.value}
-                  onValueChange={(v) => {
-                    if (v) field.handleChange(v);
-                  }}
-                >
-                  <SelectTrigger id="per-decree" className="w-full" aria-invalid={isInvalid}>
-                    <SelectValue placeholder="Pilih dokumen legalitas" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      <SelectItem value={NO_DECREE}>Tidak ditautkan</SelectItem>
-                      {legalDocs.map((doc) => (
-                        <SelectItem key={doc.id} value={doc.id}>
-                          [{LEGAL_CATEGORY_LABELS[doc.category]}] {doc.title}
-                          {doc.documentNumber ? ` (${doc.documentNumber})` : ""}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-                {isInvalid && <FieldError errors={field.state.meta.errors} />}
-              </Field>
-            );
-          }}
-        </form.Field>
-      </FieldGroup>
+            <form.Field name="decreeDocumentId">
+              {(field) => {
+                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                const selectedDoc =
+                  decreeOptions.find((opt) => opt.value === field.state.value) ?? null;
+                return (
+                  <Field data-invalid={isInvalid}>
+                    <FieldLabel htmlFor="per-decree">Dokumen SK Pengangkatan (Opsional)</FieldLabel>
+                    <Combobox
+                      items={decreeOptions}
+                      value={selectedDoc}
+                      onValueChange={(opt) => field.handleChange(opt?.value ?? "")}
+                      isItemEqualToValue={(item, val) => item.value === val.value}
+                      autoHighlight
+                    >
+                      <ComboboxInput
+                        id="per-decree"
+                        placeholder="Cari atau pilih dokumen legalitas"
+                        showClear
+                        onBlur={field.handleBlur}
+                        aria-invalid={isInvalid}
+                      />
+                      <ComboboxContent>
+                        <ComboboxEmpty>Dokumen legalitas tidak ditemukan.</ComboboxEmpty>
+                        <ComboboxList>
+                          {(item: DecreeOption) => (
+                            <ComboboxItem key={item.value} value={item}>
+                              {item.label}
+                            </ComboboxItem>
+                          )}
+                        </ComboboxList>
+                      </ComboboxContent>
+                    </Combobox>
+                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                  </Field>
+                );
+              }}
+            </form.Field>
+          </FieldGroup>
+        </FieldSet>
+      </div>
 
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onClose}>
+      <DialogFooter className="pt-6 border-t">
+        <Button type="button" variant="outline" className="px-4" disabled={busy} onClick={onClose}>
           Batal
         </Button>
-        <Button type="submit" disabled={busy}>
-          {busy ? "Menyimpan..." : "Simpan"}
+        <Button type="submit" className="px-6" disabled={busy}>
+          {busy && <Spinner data-icon="inline-start" />}
+          <span>{busy ? "Menyimpan..." : "Simpan"}</span>
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }
