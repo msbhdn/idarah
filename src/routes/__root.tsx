@@ -1,5 +1,6 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { Toaster } from "@/components/ui/toast";
 import globalsCss from "@/styles/globals.css?url";
 
 export const Route = createRootRoute({
@@ -29,7 +30,7 @@ function RootDocument({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body className="min-h-screen bg-background text-foreground">
-        {children}
+        <Toaster>{children}</Toaster>
         <Scripts />
       </body>
     </html>
