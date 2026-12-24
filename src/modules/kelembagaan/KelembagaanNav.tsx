@@ -1,3 +1,4 @@
+import { Heading } from "@/components/heading";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, type ReactNode } from "react";
@@ -73,20 +74,15 @@ export function KelembagaanNav({ slug, children }: { slug?: string; children: Re
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight">Perencanaan &amp; Kelembagaan</h2>
-        <p className="text-sm text-muted-foreground -mb-2">
-          Kelola periode kepengurusan, bidang &amp; tupoksi, dokumen legalitas, serta program kerja
-          dan RAB.
-        </p>
-      </div>
-      <Tabs
-        value={activeTab}
-        className="sticky top-14 z-10 -mx-4 border-b bg-background lg:top-0 lg:mx-0"
-      >
+      <Heading
+        title="Perencanaan & Kelembagaan"
+        description="Kelola kepengurusan, tupoksi, legalitas, serta program kerja dan RAB"
+      />
+
+      <Tabs value={activeTab} className="sticky top-14 z-10 -mx-4 border-b bg-background lg:mx-0">
         <div ref={scrollRef} className="no-scrollbar overflow-x-auto overflow-y-hidden">
           <div className="w-max px-4 lg:px-0">
-            <TabsList variant="line" className="group-data-horizontal/tabs:h-12">
+            <TabsList variant="line" className="group-data-horizontal/tabs:h-12 px-0 pb-1">
               {TABS.map((tab) =>
                 slug ? (
                   <TabsTrigger
