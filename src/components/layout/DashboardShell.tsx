@@ -64,7 +64,7 @@ export function DashboardShell({
         <AppSidebar mode={mode} mosque={mosque} role={role} memberships={memberships} />
 
         <SidebarInset>
-          <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-card px-4 transition-all duration-200 ease-out lg:static lg:px-6">
+          <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-card px-4 transition-all duration-200 ease-out lg:px-6">
             <SidebarTrigger className="lg:hidden" />
 
             <div className="ml-auto flex items-center gap-3">
