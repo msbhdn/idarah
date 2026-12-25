@@ -123,9 +123,9 @@ export function PeriodePage({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="min-w-45">Nama Periode</TableHead>
-                  <TableHead className="min-w-50">Masa Bakti</TableHead>
-                  <TableHead className="min-w-70">SK Pengangkatan</TableHead>
+                  <TableHead className="min-w-70">Nama Periode</TableHead>
+                  <TableHead>Masa Bakti</TableHead>
+                  <TableHead>SK Pengangkatan</TableHead>
                   <TableHead className="w-20">Status</TableHead>
                   {(canEdit || canApprove) && (
                     <TableHead className="min-w-20 text-right">Aksi</TableHead>
@@ -135,11 +135,13 @@ export function PeriodePage({
               <TableBody>
                 {periods.map((p) => (
                   <TableRow key={p.id}>
-                    <TableCell className="font-medium">{p.name}</TableCell>
+                    <TableCell className="max-w-70 whitespace-normal font-medium">
+                      {p.name}
+                    </TableCell>
                     <TableCell className="text-muted-foreground">
                       {formatDate(p.startDate)} - {formatDate(p.endDate)}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="max-w-60 whitespace-normal">
                       {p.decreeTitle ? (
                         <div>
                           {p.decreeNumber && (
