@@ -79,9 +79,15 @@ export function KelembagaanNav({ slug, children }: { slug?: string; children: Re
         description="Kelola kepengurusan, tupoksi, legalitas, serta program kerja dan RAB"
       />
 
-      <Tabs value={activeTab} className="sticky top-14 z-10 -mx-4 border-b bg-background lg:mx-0">
-        <div ref={scrollRef} className="no-scrollbar overflow-x-auto overflow-y-hidden">
-          <div className="w-max px-4 lg:px-0">
+      <Tabs
+        value={activeTab}
+        className="sticky top-14 z-10 ml-[calc(50%-50cqi)] w-[100cqi] border-b bg-background"
+      >
+        <div
+          ref={scrollRef}
+          className="no-scrollbar mx-auto w-full max-w-6xl overflow-x-auto overflow-y-hidden"
+        >
+          <div className="w-max px-4 lg:px-6">
             <TabsList variant="line" className="group-data-horizontal/tabs:h-12 px-0 pb-1">
               {TABS.map((tab) =>
                 slug ? (
