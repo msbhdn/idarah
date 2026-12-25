@@ -202,7 +202,7 @@ function ProkerFormBody({
                           <SelectGroup>
                             {activePeriods.map((p) => (
                               <SelectItem key={p.id} value={p.id}>
-                                {p.name}
+                                <span className="max-w-full whitespace-normal">{p.name}</span>
                               </SelectItem>
                             ))}
                           </SelectGroup>
@@ -235,7 +235,7 @@ function ProkerFormBody({
                           <SelectGroup>
                             {activeDepartments.map((d) => (
                               <SelectItem key={d.id} value={d.id}>
-                                {d.name}
+                                <span className="max-w-full whitespace-normal">{d.name}</span>
                               </SelectItem>
                             ))}
                           </SelectGroup>

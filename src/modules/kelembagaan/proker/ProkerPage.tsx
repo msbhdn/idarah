@@ -266,10 +266,12 @@ export function ProkerPage({
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  <SelectItem value={ALL_FILTER}>Semua Periode</SelectItem>
+                  <SelectItem value={ALL_FILTER}>
+                    <span className="max-w-full sm:max-w-53 whitespace-normal">Semua Periode</span>
+                  </SelectItem>
                   {periods.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
-                      {p.name}
+                      <span className="max-w-full sm:max-w-53 whitespace-normal">{p.name}</span>
                     </SelectItem>
                   ))}
                 </SelectGroup>
@@ -288,10 +290,12 @@ export function ProkerPage({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    <SelectItem value={ALL_FILTER}>Semua Bidang</SelectItem>
+                    <SelectItem value={ALL_FILTER}>
+                      <span className="max-w-full sm:max-w-53 whitespace-normal">Semua Bidang</span>
+                    </SelectItem>
                     {departments.map((d) => (
                       <SelectItem key={d.id} value={d.id}>
-                        {d.name}
+                        <span className="max-w-full sm:max-w-53 whitespace-normal">{d.name}</span>
                       </SelectItem>
                     ))}
                   </SelectGroup>
@@ -310,10 +314,14 @@ export function ProkerPage({
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  <SelectItem value={ALL_FILTER}>Semua Status</SelectItem>
+                  <SelectItem value={ALL_FILTER}>
+                    <span className="max-w-full sm:max-w-44 whitespace-normal">Semua Status</span>
+                  </SelectItem>
                   {STATUS_LIST.map((s) => (
                     <SelectItem key={s} value={s}>
-                      {WORK_PROGRAM_STATUS_LABELS[s]}
+                      <span className="max-w-full sm:max-w-44 whitespace-normal">
+                        {WORK_PROGRAM_STATUS_LABELS[s]}
+                      </span>
                     </SelectItem>
                   ))}
                 </SelectGroup>
