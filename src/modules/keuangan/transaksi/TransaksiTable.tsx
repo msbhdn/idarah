@@ -1,6 +1,22 @@
-import { ArrowRight, Ban, Lock, Paperclip, Pencil, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  Ban,
+  Lock,
+  MoreHorizontal,
+  Paperclip,
+  Pencil,
+  ShieldCheck,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -55,22 +71,24 @@ export function TransaksiTable({
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>No. &amp; Tanggal</TableHead>
-          <TableHead>Jenis &amp; Keterangan</TableHead>
-          <TableHead>Akun Kas</TableHead>
-          <TableHead>Pos Dana (ISAK 35)</TableHead>
-          <TableHead>Kategori / Proker</TableHead>
-          <TableHead className="text-right">Nominal</TableHead>
-          <TableHead>Status &amp; Verifikasi</TableHead>
-          <TableHead className="text-right">Aksi</TableHead>
+          <TableHead className="min-w-36">No. &amp; Tanggal</TableHead>
+          <TableHead className="min-w-60">Jenis &amp; Keterangan</TableHead>
+          <TableHead className="min-w-40">Akun Kas</TableHead>
+          <TableHead className="min-w-48">Pos Dana (ISAK 35)</TableHead>
+          <TableHead className="min-w-40">Kategori / Proker</TableHead>
+          <TableHead className="min-w-32 text-right">Nominal</TableHead>
+          <TableHead className="min-w-40">Status &amp; Verifikasi</TableHead>
+          <TableHead className="w-16 text-right">Aksi</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {transactions.map((tx) => {
           const isVoided = tx.status === "VOIDED";
+          const showVerify = canVerify && tx.status === "POSTED";
           const showEdit = canEdit && !tx.isPeriodLocked && canEditTransaction(tx);
           const showVoid = canVoid && !tx.isPeriodLocked && tx.status === "POSTED";
-          const showVerify = canVerify && tx.status === "POSTED";
+          const hasPrimaryActions = showVerify || showEdit;
+          const hasAnyAction = hasPrimaryActions || showVoid;
 
           return (
             <TableRow key={tx.id} className={isVoided ? "opacity-60" : ""}>
@@ -113,11 +131,11 @@ export function TransaksiTable({
                 )}
               </TableCell>
 
-              <TableCell className="text-xs">
+              <TableCell className="max-w-48 text-xs whitespace-normal">
                 {tx.type === "TRANSFER" && tx.destinationAccountName ? (
                   <div className="flex flex-wrap items-center gap-1">
                     <span>{tx.accountName}</span>
-                    <ArrowRight className="size-3 text-muted-foreground" />
+                    <ArrowRight className="size-3 shrink-0 text-muted-foreground" />
                     <span>{tx.destinationAccountName}</span>
                   </div>
                 ) : (
@@ -125,13 +143,13 @@ export function TransaksiTable({
                 )}
               </TableCell>
 
-              <TableCell className="text-xs">
+              <TableCell className="max-w-56 text-xs whitespace-normal">
                 <div className="flex flex-col gap-1">
                   <div className="flex flex-wrap items-center gap-1">
                     <span className="font-medium">{tx.fundName}</span>
                     {tx.type === "TRANSFER" && tx.destinationFundName && (
                       <>
-                        <ArrowRight className="size-3 text-muted-foreground" />
+                        <ArrowRight className="size-3 shrink-0 text-muted-foreground" />
                         <span className="font-medium">{tx.destinationFundName}</span>
                       </>
                     )}
@@ -159,7 +177,7 @@ export function TransaksiTable({
                 </div>
               </TableCell>
 
-              <TableCell className="text-xs">
+              <TableCell className="max-w-48 text-xs whitespace-normal">
                 <div>{tx.categoryName ?? (tx.type === "TRANSFER" ? "Mutasi Kas" : "-")}</div>
                 {tx.workProgramTitle && (
                   <div className="text-muted-foreground">Proker: {tx.workProgramTitle}</div>
@@ -174,7 +192,7 @@ export function TransaksiTable({
                 {formatRupiah(tx.amount)}
               </TableCell>
 
-              <TableCell className="text-xs">
+              <TableCell className="max-w-48 text-xs whitespace-normal">
                 <div className="flex flex-col gap-1">
                   <Badge variant={isVoided ? "destructive" : "outline"}>
                     {TX_STATUS_LABELS[tx.status]}
@@ -185,49 +203,56 @@ export function TransaksiTable({
                     </Badge>
                   )}
                   {tx.verificationNote && (
-                    <div className="max-w-44 whitespace-normal text-muted-foreground">
-                      {tx.verificationNote}
-                    </div>
+                    <div className="text-muted-foreground">{tx.verificationNote}</div>
                   )}
                 </div>
               </TableCell>
 
               <TableCell className="text-right">
-                <div className="flex flex-wrap justify-end gap-1">
-                  {showVerify && (
-                    <Button
-                      variant="outline"
-                      size="icon-sm"
-                      onClick={() => onVerify(tx)}
-                      aria-label={`Verifikasi ${tx.txNumber}`}
-                      title="Verifikasi pengawas"
+                {!hasAnyAction ? (
+                  <span className="text-muted-foreground">-</span>
+                ) : (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`Aksi untuk ${tx.txNumber}`}
+                        />
+                      }
                     >
-                      <ShieldCheck />
-                    </Button>
-                  )}
-                  {showEdit && (
-                    <Button
-                      variant="outline"
-                      size="icon-sm"
-                      onClick={() => onEdit(tx)}
-                      aria-label={`Edit ${tx.txNumber}`}
-                      title="Edit transaksi"
-                    >
-                      <Pencil />
-                    </Button>
-                  )}
-                  {showVoid && (
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => onVoid(tx)}
-                      aria-label={`Void ${tx.txNumber}`}
-                      title="Batalkan (Void)"
-                    >
-                      <Ban className="text-destructive" />
-                    </Button>
-                  )}
-                </div>
+                      <MoreHorizontal />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-48">
+                      {hasPrimaryActions && (
+                        <DropdownMenuGroup>
+                          {showVerify && (
+                            <DropdownMenuItem onClick={() => onVerify(tx)}>
+                              <ShieldCheck />
+                              <span>Verifikasi</span>
+                            </DropdownMenuItem>
+                          )}
+                          {showEdit && (
+                            <DropdownMenuItem onClick={() => onEdit(tx)}>
+                              <Pencil />
+                              <span>Edit Transaksi</span>
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuGroup>
+                      )}
+                      {hasPrimaryActions && showVoid && <DropdownMenuSeparator />}
+                      {showVoid && (
+                        <DropdownMenuGroup>
+                          <DropdownMenuItem variant="destructive" onClick={() => onVoid(tx)}>
+                            <Ban />
+                            <span>Batalkan (Void)</span>
+                          </DropdownMenuItem>
+                        </DropdownMenuGroup>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
               </TableCell>
             </TableRow>
           );
