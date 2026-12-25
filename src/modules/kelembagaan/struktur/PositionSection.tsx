@@ -1,5 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { HeadingSmall } from "@/components/heading-small";
 import { Alert } from "@/components/ui/alert";
@@ -15,6 +15,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
   Select,
@@ -58,7 +64,26 @@ export function PositionSection({
 }) {
   const router = useRouter();
   const { busy, run } = useServerAction();
+  const [searchQuery, setSearchQuery] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<CommitteePositionItem | null>(null);
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredPositions = normalizedQuery
+    ? positions.filter((pos) =>
+        [
+          pos.positionTitle,
+          pos.fullName,
+          pos.phone,
+          pos.departmentName ?? "Pengurus Inti",
+          pos.linkedUserName,
+          pos.linkedUserEmail,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase()
+          .includes(normalizedQuery)
+      )
+    : positions;
 
   const periodItems: Record<string, string> = Object.fromEntries(
     periods.map((p) => [p.id, `${p.name} (${BOARD_PERIOD_STATUS_LABELS[p.status]})`])
@@ -103,41 +128,68 @@ export function PositionSection({
           title="Struktur Pengurus"
           description="Jabatan SK DKM per periode (terpisah dari role akses login aplikasi)"
         />
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          {periods.length > 0 && (
-            <Select
-              items={periodItems}
-              value={selectedPeriod?.id ?? null}
-              onValueChange={(v) => {
-                if (v) handleSelectPeriod(v);
-              }}
-            >
-              <SelectTrigger className="w-full sm:w-56">
-                <SelectValue placeholder="Pilih periode" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {periods.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {p.name} ({BOARD_PERIOD_STATUS_LABELS[p.status]})
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          )}
-          {canEditSelectedPeriod && (
-            <Button onClick={onCreate}>
-              <Plus data-icon="inline-start" />
-              <span>Tambah Jabatan</span>
-            </Button>
-          )}
-        </div>
+        {canEditSelectedPeriod && (
+          <Button onClick={onCreate}>
+            <Plus data-icon="inline-start" />
+            <span>Tambah Jabatan</span>
+          </Button>
+        )}
       </div>
 
       {selectedPeriod?.status === "ARCHIVED" && (
         <Alert>Periode ini sudah diarsipkan sehingga struktur pengurus bersifat baca-saja.</Alert>
       )}
+
+      <div className="flex flex-col gap-2 @2xl:flex-row @2xl:items-center">
+        <InputGroup className="w-full @2xl:w-auto @2xl:flex-1">
+          <InputGroupAddon align="inline-start">
+            <Search />
+          </InputGroupAddon>
+          <InputGroupInput
+            type="text"
+            placeholder="Cari jabatan, nama pengurus, atau bidang..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Cari jabatan, nama pengurus, atau bidang"
+          />
+          {searchQuery && (
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton
+                size="icon-xs"
+                aria-label="Hapus pencarian"
+                onClick={() => setSearchQuery("")}
+              >
+                <X />
+              </InputGroupButton>
+            </InputGroupAddon>
+          )}
+        </InputGroup>
+
+        {periods.length > 0 && (
+          <Select
+            items={periodItems}
+            value={selectedPeriod?.id ?? null}
+            onValueChange={(v) => {
+              if (v) handleSelectPeriod(v);
+            }}
+          >
+            <SelectTrigger className="w-full @2xl:w-56 @2xl:shrink-0">
+              <SelectValue placeholder="Pilih periode" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {periods.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    <span className="max-w-full @2xl:max-w-56 whitespace-normal">
+                      {p.name} ({BOARD_PERIOD_STATUS_LABELS[p.status]})
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        )}
+      </div>
 
       <ScrollArea className="w-full rounded-xl border shadow-xs">
         <div className="min-w-full w-max px-3 py-1.5 pb-2 **:data-[slot=table-container]:overflow-visible">
@@ -155,36 +207,43 @@ export function PositionSection({
                 Tambahkan jabatan pengurus untuk periode <strong>{selectedPeriod?.name}</strong>.
               </p>
             </div>
+          ) : filteredPositions.length === 0 ? (
+            <div className="grid gap-0.5 px-8 pt-4 pb-3.5 text-center">
+              <p className="text-sm">Tidak ada jabatan pengurus yang cocok.</p>
+              <p className="text-xs text-muted-foreground">
+                Ubah kata kunci pencarian atau pilih periode lain untuk melihat data pengurus.
+              </p>
+            </div>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="min-w-45">Jabatan</TableHead>
-                  <TableHead className="min-w-45">Nama Pengurus</TableHead>
-                  <TableHead className="min-w-36">Bidang</TableHead>
-                  <TableHead className="min-w-50">Akun Sistem</TableHead>
+                  <TableHead>Jabatan</TableHead>
+                  <TableHead>Nama Pengurus</TableHead>
+                  <TableHead>Bidang</TableHead>
+                  <TableHead>Akun Sistem</TableHead>
                   <TableHead className="w-24">Publik</TableHead>
-                  {canEditSelectedPeriod && (
-                    <TableHead className="min-w-28 text-right">Aksi</TableHead>
-                  )}
+                  {canEditSelectedPeriod && <TableHead className="w-20 text-right">Aksi</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {positions.map((pos) => (
+                {filteredPositions.map((pos) => (
                   <TableRow key={pos.id}>
-                    <TableCell className="font-medium">{pos.positionTitle}</TableCell>
-                    <TableCell>
+                    <TableCell className="max-w-50 whitespace-normal font-medium">
+                      {pos.positionTitle}
+                    </TableCell>
+                    <TableCell className="max-w-50 whitespace-normal">
                       <div>{pos.fullName}</div>
                       {pos.phone && (
                         <div className="text-xs text-muted-foreground">{pos.phone}</div>
                       )}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="max-w-50 whitespace-normal">
                       {pos.departmentName ?? (
                         <span className="text-muted-foreground">Pengurus Inti</span>
                       )}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="max-w-50 whitespace-normal">
                       {pos.linkedUserName ? (
                         <div>
                           <div>{pos.linkedUserName}</div>
@@ -195,7 +254,7 @@ export function PositionSection({
                       )}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={pos.isPublic ? "secondary" : "outline"}>
+                      <Badge variant={pos.isPublic ? "default" : "outline"}>
                         {pos.isPublic ? "Tampil" : "Internal"}
                       </Badge>
                     </TableCell>

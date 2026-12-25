@@ -38,7 +38,7 @@ export function DepartmentSection({
           </p>
         </div>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {departments.map((d) => (
             <div key={d.id} className="flex flex-col gap-2 rounded-xl border bg-card p-4 shadow-xs">
               <div className="flex items-start justify-between gap-2">
