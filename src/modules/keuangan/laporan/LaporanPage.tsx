@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { FinanceReportData, FinanceReportType } from "@/types/keuangan";
 import { getCurrentJakartaYearMonth, MONTH_LABELS } from "../rules";
 import { FridayReportView } from "./FridayReportView";
@@ -142,33 +142,23 @@ export function LaporanPage({
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          className="inline-flex flex-wrap gap-1 rounded-lg bg-muted p-1"
-          role="tablist"
-          aria-label="Jenis Laporan Keuangan"
-        >
-          {allowedTypes.map((type) => {
-            const active = type === activeType;
-            return (
-              <button
-                key={type}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => updateSearch({ type })}
-                className={cn(
-                  "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-                  active
-                    ? "bg-background text-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {REPORT_TYPE_LABELS[type]}
-              </button>
-            );
-          })}
+        <div className="no-scrollbar max-w-full overflow-x-auto">
+          <Tabs
+            value={activeType}
+            onValueChange={(v) => {
+              if (v) updateSearch({ type: v as FinanceReportType });
+            }}
+          >
+            <TabsList aria-label="Jenis Laporan Keuangan">
+              {allowedTypes.map((type) => (
+                <TabsTrigger key={type} value={type}>
+                  {REPORT_TYPE_LABELS[type]}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
         </div>
 
         {canExport && (
@@ -192,7 +182,7 @@ export function LaporanPage({
       </div>
 
       <Card>
-        <CardContent className="pt-6">
+        <CardContent>
           {report.reportType === "friday" && (
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-1.5">
@@ -200,6 +190,7 @@ export function LaporanPage({
                 <Input
                   id="laporan-friday-date"
                   type="date"
+                  className="appearance-none max-w-full"
                   value={report.fridayDate}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -218,6 +209,7 @@ export function LaporanPage({
                 <Input
                   id="laporan-friday-from"
                   type="date"
+                  className="appearance-none max-w-full"
                   value={report.fromDate}
                   max={report.toDate}
                   onChange={(e) => {
@@ -237,6 +229,7 @@ export function LaporanPage({
                 <Input
                   id="laporan-friday-to"
                   type="date"
+                  className="appearance-none max-w-full"
                   value={report.toDate}
                   min={report.fromDate}
                   onChange={(e) => {
@@ -277,7 +270,7 @@ export function LaporanPage({
                     <SelectGroup>
                       {Object.entries(monthItems).map(([value, label]) => (
                         <SelectItem key={value} value={value}>
-                          {label}
+                          <span className="max-w-full whitespace-normal">{label}</span>
                         </SelectItem>
                       ))}
                     </SelectGroup>
@@ -305,7 +298,7 @@ export function LaporanPage({
                     <SelectGroup>
                       {Object.entries(yearItems).map(([value, label]) => (
                         <SelectItem key={value} value={value}>
-                          {label}
+                          <span className="max-w-full whitespace-normal">{label}</span>
                         </SelectItem>
                       ))}
                     </SelectGroup>
@@ -333,7 +326,7 @@ export function LaporanPage({
                   <SelectGroup>
                     {Object.entries(yearItems).map(([value, label]) => (
                       <SelectItem key={value} value={value}>
-                        {label}
+                        <span className="max-w-full whitespace-normal">{label}</span>
                       </SelectItem>
                     ))}
                   </SelectGroup>
@@ -349,6 +342,7 @@ export function LaporanPage({
                 <Input
                   id="laporan-isak-from"
                   type="date"
+                  className="appearance-none max-w-full"
                   value={report.fromDate}
                   max={report.toDate}
                   onChange={(e) => {
@@ -367,6 +361,7 @@ export function LaporanPage({
                 <Input
                   id="laporan-isak-to"
                   type="date"
+                  className="appearance-none max-w-full"
                   value={report.toDate}
                   min={report.fromDate}
                   onChange={(e) => {
@@ -404,7 +399,7 @@ export function LaporanPage({
                   <SelectGroup>
                     {Object.entries(periodItems).map(([value, label]) => (
                       <SelectItem key={value} value={value}>
-                        {label}
+                        <span className="max-w-full whitespace-normal">{label}</span>
                       </SelectItem>
                     ))}
                   </SelectGroup>
