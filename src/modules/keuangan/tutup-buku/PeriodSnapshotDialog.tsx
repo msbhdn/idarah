@@ -71,7 +71,11 @@ export function PeriodSnapshotDialog({
               <div className="grid gap-4 rounded-xl border p-4 sm:grid-cols-3">
                 <div>
                   <div className="text-xs text-muted-foreground">Total Saldo Akhir</div>
-                  <div className="font-semibold tabular-nums">
+                  <div
+                    className={`font-semibold tabular-nums ${
+                      snapshot.totalBalance < 0 ? "text-destructive" : ""
+                    }`}
+                  >
                     {formatRupiah(snapshot.totalBalance)}
                   </div>
                 </div>

@@ -96,7 +96,7 @@ export function TutupBukuPage({
                 if (v) setYearFilter(v);
               }}
             >
-              <SelectTrigger className="w-full md:w-44">
+              <SelectTrigger className="w-full md:w-44" aria-label="Filter tahun tutup buku">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

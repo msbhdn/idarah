@@ -250,7 +250,7 @@ export function LaporanPage({
           {report.reportType === "monthly" && (
             <div className="flex flex-wrap gap-4">
               <div className="space-y-1.5">
-                <Label>Bulan</Label>
+                <Label htmlFor="laporan-monthly-month">Bulan</Label>
                 <Select
                   value={String(report.month ?? getCurrentJakartaYearMonth().month)}
                   items={monthItems}
@@ -263,7 +263,7 @@ export function LaporanPage({
                     });
                   }}
                 >
-                  <SelectTrigger className="w-44">
+                  <SelectTrigger id="laporan-monthly-month" className="w-44">
                     <SelectValue placeholder="Pilih Bulan" />
                   </SelectTrigger>
                   <SelectContent>
@@ -278,7 +278,7 @@ export function LaporanPage({
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label>Tahun</Label>
+                <Label htmlFor="laporan-monthly-year">Tahun</Label>
                 <Select
                   value={String(report.year)}
                   items={yearItems}
@@ -291,7 +291,7 @@ export function LaporanPage({
                     });
                   }}
                 >
-                  <SelectTrigger className="w-32">
+                  <SelectTrigger id="laporan-monthly-year" className="w-32">
                     <SelectValue placeholder="Pilih Tahun" />
                   </SelectTrigger>
                   <SelectContent>
@@ -310,7 +310,7 @@ export function LaporanPage({
 
           {report.reportType === "annual" && (
             <div className="space-y-1.5">
-              <Label>Tahun</Label>
+              <Label htmlFor="laporan-annual-year">Tahun</Label>
               <Select
                 value={String(report.year)}
                 items={yearItems}
@@ -319,7 +319,7 @@ export function LaporanPage({
                   updateSearch({ type: "annual", year: Number(value) });
                 }}
               >
-                <SelectTrigger className="w-36">
+                <SelectTrigger id="laporan-annual-year" className="w-36">
                   <SelectValue placeholder="Pilih Tahun" />
                 </SelectTrigger>
                 <SelectContent>
@@ -380,7 +380,7 @@ export function LaporanPage({
 
           {report.reportType === "proker" && (
             <div className="space-y-1.5">
-              <Label>Periode Kepengurusan</Label>
+              <Label htmlFor="laporan-proker-period">Periode Kepengurusan</Label>
               <Select
                 value={report.boardPeriodId ?? ALL_PERIODS}
                 items={periodItems}
@@ -392,7 +392,7 @@ export function LaporanPage({
                   updateSearch({ type: "proker", boardPeriodId: value });
                 }}
               >
-                <SelectTrigger className="w-72">
+                <SelectTrigger id="laporan-proker-period" className="w-full sm:w-72">
                   <SelectValue placeholder="Pilih Periode" />
                 </SelectTrigger>
                 <SelectContent>

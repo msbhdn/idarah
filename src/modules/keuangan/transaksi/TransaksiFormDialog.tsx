@@ -394,7 +394,7 @@ function TransaksiFormBody({
                       <FieldLabel htmlFor="tx-amount">Nominal (Rp)</FieldLabel>
                       <NumberInput
                         id="tx-amount"
-                        min={1}
+                        min={0}
                         value={field.state.value}
                         onBlur={field.handleBlur}
                         onValueChange={field.handleChange}

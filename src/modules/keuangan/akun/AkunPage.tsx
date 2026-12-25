@@ -41,18 +41,18 @@ export function AkunPage({
     return haystack.includes(normalizedQuery);
   });
 
-  const totalBalance = filtered.reduce((sum, a) => sum + a.balance, 0);
-  const cashBalance = filtered
+  const totalBalance = accounts.reduce((sum, a) => sum + a.balance, 0);
+  const cashBalance = accounts
     .filter((a) => a.accountType === "CASH")
     .reduce((sum, a) => sum + a.balance, 0);
-  const bankBalance = filtered
+  const bankBalance = accounts
     .filter((a) => a.accountType === "BANK")
     .reduce((sum, a) => sum + a.balance, 0);
-  const ewalletBalance = filtered
+  const ewalletBalance = accounts
     .filter((a) => a.accountType === "EWALLET")
     .reduce((sum, a) => sum + a.balance, 0);
-  const activeCount = filtered.filter((a) => a.isActive).length;
-  const inactiveCount = filtered.length - activeCount;
+  const activeCount = accounts.filter((a) => a.isActive).length;
+  const inactiveCount = accounts.length - activeCount;
 
   function openCreate() {
     setEditing(null);
@@ -115,7 +115,7 @@ export function AkunPage({
         <Card>
           <CardHeader>
             <CardDescription>Total Akun Kas</CardDescription>
-            <CardTitle className="text-xl tabular-nums">{filtered.length} Akun</CardTitle>
+            <CardTitle className="text-xl tabular-nums">{accounts.length} Akun</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 gap-2 border-t pt-3 text-xs">

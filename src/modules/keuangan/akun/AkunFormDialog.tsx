@@ -370,7 +370,6 @@ function CreateAkunFormBody({
                                 <ComboboxInput
                                   id="acc-opening-fund"
                                   placeholder="Cari atau pilih pos dana aktif"
-                                  showClear
                                   onBlur={field.handleBlur}
                                   aria-invalid={isInvalid}
                                 />
@@ -383,7 +382,9 @@ function CreateAkunFormBody({
                                   <ComboboxList>
                                     {(item: ComboboxOption) => (
                                       <ComboboxItem key={item.value} value={item}>
-                                        {item.label}
+                                        <span className="max-w-full whitespace-normal">
+                                          {item.label}
+                                        </span>
                                       </ComboboxItem>
                                     )}
                                   </ComboboxList>

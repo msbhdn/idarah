@@ -303,7 +303,7 @@ export function TransaksiPage({
                 if (v) setTypeFilter(v);
               }}
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger className="w-full" aria-label="Filter jenis transaksi">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -331,7 +331,7 @@ export function TransaksiPage({
                 if (v) setFundFilter(v);
               }}
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger className="w-full" aria-label="Filter pos dana">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -355,7 +355,7 @@ export function TransaksiPage({
                 if (v) setAccountFilter(v);
               }}
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger className="w-full" aria-label="Filter akun kas">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -379,7 +379,7 @@ export function TransaksiPage({
                 if (v) setVerificationFilter(v);
               }}
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger className="w-full" aria-label="Filter status verifikasi">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -413,7 +413,7 @@ export function TransaksiPage({
                 if (v) setStatusFilter(v);
               }}
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger className="w-full" aria-label="Filter status transaksi">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
