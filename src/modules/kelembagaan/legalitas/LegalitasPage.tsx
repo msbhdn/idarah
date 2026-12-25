@@ -1,4 +1,4 @@
-import { AlertTriangle, ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, ExternalLink, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { HeadingSmall } from "@/components/heading-small";
 import { Alert } from "@/components/ui/alert";
@@ -14,6 +14,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
   Select,
@@ -71,6 +77,7 @@ export function LegalitasPage({
   documents: LegalDocumentItem[];
 }) {
   const { busy, run } = useServerAction();
+  const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>(ALL_FILTER);
   const [expiryFilter, setExpiryFilter] = useState<string>(ALL_FILTER);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -80,9 +87,15 @@ export function LegalitasPage({
   const expiredCount = documents.filter((d) => d.expiryStatus === "EXPIRED").length;
   const soonCount = documents.filter((d) => d.expiryStatus === "EXPIRING_SOON").length;
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredDocs = documents.filter((d) => {
     if (categoryFilter !== ALL_FILTER && d.category !== categoryFilter) return false;
     if (expiryFilter !== ALL_FILTER && d.expiryStatus !== expiryFilter) return false;
+    if (normalizedQuery) {
+      const matchesTitle = d.title.toLowerCase().includes(normalizedQuery);
+      const matchesNumber = (d.documentNumber ?? "").toLowerCase().includes(normalizedQuery);
+      if (!matchesTitle && !matchesNumber) return false;
+    }
     return true;
   });
 
@@ -147,47 +160,89 @@ export function LegalitasPage({
         </Alert>
       )}
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <Select
-          items={CATEGORY_FILTER_ITEMS}
-          value={categoryFilter}
-          onValueChange={(v) => {
-            if (v) setCategoryFilter(v);
-          }}
-        >
-          <SelectTrigger className="w-full sm:w-52">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              <SelectItem value={ALL_FILTER}>Semua Kategori</SelectItem>
-              {LEGAL_CATEGORIES.map((c) => (
-                <SelectItem key={c} value={c}>
-                  {LEGAL_CATEGORY_LABELS[c]}
+      <div className="flex flex-col gap-2 @3xl:flex-row @3xl:items-center">
+        <InputGroup className="w-full @3xl:w-auto @3xl:flex-1">
+          <InputGroupAddon align="inline-start">
+            <Search />
+          </InputGroupAddon>
+          <InputGroupInput
+            type="text"
+            placeholder="Cari judul atau nomor dokumen..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Cari judul atau nomor dokumen"
+          />
+          {searchQuery && (
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton
+                size="icon-xs"
+                aria-label="Hapus pencarian"
+                onClick={() => setSearchQuery("")}
+              >
+                <X />
+              </InputGroupButton>
+            </InputGroupAddon>
+          )}
+        </InputGroup>
+
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center @3xl:shrink-0 @3xl:flex-nowrap">
+          <Select
+            items={CATEGORY_FILTER_ITEMS}
+            value={categoryFilter}
+            onValueChange={(v) => {
+              if (v) setCategoryFilter(v);
+            }}
+          >
+            <SelectTrigger className="w-full sm:w-45">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value={ALL_FILTER}>
+                  <span className="max-w-full sm:max-w-45 whitespace-normal">Semua Kategori</span>
                 </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-        <Select
-          items={EXPIRY_FILTER_ITEMS}
-          value={expiryFilter}
-          onValueChange={(v) => {
-            if (v) setExpiryFilter(v);
-          }}
-        >
-          <SelectTrigger className="w-full sm:w-52">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              <SelectItem value={ALL_FILTER}>Semua Status Berlaku</SelectItem>
-              <SelectItem value="EXPIRED">Kedaluwarsa</SelectItem>
-              <SelectItem value="EXPIRING_SOON">Segera Berakhir (&lt;= 60 hari)</SelectItem>
-              <SelectItem value="VALID">Berlaku</SelectItem>
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+                {LEGAL_CATEGORIES.map((c) => (
+                  <SelectItem key={c} value={c}>
+                    <span className="max-w-full sm:max-w-45 whitespace-normal">
+                      {LEGAL_CATEGORY_LABELS[c]}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+          <Select
+            items={EXPIRY_FILTER_ITEMS}
+            value={expiryFilter}
+            onValueChange={(v) => {
+              if (v) setExpiryFilter(v);
+            }}
+          >
+            <SelectTrigger className="w-full sm:w-60">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value={ALL_FILTER}>
+                  <span className="max-w-full sm:max-w-60 whitespace-normal">
+                    Semua Status Berlaku
+                  </span>
+                </SelectItem>
+                <SelectItem value="EXPIRED">
+                  <span className="max-w-full sm:max-w-60 whitespace-normal">Kedaluwarsa</span>
+                </SelectItem>
+                <SelectItem value="EXPIRING_SOON">
+                  <span className="max-w-full sm:max-w-60 whitespace-normal">
+                    Segera Berakhir (&lt;= 60 hari)
+                  </span>
+                </SelectItem>
+                <SelectItem value="VALID">
+                  <span className="max-w-full sm:max-w-60 whitespace-normal">Berlaku</span>
+                </SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       <ScrollArea className="w-full rounded-xl border shadow-xs">
@@ -202,27 +257,27 @@ export function LegalitasPage({
               <p className="text-xs text-muted-foreground">
                 {documents.length === 0
                   ? "Tambahkan dokumen legalitas masjid untuk menyimpan arsip secara aman."
-                  : "Ubah pilihan filter kategori atau status berlaku untuk melihat dokumen lain."}
+                  : "Ubah kata kunci pencarian atau filter kategori dan status berlaku untuk melihat dokumen lain."}
               </p>
             </div>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="min-w-56">Dokumen</TableHead>
-                  <TableHead className="min-w-36">Kategori</TableHead>
-                  <TableHead className="min-w-36">Berlaku s/d</TableHead>
-                  <TableHead className="w-32">Status</TableHead>
-                  <TableHead className="min-w-40">Lampiran</TableHead>
+                  <TableHead>Dokumen</TableHead>
+                  <TableHead>Kategori</TableHead>
+                  <TableHead>Berlaku s/d</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Lampiran</TableHead>
                   {(canUpdate || canDelete) && (
-                    <TableHead className="min-w-28 text-right">Aksi</TableHead>
+                    <TableHead className="w-24 text-right">Aksi</TableHead>
                   )}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredDocs.map((doc) => (
                   <TableRow key={doc.id}>
-                    <TableCell>
+                    <TableCell className="max-w-60 whitespace-normal">
                       <div className="font-medium">{doc.title}</div>
                       <div className="text-xs text-muted-foreground">
                         {doc.documentNumber || "Tanpa nomor"}
@@ -269,10 +324,10 @@ export function LegalitasPage({
                           rel="noreferrer"
                           className="inline-flex items-center gap-1 text-primary hover:underline"
                         >
-                          <span className="max-w-36 truncate">
+                          <span className="max-w-40 truncate">
                             {doc.fileName ?? "Lihat Berkas"}
                           </span>
-                          <ExternalLink className="size-3 shrink-0" />
+                          <ExternalLink className="size-4 shrink-0" />
                         </a>
                       ) : (
                         <span className="text-muted-foreground">-</span>

@@ -193,7 +193,9 @@ function LegalDocumentFormBody({
                           <SelectGroup>
                             {LEGAL_CATEGORIES.map((c) => (
                               <SelectItem key={c} value={c}>
-                                {LEGAL_CATEGORY_LABELS[c]}
+                                <span className="max-w-full whitespace-normal">
+                                  {LEGAL_CATEGORY_LABELS[c]}
+                                </span>
                               </SelectItem>
                             ))}
                           </SelectGroup>
