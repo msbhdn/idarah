@@ -1,8 +1,18 @@
 import { Eye, Lock, Unlock } from "lucide-react";
 import { useState } from "react";
+import { HeadingSmall } from "@/components/heading-small";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
 import {
   Table,
   TableBody,
@@ -17,6 +27,8 @@ import { isFutureMonth, MONTH_LABELS, PERIOD_LOCK_STATUS_LABELS } from "../rules
 import { ClosePeriodDialog } from "./ClosePeriodDialog";
 import { PeriodSnapshotDialog } from "./PeriodSnapshotDialog";
 import { UnlockPeriodDialog } from "./UnlockPeriodDialog";
+
+const ALL_YEARS = "ALL";
 
 function lockStatusLabel(status: MonthVerificationSummary["lockStatus"]): string {
   if (status === "OPEN") return "Terbuka";
@@ -44,143 +56,207 @@ export function TutupBukuPage({
   locks: PeriodLockItem[];
   monthSummaries: MonthVerificationSummary[];
 }) {
+  const [yearFilter, setYearFilter] = useState<string>(ALL_YEARS);
   const [closeTarget, setCloseTarget] = useState<MonthVerificationSummary | null>(null);
   const [unlockTarget, setUnlockTarget] = useState<MonthVerificationSummary | null>(null);
   const [snapshotLock, setSnapshotLock] = useState<PeriodLockItem | null>(null);
+
+  const years = Array.from(new Set(monthSummaries.map((s) => s.year))).sort((a, b) => b - a);
+  const effectiveYearFilter =
+    years.length > 1 && yearFilter !== ALL_YEARS && years.includes(Number(yearFilter))
+      ? yearFilter
+      : ALL_YEARS;
+
+  const yearItems: Record<string, string> = {
+    [ALL_YEARS]: "Semua Tahun",
+    ...Object.fromEntries(years.map((y) => [String(y), String(y)])),
+  };
+
+  const filteredSummaries =
+    effectiveYearFilter === ALL_YEARS
+      ? monthSummaries
+      : monthSummaries.filter((s) => String(s.year) === effectiveYearFilter);
 
   const lockByKey = new Map<string, PeriodLockItem>(locks.map((l) => [`${l.year}-${l.month}`, l]));
   const unlockedLocks = locks.filter((l) => l.status === "UNLOCKED");
 
   return (
-    <div className="flex flex-col gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Tutup Buku Bulanan</CardTitle>
-          <CardDescription>
-            Kunci periode bulanan untuk mencegah perubahan/penambahan/void transaksi retroaktif.
-            Pengawas tetap dapat memverifikasi transaksi pada bulan yang sudah terkunci.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Periode</TableHead>
-                <TableHead className="text-right">Pemasukan</TableHead>
-                <TableHead className="text-right">Pengeluaran</TableHead>
-                <TableHead>Verifikasi Pengawas</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Aksi</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {monthSummaries.map((summary) => {
-                const key = `${summary.year}-${summary.month}`;
-                const lock = lockByKey.get(key) ?? null;
-                const future = isFutureMonth(summary.year, summary.month);
+    <div className="flex flex-col gap-8">
+      <section className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <HeadingSmall
+            title="Tutup Buku Bulanan"
+            description="Kunci periode bulanan untuk mencegah perubahan/penambahan/void transaksi retroaktif. Pengawas tetap dapat memverifikasi transaksi pada bulan yang sudah terkunci."
+          />
+          {years.length > 1 && (
+            <Select
+              items={yearItems}
+              value={effectiveYearFilter}
+              onValueChange={(v) => {
+                if (v) setYearFilter(v);
+              }}
+            >
+              <SelectTrigger className="w-full md:w-44">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value={ALL_YEARS}>
+                    <span className="max-w-full whitespace-normal">Semua Tahun</span>
+                  </SelectItem>
+                  {years.map((y) => (
+                    <SelectItem key={y} value={String(y)}>
+                      <span className="max-w-full whitespace-normal">{y}</span>
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          )}
+        </div>
 
-                return (
-                  <TableRow key={key}>
-                    <TableCell className="font-medium whitespace-nowrap">
-                      {MONTH_LABELS[summary.month]} {summary.year}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums whitespace-nowrap">
-                      {formatRupiah(summary.monthlyIncome)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums whitespace-nowrap">
-                      {formatRupiah(summary.monthlyExpense)}
-                    </TableCell>
-                    <TableCell className="text-xs">
-                      {summary.totalPosted === 0 ? (
-                        <span className="text-muted-foreground">Belum ada transaksi</span>
-                      ) : (
-                        <div className="flex flex-wrap gap-1">
-                          <Badge variant="outline">{summary.verified} verif</Badge>
-                          {summary.unverified > 0 && (
-                            <Badge variant="secondary">{summary.unverified} belum</Badge>
-                          )}
-                          {summary.needsClarification > 0 && (
-                            <Badge variant="destructive">
-                              {summary.needsClarification} klarifikasi
-                            </Badge>
-                          )}
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={lockStatusVariant(summary.lockStatus)}>
-                        {lockStatusLabel(summary.lockStatus)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex flex-wrap justify-end gap-1">
-                        {lock && (
-                          <Button variant="outline" size="sm" onClick={() => setSnapshotLock(lock)}>
-                            <Eye data-icon="inline-start" />
-                            <span>Lihat Snapshot</span>
-                          </Button>
-                        )}
-                        {canClose && summary.lockStatus !== "LOCKED" && !future && (
-                          <Button size="sm" onClick={() => setCloseTarget(summary)}>
-                            <Lock data-icon="inline-start" />
-                            <span>Tutup Buku</span>
-                          </Button>
-                        )}
-                        {canUnlock && summary.lockStatus === "LOCKED" && (
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => setUnlockTarget(summary)}
-                          >
-                            <Unlock data-icon="inline-start" />
-                            <span>Buka Kembali</span>
-                          </Button>
-                        )}
-                      </div>
-                    </TableCell>
+        <ScrollArea className="w-full rounded-xl border shadow-xs">
+          <div className="min-w-full w-max px-3 py-1.5 pb-2 **:data-[slot=table-container]:overflow-visible">
+            {filteredSummaries.length === 0 ? (
+              <div className="grid gap-0.5 px-8 pt-4 pb-3.5 text-center">
+                <p className="text-sm">Belum ada periode tutup buku.</p>
+                <p className="text-xs text-muted-foreground">
+                  Ringkasan bulanan akan tampil setelah data periode tersedia.
+                </p>
+              </div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="min-w-36">Periode</TableHead>
+                    <TableHead className="min-w-32 text-right">Pemasukan</TableHead>
+                    <TableHead className="min-w-32 text-right">Pengeluaran</TableHead>
+                    <TableHead className="min-w-44">Verifikasi Pengawas</TableHead>
+                    <TableHead className="min-w-24">Status</TableHead>
+                    <TableHead className="min-w-48 text-right">Aksi</TableHead>
                   </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+                </TableHeader>
+                <TableBody>
+                  {filteredSummaries.map((summary) => {
+                    const key = `${summary.year}-${summary.month}`;
+                    const lock = lockByKey.get(key) ?? null;
+                    const future = isFutureMonth(summary.year, summary.month);
+
+                    return (
+                      <TableRow key={key}>
+                        <TableCell className="font-medium whitespace-nowrap">
+                          {MONTH_LABELS[summary.month]} {summary.year}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums whitespace-nowrap">
+                          {formatRupiah(summary.monthlyIncome)}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums whitespace-nowrap">
+                          {formatRupiah(summary.monthlyExpense)}
+                        </TableCell>
+                        <TableCell className="text-xs">
+                          {summary.totalPosted === 0 ? (
+                            <span className="text-muted-foreground">Belum ada transaksi</span>
+                          ) : (
+                            <div className="flex flex-wrap gap-1">
+                              <Badge variant="outline">{summary.verified} verif</Badge>
+                              {summary.unverified > 0 && (
+                                <Badge variant="secondary">{summary.unverified} belum</Badge>
+                              )}
+                              {summary.needsClarification > 0 && (
+                                <Badge variant="destructive">
+                                  {summary.needsClarification} klarifikasi
+                                </Badge>
+                              )}
+                            </div>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={lockStatusVariant(summary.lockStatus)}>
+                            {lockStatusLabel(summary.lockStatus)}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-2">
+                            {lock && (
+                              <Button
+                                variant="outline"
+                                size="xs"
+                                onClick={() => setSnapshotLock(lock)}
+                              >
+                                <Eye data-icon="inline-start" />
+                                <span>Lihat Snapshot</span>
+                              </Button>
+                            )}
+                            {canClose && summary.lockStatus !== "LOCKED" && !future && (
+                              <Button size="xs" onClick={() => setCloseTarget(summary)}>
+                                <Lock data-icon="inline-start" />
+                                <span>Tutup Buku</span>
+                              </Button>
+                            )}
+                            {canUnlock && summary.lockStatus === "LOCKED" && (
+                              <Button
+                                variant="destructive"
+                                size="xs"
+                                onClick={() => setUnlockTarget(summary)}
+                              >
+                                <Unlock data-icon="inline-start" />
+                                <span>Buka Kembali</span>
+                              </Button>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            )}
+          </div>
+          <ScrollBar orientation="horizontal" className="px-4" />
+        </ScrollArea>
+      </section>
 
       {unlockedLocks.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Riwayat Buka Kunci Periode</CardTitle>
-            <CardDescription>
-              Catatan audit periode yang pernah dibuka kembali setelah tutup buku.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Periode</TableHead>
-                  <TableHead>Dibuka Oleh</TableHead>
-                  <TableHead>Waktu</TableHead>
-                  <TableHead>Alasan</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {unlockedLocks.map((lock) => (
-                  <TableRow key={lock.id}>
-                    <TableCell className="font-medium whitespace-nowrap">
-                      {MONTH_LABELS[lock.month]} {lock.year}
-                    </TableCell>
-                    <TableCell>{lock.unlockedByName ?? "-"}</TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {formatDate(lock.unlockedAt)}
-                    </TableCell>
-                    <TableCell className="whitespace-normal">{lock.unlockReason || "-"}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+        <>
+          <Separator />
+          <section className="flex flex-col gap-6">
+            <HeadingSmall
+              title="Riwayat Buka Kunci Periode"
+              description="Catatan audit periode yang pernah dibuka kembali setelah tutup buku."
+            />
+            <ScrollArea className="w-full rounded-xl border shadow-xs">
+              <div className="min-w-full w-max px-3 py-1.5 pb-2 **:data-[slot=table-container]:overflow-visible">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="min-w-36">Periode</TableHead>
+                      <TableHead className="min-w-40">Dibuka Oleh</TableHead>
+                      <TableHead className="min-w-32">Waktu</TableHead>
+                      <TableHead className="min-w-60">Alasan</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {unlockedLocks.map((lock) => (
+                      <TableRow key={lock.id}>
+                        <TableCell className="font-medium whitespace-nowrap">
+                          {MONTH_LABELS[lock.month]} {lock.year}
+                        </TableCell>
+                        <TableCell>{lock.unlockedByName ?? "-"}</TableCell>
+                        <TableCell className="whitespace-nowrap">
+                          {formatDate(lock.unlockedAt)}
+                        </TableCell>
+                        <TableCell className="max-w-xs whitespace-normal">
+                          {lock.unlockReason || "-"}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+              <ScrollBar orientation="horizontal" className="px-4" />
+            </ScrollArea>
+          </section>
+        </>
       )}
 
       <ClosePeriodDialog target={closeTarget} slug={slug} onClose={() => setCloseTarget(null)} />

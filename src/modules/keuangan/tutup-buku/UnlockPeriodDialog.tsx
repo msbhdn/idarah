@@ -5,11 +5,14 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel, FieldSet } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { toast } from "@/components/ui/toast";
 import { useServerAction } from "@/hooks/use-server-action";
 import type { MonthVerificationSummary } from "@/types/keuangan";
 import { MONTH_LABELS } from "../rules";
@@ -32,7 +35,7 @@ export function UnlockPeriodDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Buka Kembali Periode</DialogTitle>
           <DialogDescription>
@@ -63,7 +66,7 @@ function UnlockPeriodForm({
   slug?: string;
   onClose: () => void;
 }) {
-  const { busy, error, run } = useServerAction();
+  const { busy, run } = useServerAction();
 
   const form = useForm({
     defaultValues: { reason: "" },
@@ -81,54 +84,75 @@ function UnlockPeriodForm({
           }),
         { fallbackError: "Gagal membuka kembali periode." }
       );
-      if (res.ok) onClose();
+      if (res.ok) {
+        toast.add({
+          type: "success",
+          title: "Periode berhasil dibuka kembali",
+          description: `Periode ${MONTH_LABELS[target.month]} ${target.year} telah dibuka kembali.`,
+        });
+        onClose();
+        return;
+      }
+
+      toast.add({
+        type: "error",
+        title: "Gagal membuka kembali periode",
+        description: res.error,
+      });
     },
   });
 
   return (
     <form
       noValidate
-      className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         void form.handleSubmit();
       }}
     >
-      {error && <Alert variant="destructive">{error}</Alert>}
-      <Alert>
-        Tindakan ini tercatat permanen pada jejak audit lengkap dengan nama pembuka kunci, waktu,
-        dan alasan.
-      </Alert>
-      <FieldGroup className="gap-4">
-        <form.Field name="reason">
-          {(field) => {
-            const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-            return (
-              <Field data-invalid={isInvalid}>
-                <FieldLabel htmlFor="unlock-reason">Alasan Buka Kunci (min. 5 karakter)</FieldLabel>
-                <Textarea
-                  id="unlock-reason"
-                  rows={3}
-                  placeholder="Contoh: Koreksi bukti kwitansi listrik yang terlambat diserahkan"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  aria-invalid={isInvalid}
-                />
-                {isInvalid && <FieldError errors={field.state.meta.errors} />}
-              </Field>
-            );
-          }}
-        </form.Field>
-      </FieldGroup>
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onClose}>
+      <div className="-mx-4 no-scrollbar max-h-[60vh] overflow-y-auto px-4 pb-6">
+        <FieldSet className="min-w-0">
+          <FieldGroup>
+            <Alert>
+              Tindakan ini tercatat permanen pada jejak audit lengkap dengan nama pembuka kunci,
+              waktu, dan alasan.
+            </Alert>
+            <form.Field name="reason">
+              {(field) => {
+                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                return (
+                  <Field data-invalid={isInvalid}>
+                    <FieldLabel htmlFor="unlock-reason">
+                      Alasan Buka Kunci (min. 5 karakter)
+                    </FieldLabel>
+                    <Textarea
+                      id="unlock-reason"
+                      rows={4}
+                      className="min-h-28"
+                      placeholder="Contoh: Koreksi bukti kwitansi listrik yang terlambat diserahkan"
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      aria-invalid={isInvalid}
+                    />
+                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                  </Field>
+                );
+              }}
+            </form.Field>
+          </FieldGroup>
+        </FieldSet>
+      </div>
+
+      <DialogFooter className="border-t pt-6">
+        <Button type="button" variant="outline" className="px-4" disabled={busy} onClick={onClose}>
           Batal
         </Button>
-        <Button type="submit" variant="destructive" disabled={busy}>
-          {busy ? "Membuka..." : "Buka Kembali Periode"}
+        <Button type="submit" variant="destructive" className="px-6" disabled={busy}>
+          {busy && <Spinner data-icon="inline-start" />}
+          <span>{busy ? "Memproses..." : "Buka Kembali Periode"}</span>
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }
