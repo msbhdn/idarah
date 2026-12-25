@@ -80,13 +80,13 @@ export function PeriodSnapshotDialog({
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">Pemasukan Bulan Ini</div>
+                  <div className="text-xs text-muted-foreground">Penerimaan Kas Bulan Ini</div>
                   <div className="font-semibold tabular-nums">
                     {formatRupiah(snapshot.monthlyIncome)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">Pengeluaran Bulan Ini</div>
+                  <div className="text-xs text-muted-foreground">Pengeluaran Kas Bulan Ini</div>
                   <div className="font-semibold tabular-nums">
                     {formatRupiah(snapshot.monthlyExpense)}
                   </div>

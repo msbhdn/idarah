@@ -114,7 +114,7 @@ function appendFundRows(
   const header = sheet.addRow([
     "Pos Dana",
     "Saldo Awal",
-    "Pemasukan",
+    "Penerimaan",
     "Pengeluaran",
     "Mutasi Bersih",
     "Saldo Akhir",
@@ -178,8 +178,8 @@ function buildFridayWorkbook(
 
   const kpiRows: Array<[string, number]> = [
     ["Saldo Awal", report.openingBalance],
-    ["Total Pemasukan", report.totalIncome],
-    ["Total Pengeluaran", report.totalExpense],
+    ["Total Penerimaan Kas", report.totalIncome],
+    ["Total Pengeluaran Kas", report.totalExpense],
     ["Saldo Akhir", report.closingBalance],
     ["Saldo Akhir Dana Tidak Terikat", report.unrestrictedClosing],
     ["Saldo Akhir Dana Terikat", report.restrictedClosing],
@@ -214,7 +214,7 @@ function buildFridayWorkbook(
   setWidths(summarySheet, [36, 20, 20, 20, 20, 20]);
 
   const txSheet = workbook.addWorksheet("Mutasi");
-  addSheetHeader(txSheet, mosque, "Mutasi Pemasukan & Pengeluaran", period);
+  addSheetHeader(txSheet, mosque, "Mutasi Penerimaan & Pengeluaran Kas", period);
   const txHeader = txSheet.addRow([
     "Tanggal",
     "No. Transaksi",
@@ -233,7 +233,7 @@ function buildFridayWorkbook(
     const row = txSheet.addRow([
       formatDate(tx.txDate),
       tx.txNumber,
-      tx.type === "INCOME" ? "Pemasukan" : "Pengeluaran",
+      tx.type === "INCOME" ? "Penerimaan" : "Pengeluaran",
       tx.fundName,
       FUND_RESTRICTION_LABELS[tx.fundRestrictionType],
       tx.categoryName ?? "Tanpa Kategori",
@@ -263,8 +263,8 @@ function buildPeriodicWorkbook(
   styleHeaderRow(kpiHeader, 2);
   const kpiRows: Array<[string, number]> = [
     ["Saldo Awal", report.openingBalance],
-    ["Total Pemasukan", report.totalIncome],
-    ["Total Pengeluaran", report.totalExpense],
+    ["Total Penerimaan Kas", report.totalIncome],
+    ["Total Pengeluaran Kas", report.totalExpense],
     ["Perubahan Bersih", report.netChange],
     ["Saldo Akhir", report.closingBalance],
   ];
@@ -281,7 +281,7 @@ function buildPeriodicWorkbook(
     "Akun",
     "Jenis",
     "Saldo Awal",
-    "Pemasukan",
+    "Penerimaan",
     "Pengeluaran",
     "Mutasi Bersih",
     "Saldo Akhir",
@@ -307,7 +307,7 @@ function buildPeriodicWorkbook(
     "Pos Dana",
     "Sifat Dana",
     "Saldo Awal",
-    "Pemasukan",
+    "Penerimaan",
     "Pengeluaran",
     "Mutasi Bersih",
     "Saldo Akhir",
@@ -334,7 +334,7 @@ function buildPeriodicWorkbook(
   for (const cat of report.categories) {
     const row = catSheet.addRow([
       cat.categoryName,
-      cat.type === "INCOME" ? "Pemasukan" : "Pengeluaran",
+      cat.type === "INCOME" ? "Penerimaan" : "Pengeluaran",
       cat.count,
       cat.total,
     ]);
@@ -400,7 +400,7 @@ function buildProkerWorkbook(
   const kpiRows: Array<[string, number]> = [
     ["Total RAB", report.totalBudget],
     ["Total Realisasi", report.totalRealizedExpense],
-    ["Total Pemasukan Tertaut", report.totalLinkedIncome],
+    ["Total Penerimaan Tertaut", report.totalLinkedIncome],
   ];
   for (const [label, value] of kpiRows) {
     const row = sheet.addRow([label, value]);
@@ -415,7 +415,7 @@ function buildProkerWorkbook(
     "Status",
     "RAB",
     "Realisasi",
-    "Pemasukan Tertaut",
+    "Penerimaan Tertaut",
     "Sisa",
     "Serapan %",
   ]);

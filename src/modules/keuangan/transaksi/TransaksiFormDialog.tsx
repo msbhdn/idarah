@@ -85,7 +85,8 @@ export function TransaksiFormDialog({
             {editing ? `Edit Transaksi ${editing.txNumber}` : "Catat Transaksi Baru"}
           </SheetTitle>
           <SheetDescription>
-            Catat pemasukan, pengeluaran, atau mutasi antar akun/pos dana beserta bukti transaksi.
+            Catat penerimaan kas, pengeluaran kas, atau mutasi antar akun/pos dana beserta bukti
+            transaksi.
           </SheetDescription>
         </SheetHeader>
         <TransaksiFormBody

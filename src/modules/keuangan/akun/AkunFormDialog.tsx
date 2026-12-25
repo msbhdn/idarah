@@ -300,8 +300,8 @@ function CreateAkunFormBody({
               <div>
                 <p className="text-sm font-medium">Saldo Awal (Opsional)</p>
                 <FieldDescription>
-                  Saldo awal otomatis tercatat sebagai transaksi Pemasukan berkategori &quot;Saldo
-                  Awal&quot; agar total saldo akun selalu sama dengan total pos dana.
+                  Saldo awal otomatis tercatat sebagai transaksi Penerimaan Kas berkategori
+                  &quot;Saldo Awal&quot; agar total saldo akun selalu sama dengan total pos dana.
                 </FieldDescription>
               </div>
 

@@ -151,7 +151,7 @@ export function DanaKategoriPage({
                 <span className="text-sm font-semibold tabular-nums">{activeFundCount}</span>
               </div>
               <div className="flex flex-col gap-0.5">
-                <span className="text-muted-foreground">Kategori Pemasukan</span>
+                <span className="text-muted-foreground">Kategori Penerimaan</span>
                 <span className="text-sm font-semibold tabular-nums">
                   {incomeCategories.length}
                 </span>
@@ -289,7 +289,7 @@ export function DanaKategoriPage({
       <section className="flex flex-col gap-6">
         <HeadingSmall
           title="Kategori Transaksi"
-          description="Kelola kategori pemasukan dan pengeluaran untuk klasifikasi buku kas."
+          description="Kelola kategori penerimaan kas dan pengeluaran kas untuk klasifikasi buku kas."
         />
 
         <InputGroup>
@@ -298,7 +298,7 @@ export function DanaKategoriPage({
           </InputGroupAddon>
           <InputGroupInput
             type="text"
-            placeholder="Cari nama kategori pemasukan atau pengeluaran..."
+            placeholder="Cari nama kategori penerimaan atau pengeluaran..."
             value={categorySearch}
             onChange={(e) => setCategorySearch(e.target.value)}
             aria-label="Cari kategori transaksi"
@@ -318,7 +318,7 @@ export function DanaKategoriPage({
 
         <div className="grid gap-6 lg:grid-cols-2">
           <CategoryColumn
-            title="Kategori Pemasukan"
+            title="Kategori Penerimaan"
             subtitle="Sumber penerimaan kas dan infaq/donasi."
             totalCount={incomeCategories.length}
             categories={filteredIncomeCategories}

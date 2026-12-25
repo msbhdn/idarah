@@ -129,7 +129,7 @@ export function TutupBukuPage({
                 <TableHeader>
                   <TableRow>
                     <TableHead className="min-w-36">Periode</TableHead>
-                    <TableHead className="min-w-32 text-right">Pemasukan</TableHead>
+                    <TableHead className="min-w-32 text-right">Penerimaan</TableHead>
                     <TableHead className="min-w-32 text-right">Pengeluaran</TableHead>
                     <TableHead className="min-w-44">Verifikasi Pengawas</TableHead>
                     <TableHead className="min-w-24">Status</TableHead>

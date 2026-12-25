@@ -69,7 +69,7 @@ export function ProkerRealizationView({
           </CardHeader>
           <CardContent>
             <div className="flex items-center justify-between gap-2 border-t pt-3 text-xs">
-              <span className="text-muted-foreground">Pemasukan Tertaut</span>
+              <span className="text-muted-foreground">Penerimaan Tertaut</span>
               <span className="text-sm font-semibold tabular-nums">
                 {formatRupiah(report.totalLinkedIncome)}
               </span>
@@ -100,7 +100,7 @@ export function ProkerRealizationView({
                     <TableHead>Status</TableHead>
                     <TableHead className="text-right">RAB</TableHead>
                     <TableHead className="text-right">Realisasi</TableHead>
-                    <TableHead className="text-right">Pemasukan Tertaut</TableHead>
+                    <TableHead className="text-right">Penerimaan Tertaut</TableHead>
                     <TableHead className="text-right">Sisa RAB</TableHead>
                     <TableHead className="min-w-36">Serapan</TableHead>
                   </TableRow>

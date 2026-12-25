@@ -88,13 +88,13 @@ export function ClosePeriodDialog({
               </div>
               <Separator />
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Pemasukan Bulan Ini</span>
+                <span className="text-muted-foreground">Penerimaan Kas Bulan Ini</span>
                 <span className="font-medium tabular-nums">
                   {formatRupiah(target.monthlyIncome)}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Pengeluaran Bulan Ini</span>
+                <span className="text-muted-foreground">Pengeluaran Kas Bulan Ini</span>
                 <span className="font-medium tabular-nums">
                   {formatRupiah(target.monthlyExpense)}
                 </span>

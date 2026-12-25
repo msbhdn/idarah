@@ -51,13 +51,13 @@ export function PeriodicReportView({ report }: { report: PeriodicReportData }) {
           <CardContent>
             <div className="grid grid-cols-2 gap-2 border-t pt-3 text-xs">
               <div className="flex flex-col gap-0.5">
-                <span className="text-muted-foreground">Pemasukan</span>
+                <span className="text-muted-foreground">Penerimaan Kas</span>
                 <span className="text-sm font-semibold tabular-nums">
                   {formatRupiah(report.totalIncome)}
                 </span>
               </div>
               <div className="flex flex-col gap-0.5">
-                <span className="text-muted-foreground">Pengeluaran</span>
+                <span className="text-muted-foreground">Pengeluaran Kas</span>
                 <span className="text-sm font-semibold tabular-nums">
                   {formatRupiah(report.totalExpense)}
                 </span>
@@ -106,7 +106,7 @@ export function PeriodicReportView({ report }: { report: PeriodicReportData }) {
                     <TableHead>Akun</TableHead>
                     <TableHead>Jenis</TableHead>
                     <TableHead className="text-right">Saldo Awal</TableHead>
-                    <TableHead className="text-right">Pemasukan</TableHead>
+                    <TableHead className="text-right">Penerimaan</TableHead>
                     <TableHead className="text-right">Pengeluaran</TableHead>
                     <TableHead className="text-right">Transfer Bersih</TableHead>
                     <TableHead className="text-right">Saldo Akhir</TableHead>
@@ -167,7 +167,7 @@ export function PeriodicReportView({ report }: { report: PeriodicReportData }) {
                     <TableHead>Pos Dana</TableHead>
                     <TableHead>Klasifikasi</TableHead>
                     <TableHead className="text-right">Saldo Awal</TableHead>
-                    <TableHead className="text-right">Pemasukan</TableHead>
+                    <TableHead className="text-right">Penerimaan</TableHead>
                     <TableHead className="text-right">Pengeluaran</TableHead>
                     <TableHead className="text-right">Transfer Bersih</TableHead>
                     <TableHead className="text-right">Saldo Akhir</TableHead>
@@ -221,7 +221,8 @@ export function PeriodicReportView({ report }: { report: PeriodicReportData }) {
               <div className="grid gap-0.5 px-8 pt-4 pb-3.5 text-center">
                 <p className="text-sm">Belum ada transaksi pada periode ini.</p>
                 <p className="text-xs text-muted-foreground">
-                  Tidak ada transaksi pemasukan atau pengeluaran yang dapat diringkas per kategori.
+                  Tidak ada transaksi penerimaan kas atau pengeluaran kas yang dapat diringkas per
+                  kategori.
                 </p>
               </div>
             ) : (

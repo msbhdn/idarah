@@ -76,7 +76,7 @@ function FundGroupTable({
                 <TableRow>
                   <TableHead>Pos Dana</TableHead>
                   <TableHead className="text-right">Saldo Awal</TableHead>
-                  <TableHead className="text-right">Pemasukan</TableHead>
+                  <TableHead className="text-right">Penerimaan</TableHead>
                   <TableHead className="text-right">Pengeluaran</TableHead>
                   <TableHead className="text-right">Transfer Bersih</TableHead>
                   <TableHead className="text-right">Saldo Akhir</TableHead>
@@ -184,13 +184,13 @@ export function FridayReportView({
           <CardContent>
             <div className="grid grid-cols-2 gap-2 border-t pt-3 text-xs">
               <div className="flex flex-col gap-0.5">
-                <span className="text-muted-foreground">Pemasukan</span>
+                <span className="text-muted-foreground">Penerimaan Kas</span>
                 <span className="text-sm font-semibold tabular-nums">
                   {formatRupiah(report.totalIncome)}
                 </span>
               </div>
               <div className="flex flex-col gap-0.5">
-                <span className="text-muted-foreground">Pengeluaran</span>
+                <span className="text-muted-foreground">Pengeluaran Kas</span>
                 <span className="text-sm font-semibold tabular-nums">
                   {formatRupiah(report.totalExpense)}
                 </span>
@@ -235,7 +235,7 @@ export function FridayReportView({
       ) : (
         <section className="flex flex-col gap-4">
           <HeadingSmall
-            title="Rincian Mutasi Pemasukan & Pengeluaran"
+            title="Rincian Mutasi Penerimaan & Pengeluaran Kas"
             description={`Daftar transaksi tercatat pada periode ${formatDate(report.fromDate)} sampai ${formatDate(report.toDate)} (mutasi transfer internal tidak ditampilkan sebagai pendapatan/beban).`}
           />
           <ScrollArea className="w-full rounded-xl border shadow-xs">
@@ -244,8 +244,8 @@ export function FridayReportView({
                 <div className="grid gap-0.5 px-8 pt-4 pb-3.5 text-center">
                   <p className="text-sm">Tidak ada mutasi pada periode ini.</p>
                   <p className="text-xs text-muted-foreground">
-                    Tidak ada transaksi pemasukan atau pengeluaran yang tercatat pada rentang
-                    tanggal ini.
+                    Tidak ada transaksi penerimaan kas atau pengeluaran kas yang tercatat pada
+                    rentang tanggal ini.
                   </p>
                 </div>
               ) : (

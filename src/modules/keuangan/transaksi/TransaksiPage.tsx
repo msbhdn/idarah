@@ -202,13 +202,13 @@ export function TransaksiPage({
           <CardContent>
             <div className="grid grid-cols-2 gap-2 border-t pt-3 text-xs">
               <div className="flex flex-col gap-0.5">
-                <span className="text-muted-foreground">Pemasukan Tercatat</span>
+                <span className="text-muted-foreground">Penerimaan Kas</span>
                 <span className="text-sm font-semibold tabular-nums">
                   {formatRupiah(totalIncome)}
                 </span>
               </div>
               <div className="flex flex-col gap-0.5">
-                <span className="text-muted-foreground">Pengeluaran Tercatat</span>
+                <span className="text-muted-foreground">Pengeluaran Kas</span>
                 <span className="text-sm font-semibold tabular-nums">
                   {formatRupiah(totalExpense)}
                 </span>
@@ -245,7 +245,7 @@ export function TransaksiPage({
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <HeadingSmall
             title="Buku Kas & Daftar Transaksi"
-            description="Pencatatan pemasukan, pengeluaran, mutasi antar akun/pos dana, dan verifikasi pengawas."
+            description="Pencatatan penerimaan kas, pengeluaran kas, mutasi antar akun/pos dana, dan verifikasi pengawas."
           />
           {canCreate && (
             <Button onClick={openCreate} disabled={!canCreateNow}>
@@ -444,7 +444,7 @@ export function TransaksiPage({
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {transactions.length === 0
-                    ? "Catat pemasukan, pengeluaran, atau mutasi dana pertama untuk memulai buku kas."
+                    ? "Catat penerimaan kas, pengeluaran kas, atau mutasi dana pertama untuk memulai buku kas."
                     : "Ubah kata kunci pencarian atau reset filter untuk melihat transaksi lain."}
                 </p>
               </div>

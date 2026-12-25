@@ -29,7 +29,7 @@ import { categoryFormSchema } from "../schemas";
 import { createCategoryFn, updateCategoryFn } from "../server";
 
 const CATEGORY_TYPE_LABELS: Record<TxCategoryType, string> = {
-  INCOME: "Pemasukan",
+  INCOME: "Penerimaan",
   EXPENSE: "Pengeluaran",
 };
 
@@ -58,7 +58,7 @@ export function CategoryFormDialog({
             {editing ? "Edit Kategori Transaksi" : "Tambah Kategori Transaksi"}
           </DialogTitle>
           <DialogDescription>
-            Kategori digunakan untuk mengelompokkan pos pemasukan dan pengeluaran.
+            Kategori digunakan untuk mengelompokkan pos penerimaan kas dan pengeluaran kas.
           </DialogDescription>
         </DialogHeader>
         <CategoryFormBody

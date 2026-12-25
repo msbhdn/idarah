@@ -46,7 +46,7 @@ function Isak35GroupCard({
                 <TableRow>
                   <TableHead>Pos Dana</TableHead>
                   <TableHead className="text-right">Saldo Awal</TableHead>
-                  <TableHead className="text-right">Pemasukan</TableHead>
+                  <TableHead className="text-right">Penerimaan</TableHead>
                   <TableHead className="text-right">Pengeluaran</TableHead>
                   <TableHead className="text-right">Transfer Bersih</TableHead>
                   <TableHead className="text-right">Saldo Akhir</TableHead>
@@ -195,7 +195,7 @@ export function Isak35ReportView({ report }: { report: Isak35ReportData }) {
                 <TableRow>
                   <TableHead>Keterangan</TableHead>
                   <TableHead className="text-right">Saldo Awal</TableHead>
-                  <TableHead className="text-right">Pemasukan</TableHead>
+                  <TableHead className="text-right">Penerimaan</TableHead>
                   <TableHead className="text-right">Pengeluaran</TableHead>
                   <TableHead className="text-right">Transfer Bersih</TableHead>
                   <TableHead className="text-right">Saldo Akhir</TableHead>
