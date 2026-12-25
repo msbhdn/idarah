@@ -1,8 +1,17 @@
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus, Search, X } from "lucide-react";
 import { useState } from "react";
+import { HeadingSmall } from "@/components/heading-small";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
 import {
   Table,
   TableBody,
@@ -29,6 +38,9 @@ export function DanaKategoriPage({
   funds: FundItem[];
   categories: TransactionCategoryItem[];
 }) {
+  const [fundSearch, setFundSearch] = useState("");
+  const [categorySearch, setCategorySearch] = useState("");
+
   const [fundDialogOpen, setFundDialogOpen] = useState(false);
   const [editingFund, setEditingFund] = useState<FundItem | null>(null);
 
@@ -43,9 +55,29 @@ export function DanaKategoriPage({
     .filter((f) => f.restrictionType === "RESTRICTED")
     .reduce((sum, f) => sum + f.balance, 0);
   const grandTotal = totalUnrestricted + totalRestricted;
+  const activeFundCount = funds.filter((f) => f.isActive).length;
 
   const incomeCategories = categories.filter((c) => c.type === "INCOME");
   const expenseCategories = categories.filter((c) => c.type === "EXPENSE");
+
+  const normalizedFundQuery = fundSearch.trim().toLowerCase();
+  const filteredFunds = normalizedFundQuery
+    ? funds.filter((f) =>
+        [f.name, f.description, FUND_RESTRICTION_LABELS[f.restrictionType]]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase()
+          .includes(normalizedFundQuery)
+      )
+    : funds;
+
+  const normalizedCategoryQuery = categorySearch.trim().toLowerCase();
+  const filteredIncomeCategories = normalizedCategoryQuery
+    ? incomeCategories.filter((c) => c.name.toLowerCase().includes(normalizedCategoryQuery))
+    : incomeCategories;
+  const filteredExpenseCategories = normalizedCategoryQuery
+    ? expenseCategories.filter((c) => c.name.toLowerCase().includes(normalizedCategoryQuery))
+    : expenseCategories;
 
   function openCreateFund() {
     setEditingFund(null);
@@ -70,129 +102,241 @@ export function DanaKategoriPage({
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="grid gap-3 sm:grid-cols-3">
+    <div className="flex flex-col gap-8">
+      <div className="grid gap-6 md:grid-cols-2">
         <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Total Dana Tidak Terikat</CardDescription>
-            <CardTitle className={`text-xl ${totalUnrestricted < 0 ? "text-destructive" : ""}`}>
-              {formatRupiah(totalUnrestricted)}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Total Dana Terikat</CardDescription>
-            <CardTitle className={`text-xl ${totalRestricted < 0 ? "text-destructive" : ""}`}>
-              {formatRupiah(totalRestricted)}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
+          <CardHeader>
             <CardDescription>Grand Total Saldo</CardDescription>
-            <CardTitle className={`text-xl ${grandTotal < 0 ? "text-destructive" : ""}`}>
+            <CardTitle
+              className={`text-xl tabular-nums ${grandTotal < 0 ? "text-destructive" : ""}`}
+            >
               {formatRupiah(grandTotal)}
             </CardTitle>
           </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 gap-2 border-t pt-3 text-xs">
+              <div className="flex flex-col gap-0.5">
+                <span className="text-muted-foreground">Dana Tidak Terikat</span>
+                <span
+                  className={`text-sm font-semibold tabular-nums ${
+                    totalUnrestricted < 0 ? "text-destructive" : ""
+                  }`}
+                >
+                  {formatRupiah(totalUnrestricted)}
+                </span>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-muted-foreground">Dana Terikat</span>
+                <span
+                  className={`text-sm font-semibold tabular-nums ${
+                    totalRestricted < 0 ? "text-destructive" : ""
+                  }`}
+                >
+                  {formatRupiah(totalRestricted)}
+                </span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardDescription>Pos Dana &amp; Kategori</CardDescription>
+            <CardTitle className="text-xl tabular-nums">{funds.length} Pos Dana</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-3 gap-2 border-t pt-3 text-xs">
+              <div className="flex flex-col gap-0.5">
+                <span className="text-muted-foreground">Pos Aktif</span>
+                <span className="text-sm font-semibold tabular-nums">{activeFundCount}</span>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-muted-foreground">Kategori Pemasukan</span>
+                <span className="text-sm font-semibold tabular-nums">
+                  {incomeCategories.length}
+                </span>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-muted-foreground">Kategori Pengeluaran</span>
+                <span className="text-sm font-semibold tabular-nums">
+                  {expenseCategories.length}
+                </span>
+              </div>
+            </div>
+          </CardContent>
         </Card>
       </div>
 
-      <Card>
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <CardTitle>Pos Dana (ISAK 35)</CardTitle>
-            <CardDescription>
-              Pemisahan saldo dana operasional (Tidak Terikat) dan dana amanah khusus (Terikat).
-            </CardDescription>
-          </div>
+      <section className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <HeadingSmall
+            title="Pos Dana (ISAK 35)"
+            description="Pemisahan saldo dana operasional (Tidak Terikat) dan dana amanah khusus (Terikat)."
+          />
           {canManage && (
-            <Button size="sm" onClick={openCreateFund}>
+            <Button onClick={openCreateFund}>
               <Plus data-icon="inline-start" />
               <span>Tambah Pos Dana</span>
             </Button>
           )}
-        </CardHeader>
-        <CardContent>
-          {funds.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Belum ada pos dana yang terdaftar.</p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nama Pos Dana</TableHead>
-                  <TableHead>Klasifikasi</TableHead>
-                  <TableHead>Keterangan</TableHead>
-                  <TableHead className="text-right">Saldo</TableHead>
-                  <TableHead>Status</TableHead>
-                  {canManage && <TableHead className="text-right">Aksi</TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {funds.map((fund) => (
-                  <TableRow key={fund.id} className={fund.isActive ? "" : "opacity-65"}>
-                    <TableCell className="font-medium">{fund.name}</TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={fund.restrictionType === "RESTRICTED" ? "secondary" : "outline"}
-                      >
-                        {FUND_RESTRICTION_LABELS[fund.restrictionType]}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="max-w-xs whitespace-normal text-xs text-muted-foreground">
-                      {fund.description || "-"}
-                    </TableCell>
-                    <TableCell
-                      className={`text-right font-medium tabular-nums ${
-                        fund.balance < 0 ? "text-destructive" : ""
-                      }`}
-                    >
-                      {formatRupiah(fund.balance)}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={fund.isActive ? "default" : "secondary"}>
-                        {fund.isActive ? "Aktif" : "Nonaktif"}
-                      </Badge>
-                    </TableCell>
-                    {canManage && (
-                      <TableCell className="text-right">
-                        <Button
-                          variant="outline"
-                          size="icon-sm"
-                          onClick={() => openEditFund(fund)}
-                          aria-label={`Edit pos dana ${fund.name}`}
-                          title="Edit pos dana"
-                        >
-                          <Pencil />
-                        </Button>
-                      </TableCell>
-                    )}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+        </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <CategoryColumn
-          title="Kategori Pemasukan"
-          description="Sumber penerimaan kas dan infaq/donasi."
-          categories={incomeCategories}
-          canManage={canManage}
-          onCreate={() => openCreateCategory("INCOME")}
-          onEdit={openEditCategory}
+        <InputGroup>
+          <InputGroupAddon align="inline-start">
+            <Search />
+          </InputGroupAddon>
+          <InputGroupInput
+            type="text"
+            placeholder="Cari nama pos dana, klasifikasi, atau keterangan..."
+            value={fundSearch}
+            onChange={(e) => setFundSearch(e.target.value)}
+            aria-label="Cari pos dana"
+          />
+          {fundSearch && (
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton
+                size="icon-xs"
+                aria-label="Hapus pencarian pos dana"
+                onClick={() => setFundSearch("")}
+              >
+                <X />
+              </InputGroupButton>
+            </InputGroupAddon>
+          )}
+        </InputGroup>
+
+        <ScrollArea className="w-full rounded-xl border shadow-xs">
+          <div className="min-w-full w-max px-3 py-1.5 pb-2 **:data-[slot=table-container]:overflow-visible">
+            {funds.length === 0 ? (
+              <div className="grid gap-0.5 px-8 pt-4 pb-3.5 text-center">
+                <p className="text-sm">Belum ada pos dana yang terdaftar.</p>
+                <p className="text-xs text-muted-foreground">
+                  Tambahkan pos dana untuk memisahkan saldo operasional dan dana amanah.
+                </p>
+              </div>
+            ) : filteredFunds.length === 0 ? (
+              <div className="grid gap-0.5 px-8 pt-4 pb-3.5 text-center">
+                <p className="text-sm">Tidak ada pos dana yang cocok.</p>
+                <p className="text-xs text-muted-foreground">
+                  Ubah kata kunci pencarian untuk melihat pos dana lainnya.
+                </p>
+              </div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="min-w-44">Nama Pos Dana</TableHead>
+                    <TableHead className="min-w-36">Klasifikasi</TableHead>
+                    <TableHead className="min-w-52">Keterangan</TableHead>
+                    <TableHead className="min-w-36 text-right">Saldo</TableHead>
+                    <TableHead className="min-w-24">Status</TableHead>
+                    {canManage && <TableHead className="w-20 text-right">Aksi</TableHead>}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredFunds.map((fund) => (
+                    <TableRow key={fund.id} className={fund.isActive ? "" : "opacity-65"}>
+                      <TableCell className="max-w-xs whitespace-normal font-medium">
+                        {fund.name}
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={fund.restrictionType === "RESTRICTED" ? "secondary" : "outline"}
+                        >
+                          {FUND_RESTRICTION_LABELS[fund.restrictionType]}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="max-w-xs whitespace-normal text-xs text-muted-foreground">
+                        {fund.description || "-"}
+                      </TableCell>
+                      <TableCell
+                        className={`text-right font-medium tabular-nums ${
+                          fund.balance < 0 ? "text-destructive" : ""
+                        }`}
+                      >
+                        {formatRupiah(fund.balance)}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={fund.isActive ? "default" : "secondary"}>
+                          {fund.isActive ? "Aktif" : "Nonaktif"}
+                        </Badge>
+                      </TableCell>
+                      {canManage && (
+                        <TableCell className="text-right">
+                          <Button
+                            variant="outline"
+                            size="xs"
+                            onClick={() => openEditFund(fund)}
+                            aria-label={`Edit pos dana ${fund.name}`}
+                          >
+                            <Pencil data-icon="inline-start" />
+                            <span>Edit</span>
+                          </Button>
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </div>
+          <ScrollBar orientation="horizontal" className="px-4" />
+        </ScrollArea>
+      </section>
+
+      <Separator />
+
+      <section className="flex flex-col gap-6">
+        <HeadingSmall
+          title="Kategori Transaksi"
+          description="Kelola kategori pemasukan dan pengeluaran untuk klasifikasi buku kas."
         />
-        <CategoryColumn
-          title="Kategori Pengeluaran"
-          description="Pos belanja operasional, dakwah, dan penyaluran."
-          categories={expenseCategories}
-          canManage={canManage}
-          onCreate={() => openCreateCategory("EXPENSE")}
-          onEdit={openEditCategory}
-        />
-      </div>
+
+        <InputGroup>
+          <InputGroupAddon align="inline-start">
+            <Search />
+          </InputGroupAddon>
+          <InputGroupInput
+            type="text"
+            placeholder="Cari nama kategori pemasukan atau pengeluaran..."
+            value={categorySearch}
+            onChange={(e) => setCategorySearch(e.target.value)}
+            aria-label="Cari kategori transaksi"
+          />
+          {categorySearch && (
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton
+                size="icon-xs"
+                aria-label="Hapus pencarian kategori"
+                onClick={() => setCategorySearch("")}
+              >
+                <X />
+              </InputGroupButton>
+            </InputGroupAddon>
+          )}
+        </InputGroup>
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          <CategoryColumn
+            title="Kategori Pemasukan"
+            subtitle="Sumber penerimaan kas dan infaq/donasi."
+            totalCount={incomeCategories.length}
+            categories={filteredIncomeCategories}
+            canManage={canManage}
+            onCreate={() => openCreateCategory("INCOME")}
+            onEdit={openEditCategory}
+          />
+          <CategoryColumn
+            title="Kategori Pengeluaran"
+            subtitle="Pos belanja operasional, dakwah, dan penyaluran."
+            totalCount={expenseCategories.length}
+            categories={filteredExpenseCategories}
+            canManage={canManage}
+            onCreate={() => openCreateCategory("EXPENSE")}
+            onEdit={openEditCategory}
+          />
+        </div>
+      </section>
 
       <FundFormDialog
         open={fundDialogOpen}
@@ -214,66 +358,82 @@ export function DanaKategoriPage({
 
 function CategoryColumn({
   title,
-  description,
+  subtitle,
+  totalCount,
   categories,
   canManage,
   onCreate,
   onEdit,
 }: {
   title: string;
-  description: string;
+  subtitle: string;
+  totalCount: number;
   categories: TransactionCategoryItem[];
   canManage: boolean;
   onCreate: () => void;
   onEdit: (cat: TransactionCategoryItem) => void;
 }) {
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-2">
-        <div>
-          <CardTitle>{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
+    <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
+      <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold">{title}</h3>
+          <p className="text-xs text-muted-foreground">
+            {subtitle} ({totalCount})
+          </p>
         </div>
         {canManage && (
-          <Button size="sm" variant="outline" onClick={onCreate}>
+          <Button variant="outline" size="xs" onClick={onCreate} className="shrink-0">
             <Plus data-icon="inline-start" />
             <span>Tambah</span>
           </Button>
         )}
-      </CardHeader>
-      <CardContent>
-        {categories.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Belum ada kategori.</p>
-        ) : (
-          <div className="flex flex-col divide-y">
-            {categories.map((cat) => (
-              <div
-                key={cat.id}
-                className={`flex items-center justify-between gap-2 py-2.5 ${
-                  cat.isActive ? "" : "opacity-60"
-                }`}
-              >
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-sm font-medium">{cat.name}</span>
-                  {cat.isDefault && <Badge variant="outline">Bawaan</Badge>}
-                  {!cat.isActive && <Badge variant="secondary">Nonaktif</Badge>}
-                </div>
-                {canManage && (
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => onEdit(cat)}
-                    aria-label={`Edit kategori ${cat.name}`}
-                    title="Edit kategori"
-                  >
-                    <Pencil />
-                  </Button>
-                )}
+      </div>
+
+      {totalCount === 0 ? (
+        <div className="grid gap-0.5 px-6 py-6 text-center">
+          <p className="text-sm">Belum ada kategori.</p>
+          <p className="text-xs text-muted-foreground">
+            Tambahkan kategori untuk mulai mengelompokkan transaksi buku kas.
+          </p>
+        </div>
+      ) : categories.length === 0 ? (
+        <div className="grid gap-0.5 px-6 py-6 text-center">
+          <p className="text-sm">Tidak ada kategori yang cocok.</p>
+          <p className="text-xs text-muted-foreground">
+            Ubah kata kunci pencarian untuk melihat kategori lainnya.
+          </p>
+        </div>
+      ) : (
+        <div className="divide-y">
+          {categories.map((cat) => (
+            <div
+              key={cat.id}
+              className={`flex items-center justify-between gap-2 px-4 py-2.5 ${
+                cat.isActive ? "" : "opacity-60"
+              }`}
+            >
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                <span className="text-sm font-medium">{cat.name}</span>
+                {cat.isDefault && <Badge variant="outline">Bawaan</Badge>}
+                {!cat.isActive && <Badge variant="secondary">Nonaktif</Badge>}
               </div>
-            ))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+              {canManage && (
+                <Button
+                  variant="outline"
+                  size="xs"
+                  className="shrink-0"
+                  onClick={() => onEdit(cat)}
+                  aria-label={`Edit kategori ${cat.name}`}
+                >
+                  <Pencil data-icon="inline-start" />
+                  <span>Edit</span>
+                </Button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
