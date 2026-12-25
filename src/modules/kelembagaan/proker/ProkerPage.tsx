@@ -1,9 +1,15 @@
-import { Plus } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
 import { useState } from "react";
 import { HeadingSmall } from "@/components/heading-small";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
   Select,
@@ -64,6 +70,7 @@ export function ProkerPage({
 }) {
   const { busy, run } = useServerAction();
 
+  const [searchQuery, setSearchQuery] = useState("");
   const [periodFilter, setPeriodFilter] = useState<string>(ALL_FILTER);
   const [deptFilter, setDeptFilter] = useState<string>(ALL_FILTER);
   const [statusFilter, setStatusFilter] = useState<string>(ALL_FILTER);
@@ -95,10 +102,18 @@ export function ProkerPage({
     canEditAny || (canEditOwn && memberDepartmentId === p.departmentId);
   const canStartOrComplete = role === "ADMIN_KETUA" || role === "KOORDINATOR_BIDANG";
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
   const filtered = programs.filter((p) => {
     if (periodFilter !== ALL_FILTER && p.boardPeriodId !== periodFilter) return false;
     if (deptFilter !== ALL_FILTER && p.departmentId !== deptFilter) return false;
     if (statusFilter !== ALL_FILTER && p.status !== statusFilter) return false;
+    if (normalizedQuery) {
+      const haystack = [p.title, p.description, p.targetOutput, p.departmentName, p.periodName]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      if (!haystack.includes(normalizedQuery)) return false;
+    }
     return true;
   });
 
@@ -213,34 +228,37 @@ export function ProkerPage({
           )}
         </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          <Select
-            items={periodFilterItems}
-            value={periodFilter}
-            onValueChange={(v) => {
-              if (v) setPeriodFilter(v);
-            }}
-          >
-            <SelectTrigger className="w-full sm:w-53">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value={ALL_FILTER}>Semua Periode</SelectItem>
-                {periods.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {p.name}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-          {!isDepartmentScoped && (
+        <div className="flex flex-col gap-2 @4xl:flex-row @4xl:items-center">
+          <InputGroup className="w-full @4xl:w-auto @4xl:flex-1">
+            <InputGroupAddon align="inline-start">
+              <Search />
+            </InputGroupAddon>
+            <InputGroupInput
+              type="text"
+              placeholder="Cari program kerja..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Cari program kerja"
+            />
+            {searchQuery && (
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton
+                  size="icon-xs"
+                  aria-label="Hapus pencarian"
+                  onClick={() => setSearchQuery("")}
+                >
+                  <X />
+                </InputGroupButton>
+              </InputGroupAddon>
+            )}
+          </InputGroup>
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center @4xl:shrink-0 @4xl:flex-nowrap">
             <Select
-              items={deptFilterItems}
-              value={deptFilter}
+              items={periodFilterItems}
+              value={periodFilter}
               onValueChange={(v) => {
-                if (v) setDeptFilter(v);
+                if (v) setPeriodFilter(v);
               }}
             >
               <SelectTrigger className="w-full sm:w-53">
@@ -248,37 +266,60 @@ export function ProkerPage({
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  <SelectItem value={ALL_FILTER}>Semua Bidang</SelectItem>
-                  {departments.map((d) => (
-                    <SelectItem key={d.id} value={d.id}>
-                      {d.name}
+                  <SelectItem value={ALL_FILTER}>Semua Periode</SelectItem>
+                  {periods.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name}
                     </SelectItem>
                   ))}
                 </SelectGroup>
               </SelectContent>
             </Select>
-          )}
-          <Select
-            items={statusFilterItems}
-            value={statusFilter}
-            onValueChange={(v) => {
-              if (v) setStatusFilter(v);
-            }}
-          >
-            <SelectTrigger className="w-full sm:w-44">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value={ALL_FILTER}>Semua Status</SelectItem>
-                {STATUS_LIST.map((s) => (
-                  <SelectItem key={s} value={s}>
-                    {WORK_PROGRAM_STATUS_LABELS[s]}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+            {!isDepartmentScoped && (
+              <Select
+                items={deptFilterItems}
+                value={deptFilter}
+                onValueChange={(v) => {
+                  if (v) setDeptFilter(v);
+                }}
+              >
+                <SelectTrigger className="w-full sm:w-53">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value={ALL_FILTER}>Semua Bidang</SelectItem>
+                    {departments.map((d) => (
+                      <SelectItem key={d.id} value={d.id}>
+                        {d.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            )}
+            <Select
+              items={statusFilterItems}
+              value={statusFilter}
+              onValueChange={(v) => {
+                if (v) setStatusFilter(v);
+              }}
+            >
+              <SelectTrigger className="w-full sm:w-44">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value={ALL_FILTER}>Semua Status</SelectItem>
+                  {STATUS_LIST.map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {WORK_PROGRAM_STATUS_LABELS[s]}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
         <ScrollArea className="w-full rounded-xl border shadow-xs">
@@ -301,7 +342,7 @@ export function ProkerPage({
                 <p className="text-xs text-muted-foreground">
                   {programs.length === 0
                     ? "Tambahkan program kerja pertama untuk mulai menyusun rencana kegiatan dan RAB."
-                    : "Ubah filter periode, bidang, atau status untuk melihat program kerja lain."}
+                    : "Ubah kata kunci pencarian atau filter periode, bidang, dan status untuk melihat program kerja lain."}
                 </p>
               </div>
             ) : (

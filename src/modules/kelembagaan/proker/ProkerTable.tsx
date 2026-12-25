@@ -1,5 +1,6 @@
 import {
   CheckCircle2,
+  Info,
   ListChecks,
   MoreHorizontal,
   Pencil,
@@ -27,6 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { WorkProgramStatus } from "@/db/schema/kelembagaan";
 import { formatDate, formatRupiah } from "@/lib/format";
 import type { WorkProgramItem } from "@/types/kelembagaan";
@@ -75,7 +77,28 @@ export function ProkerTable({
           <TableHead className="min-w-56">Program Kerja</TableHead>
           <TableHead className="min-w-40">Bidang &amp; Periode</TableHead>
           <TableHead className="min-w-48">Estimasi RAB</TableHead>
-          <TableHead className="min-w-34">Progres</TableHead>
+          <TableHead className="min-w-34">
+            <div className="inline-flex items-center gap-1">
+              <span>Progres</span>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <button
+                      type="button"
+                      className="inline-flex rounded-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                      aria-label="Informasi kolom progres"
+                    />
+                  }
+                >
+                  <Info className="size-3.5" />
+                </TooltipTrigger>
+                <TooltipContent>
+                  Kemajuan pelaksanaan kegiatan (diisi manual, terpisah dari realisasi serapan
+                  anggaran RAB).
+                </TooltipContent>
+              </Tooltip>
+            </div>
+          </TableHead>
           <TableHead className="w-20">Status</TableHead>
           <TableHead className="w-16 text-right">Aksi</TableHead>
         </TableRow>

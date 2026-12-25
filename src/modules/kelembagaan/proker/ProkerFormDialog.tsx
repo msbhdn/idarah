@@ -1,5 +1,6 @@
 import { useForm } from "@tanstack/react-form";
 import type { z } from "zod";
+import { NumberInput } from "@/components/number-input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -359,15 +360,15 @@ function ProkerFormBody({
                 return (
                   <Field data-invalid={isInvalid}>
                     <FieldLabel htmlFor="prk-budget">Estimasi Anggaran / RAB (Rp)</FieldLabel>
-                    <Input
+                    <NumberInput
                       id="prk-budget"
-                      type="number"
+                      allowNegative
+                      allowDecimal
                       min={0}
-                      step={1}
                       disabled={hasBudgetItems}
                       value={field.state.value}
                       onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(Number(e.target.value) || 0)}
+                      onValueChange={field.handleChange}
                       aria-invalid={isInvalid}
                     />
                     {hasBudgetItems && (

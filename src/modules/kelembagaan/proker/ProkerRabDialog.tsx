@@ -1,6 +1,7 @@
 import { useForm } from "@tanstack/react-form";
 import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { NumberInput } from "@/components/number-input";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -353,14 +354,13 @@ function BudgetItemForm({
                 return (
                   <Field data-invalid={isInvalid}>
                     <FieldLabel htmlFor="rab-qty">Jumlah</FieldLabel>
-                    <Input
+                    <NumberInput
                       id="rab-qty"
-                      type="number"
                       min={1}
-                      step={1}
+                      max={1_000_000}
                       value={field.state.value}
                       onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(Math.max(1, Number(e.target.value) || 1))}
+                      onValueChange={field.handleChange}
                       aria-invalid={isInvalid}
                     />
                     {isInvalid && <FieldError errors={field.state.meta.errors} />}
@@ -395,14 +395,12 @@ function BudgetItemForm({
                 return (
                   <Field data-invalid={isInvalid}>
                     <FieldLabel htmlFor="rab-price">Harga Satuan (Rp)</FieldLabel>
-                    <Input
+                    <NumberInput
                       id="rab-price"
-                      type="number"
                       min={0}
-                      step={1}
                       value={field.state.value}
                       onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(Math.max(0, Number(e.target.value) || 0))}
+                      onValueChange={field.handleChange}
                       aria-invalid={isInvalid}
                     />
                     {isInvalid && <FieldError errors={field.state.meta.errors} />}
