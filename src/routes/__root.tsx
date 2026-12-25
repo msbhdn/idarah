@@ -1,5 +1,6 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { NavigationProgress } from "@/components/navigation-progress";
+import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/toast";
 import globalsCss from "@/styles/globals.css?url";
 
@@ -17,20 +18,16 @@ export const Route = createRootRoute({
 
 function RootComponent() {
   return (
-    <RootDocument>
-      <Outlet />
-    </RootDocument>
-  );
-}
-
-function RootDocument({ children }: { children: ReactNode }) {
-  return (
-    <html lang="id">
+    <html lang="id" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
-      <body className="min-h-screen bg-background text-foreground">
-        <Toaster>{children}</Toaster>
+      <body className="font-sans antialiased">
+        <ThemeProvider defaultTheme="system" storageKey="theme">
+          <NavigationProgress />
+          <Outlet />
+          <Toaster />
+        </ThemeProvider>
         <Scripts />
       </body>
     </html>
