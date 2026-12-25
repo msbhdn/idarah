@@ -1,16 +1,18 @@
 import { useForm } from "@tanstack/react-form";
-import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
+import { toast } from "@/components/ui/toast";
 import { useServerAction } from "@/hooks/use-server-action";
 import type { WorkProgramItem } from "@/types/kelembagaan";
 import { workProgramProgressFormSchema } from "../schemas";
@@ -54,7 +56,7 @@ function ProkerProgressForm({
   slug?: string;
   onClose: () => void;
 }) {
-  const { busy, error, run } = useServerAction();
+  const { busy, run } = useServerAction();
 
   const form = useForm({
     defaultValues: {
@@ -77,69 +79,88 @@ function ProkerProgressForm({
           }),
         { fallbackError: "Gagal memperbarui progres." }
       );
-      if (res.ok) onClose();
+      if (res.ok) {
+        toast.add({
+          type: "success",
+          title: "Progres program kerja diperbarui",
+          description: `Progres "${program.title}" sekarang ${value.progressPct}%.`,
+        });
+        onClose();
+        return;
+      }
+
+      toast.add({
+        type: "error",
+        title: "Gagal memperbarui progres",
+        description: res.error,
+      });
     },
   });
 
   return (
     <form
       noValidate
-      className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         void form.handleSubmit();
       }}
     >
-      {error && <Alert variant="destructive">{error}</Alert>}
-      <FieldGroup className="gap-4">
-        <form.Field name="progressPct">
-          {(field) => {
-            const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-            return (
-              <Field data-invalid={isInvalid}>
-                <FieldLabel htmlFor="prg-pct">Persentase Progres ({field.state.value}%)</FieldLabel>
-                <Input
-                  id="prg-pct"
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(e) =>
-                    field.handleChange(Math.min(100, Math.max(0, Number(e.target.value) || 0)))
-                  }
-                  aria-invalid={isInvalid}
-                />
-                {isInvalid && <FieldError errors={field.state.meta.errors} />}
-              </Field>
-            );
-          }}
-        </form.Field>
+      <div className="-mx-4 no-scrollbar max-h-[60vh] overflow-y-auto px-4 pb-6">
+        <FieldSet className="min-w-0">
+          <FieldGroup>
+            <form.Field name="progressPct">
+              {(field) => {
+                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                return (
+                  <Field data-invalid={isInvalid}>
+                    <FieldLabel htmlFor="prg-pct">
+                      Persentase Progres ({field.state.value}%)
+                    </FieldLabel>
+                    <Input
+                      id="prg-pct"
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChange={(e) =>
+                        field.handleChange(Math.min(100, Math.max(0, Number(e.target.value) || 0)))
+                      }
+                      aria-invalid={isInvalid}
+                    />
+                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                  </Field>
+                );
+              }}
+            </form.Field>
 
-        <form.Field name="isPublic">
-          {(field) => (
-            <Field orientation="horizontal">
-              <Checkbox
-                id="prg-public"
-                checked={field.state.value}
-                onCheckedChange={(v) => field.handleChange(v === true)}
-              />
-              <FieldLabel htmlFor="prg-public" className="cursor-pointer font-normal">
-                Tampilkan di Halaman Publik Transparan
-              </FieldLabel>
-            </Field>
-          )}
-        </form.Field>
-      </FieldGroup>
+            <form.Field name="isPublic">
+              {(field) => (
+                <Field orientation="horizontal">
+                  <Checkbox
+                    id="prg-public"
+                    checked={field.state.value}
+                    onCheckedChange={(v) => field.handleChange(v === true)}
+                  />
+                  <FieldLabel htmlFor="prg-public" className="cursor-pointer font-normal">
+                    Tampilkan di Halaman Publik Transparan
+                  </FieldLabel>
+                </Field>
+              )}
+            </form.Field>
+          </FieldGroup>
+        </FieldSet>
+      </div>
 
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onClose}>
+      <DialogFooter className="border-t pt-6">
+        <Button type="button" variant="outline" className="px-4" disabled={busy} onClick={onClose}>
           Batal
         </Button>
-        <Button type="submit" disabled={busy}>
-          Simpan Progres
+        <Button type="submit" className="px-6" disabled={busy}>
+          {busy && <Spinner data-icon="inline-start" />}
+          <span>{busy ? "Menyimpan..." : "Simpan Progres"}</span>
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

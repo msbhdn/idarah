@@ -6,6 +6,11 @@ const rupiahFormatter = new Intl.NumberFormat("id-ID", {
   maximumFractionDigits: 0,
 });
 
+const numberFormatter = new Intl.NumberFormat("id-ID", {
+  style: "decimal",
+  maximumFractionDigits: 0,
+});
+
 export function formatDate(input: string | Date | null, fallback = "-"): string {
   if (!input) return fallback;
   if (typeof input === "string" && ISO_DATE_RE.test(input)) {
@@ -27,6 +32,10 @@ export function formatDate(input: string | Date | null, fallback = "-"): string 
 
 export function formatRupiah(amount: number): string {
   return rupiahFormatter.format(amount);
+}
+
+export function formatNumber(amount: number): string {
+  return numberFormatter.format(amount);
 }
 
 export function formatFileSize(bytes: number | null): string {
