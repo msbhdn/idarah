@@ -1,0 +1,3 @@
+ALTER TABLE "mosques" ALTER COLUMN "public_settings" SET DEFAULT '{"show_fund_balances":true,"show_recent_transactions":false,"anonymize_donors":true,"show_verification_badge":true,"show_program_budget":false}'::jsonb;--> statement-breakpoint
+ALTER TABLE "mosques" ADD COLUMN "terms_accepted_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "users" ADD COLUMN "terms_accepted_at" timestamp with time zone;

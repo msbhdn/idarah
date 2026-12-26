@@ -12,6 +12,7 @@ import {
   completeFirstPasswordFormSchema,
   createRegisterSaasFormSchema,
   loginFormSchema,
+  registerSaasSchema,
   setupSelfHostSchema,
 } from "@/modules/onboarding/schemas";
 import {
@@ -295,9 +296,19 @@ describe("onboarding schemas", () => {
       adminName: "",
       adminEmail: "",
       adminPassword: "",
+      acceptTerms: true,
     };
 
     expect(createRegisterSaasFormSchema(true).safeParse(emptyAdmin).success).toBe(true);
+
+    const loggedInWithoutTerms = createRegisterSaasFormSchema(true).safeParse({
+      ...emptyAdmin,
+      acceptTerms: false,
+    });
+    expect(loggedInWithoutTerms.success).toBe(false);
+    if (!loggedInWithoutTerms.success) {
+      expect(loggedInWithoutTerms.error.issues.map((i) => i.path[0])).toContain("acceptTerms");
+    }
 
     const guestResult = createRegisterSaasFormSchema(false).safeParse(emptyAdmin);
     expect(guestResult.success).toBe(false);
@@ -308,14 +319,37 @@ describe("onboarding schemas", () => {
       expect(paths).toContain("adminPassword");
     }
 
+    const guestWithoutTerms = createRegisterSaasFormSchema(false).safeParse({
+      ...emptyAdmin,
+      adminName: "Pengurus Baru",
+      adminEmail: "baru@masjid.id",
+      adminPassword: "password123",
+      acceptTerms: false,
+    });
+    expect(guestWithoutTerms.success).toBe(false);
+    if (!guestWithoutTerms.success) {
+      expect(guestWithoutTerms.error.issues.map((i) => i.path[0])).toContain("acceptTerms");
+    }
+
     expect(
       createRegisterSaasFormSchema(false).safeParse({
         ...emptyAdmin,
         adminName: "Pengurus Baru",
         adminEmail: "baru@masjid.id",
         adminPassword: "password123",
+        acceptTerms: true,
       }).success
     ).toBe(true);
+  });
+
+  test("registerSaasSchema requires acceptTerms to be true", () => {
+    const base = {
+      mosqueName: "Masjid Nurul Huda",
+      slug: "nurul-huda",
+    };
+    expect(registerSaasSchema.safeParse({ ...base, acceptTerms: true }).success).toBe(true);
+    expect(registerSaasSchema.safeParse({ ...base, acceptTerms: false }).success).toBe(false);
+    expect(registerSaasSchema.safeParse(base).success).toBe(false);
   });
 });
 

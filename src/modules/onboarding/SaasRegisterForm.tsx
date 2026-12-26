@@ -5,6 +5,7 @@ import type { z } from "zod";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
@@ -36,6 +37,7 @@ export function SaasRegisterForm({ userEmail }: SaasRegisterFormProps) {
     adminName: "",
     adminEmail: "",
     adminPassword: "",
+    acceptTerms: false,
   };
 
   const form = useForm({
@@ -51,6 +53,7 @@ export function SaasRegisterForm({ userEmail }: SaasRegisterFormProps) {
               mosqueName: value.mosqueName,
               slug: value.slug,
               mosqueAddress: value.mosqueAddress || undefined,
+              acceptTerms: value.acceptTerms,
               ...(userEmail
                 ? {}
                 : {
@@ -227,6 +230,32 @@ export function SaasRegisterForm({ userEmail }: SaasRegisterFormProps) {
                 </form.Field>
               </>
             )}
+
+            <form.Field name="acceptTerms">
+              {(field) => {
+                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                return (
+                  <Field data-invalid={isInvalid} className="gap-1.5">
+                    <div className="flex items-start gap-2.5">
+                      <Checkbox
+                        id="m-accept-terms"
+                        checked={field.state.value}
+                        onCheckedChange={(v) => field.handleChange(Boolean(v))}
+                        aria-invalid={isInvalid}
+                        className="mt-0.5"
+                      />
+                      <FieldLabel
+                        htmlFor="m-accept-terms"
+                        className="text-sm font-normal leading-snug"
+                      >
+                        Saya menyetujui Syarat &amp; Ketentuan serta Kebijakan Privasi Idarah.
+                      </FieldLabel>
+                    </div>
+                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                  </Field>
+                );
+              }}
+            </form.Field>
           </FieldGroup>
 
           <Button type="submit" className="w-full" disabled={busy}>

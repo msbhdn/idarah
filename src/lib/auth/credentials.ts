@@ -57,6 +57,8 @@ export interface CreateCredentialUserInput {
   password: string;
   /** Menandai apakah pengguna wajib mengganti password saat login berikutnya. */
   mustChangePassword?: boolean;
+  /** Waktu persetujuan Syarat & Ketentuan serta Kebijakan Privasi. */
+  termsAcceptedAt?: Date | null;
 }
 
 /**
@@ -76,6 +78,7 @@ export async function createCredentialUser(tx: DbOrTx, input: CreateCredentialUs
       email,
       emailVerified: false,
       mustChangePassword: input.mustChangePassword ?? false,
+      termsAcceptedAt: input.termsAcceptedAt ?? null,
     })
     .returning();
 

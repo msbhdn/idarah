@@ -98,7 +98,16 @@
   html {
     @apply font-sans;
     scrollbar-gutter: stable;
+    scroll-padding-top: 4.25rem;
   }
+}
+
+.bg-dot-grid {
+  background-image: radial-gradient(
+    color-mix(in oklch, var(--foreground) 12%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 18px 18px;
 }
 
 .dark {

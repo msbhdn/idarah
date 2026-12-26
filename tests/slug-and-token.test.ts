@@ -19,6 +19,9 @@ describe("slug validation and token hashing", () => {
       const res = validateMosqueSlug(reserved);
       expect(res.ok).toBe(false);
     }
+    expect(validateMosqueSlug("terms").ok).toBe(false);
+    expect(validateMosqueSlug("privacy").ok).toBe(false);
+    expect(validateMosqueSlug("register").ok).toBe(false);
   });
 
   test("rejects too short or malformed slugs", () => {

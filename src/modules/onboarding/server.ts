@@ -181,6 +181,7 @@ export const registerSaasMosqueFn = createServerFn({ method: "POST" })
     }
 
     const result = await db.transaction(async (tx) => {
+      const acceptedAt = new Date();
       const userId = existingSession
         ? existingSession.user.id
         : (
@@ -189,6 +190,7 @@ export const registerSaasMosqueFn = createServerFn({ method: "POST" })
               email: data.adminEmail!,
               password: data.adminPassword!,
               mustChangePassword: false,
+              termsAcceptedAt: acceptedAt,
             })
           ).id;
 
@@ -199,6 +201,7 @@ export const registerSaasMosqueFn = createServerFn({ method: "POST" })
           name: data.mosqueName,
           address: data.mosqueAddress || null,
           email: existingSession ? existingSession.user.email : normalizeEmail(data.adminEmail!),
+          termsAcceptedAt: acceptedAt,
         })
         .returning();
 
@@ -218,7 +221,12 @@ export const registerSaasMosqueFn = createServerFn({ method: "POST" })
         action: "MOSQUE_CREATED",
         entityType: "MOSQUE",
         entityId: mosque.id,
-        afterData: { name: mosque.name, slug: mosque.slug, mode: "saas" },
+        afterData: {
+          name: mosque.name,
+          slug: mosque.slug,
+          mode: "saas",
+          termsAcceptedAt: acceptedAt.toISOString(),
+        },
       });
 
       return mosque;
