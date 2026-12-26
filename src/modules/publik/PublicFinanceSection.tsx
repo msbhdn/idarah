@@ -1,6 +1,5 @@
 import { ShieldCheck, Wallet } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -13,7 +12,7 @@ import { formatDate, formatRupiah } from "@/lib/format";
 import { FUND_RESTRICTION_LABELS, VERIFICATION_STATUS_LABELS } from "@/modules/keuangan/rules";
 import type { PublicFundBalanceItem, PublicMosquePageData } from "./server";
 
-function FundGroupCard({
+function FundGroupLedger({
   title,
   description,
   items,
@@ -25,36 +24,39 @@ function FundGroupCard({
   total: number;
 }) {
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardDescription>{description}</CardDescription>
-        <CardTitle className="flex items-center justify-between gap-2 text-lg">
-          <span>{title}</span>
-          <span className="tabular-nums text-primary">{formatRupiah(total)}</span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        {items.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Belum ada pos dana aktif.</p>
-        ) : (
-          <div className="divide-y">
-            {items.map((fund) => (
-              <div key={fund.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                <div className="min-w-0">
-                  <p className="font-medium truncate">{fund.name}</p>
-                  {fund.description && (
-                    <p className="text-xs text-muted-foreground truncate">{fund.description}</p>
-                  )}
-                </div>
-                <span className="font-medium tabular-nums shrink-0">
-                  {formatRupiah(fund.balance)}
-                </span>
+    <div className="rounded-2xl border border-border bg-card p-6 space-y-4">
+      <div className="space-y-1">
+        <p className="text-xs text-muted-foreground">{description}</p>
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
+          <span className="text-lg font-semibold tabular-nums text-primary shrink-0">
+            {formatRupiah(total)}
+          </span>
+        </div>
+      </div>
+
+      {items.length === 0 ? (
+        <p className="border-t border-border pt-4 text-sm text-muted-foreground">
+          Belum ada pos dana aktif.
+        </p>
+      ) : (
+        <div className="divide-y divide-border border-t border-border">
+          {items.map((fund) => (
+            <div key={fund.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+              <div className="min-w-0">
+                <p className="font-medium truncate">{fund.name}</p>
+                {fund.description && (
+                  <p className="text-xs text-muted-foreground truncate">{fund.description}</p>
+                )}
               </div>
-            ))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+              <span className="font-medium tabular-nums shrink-0">
+                {formatRupiah(fund.balance)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -65,67 +67,73 @@ export function PublicFinanceSection({ finance }: { finance: PublicMosquePageDat
   }
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2">
-          <Wallet className="size-5 text-primary" />
-          <h2 className="text-xl font-semibold tracking-tight">Transparansi Keuangan</h2>
-        </div>
-        {verificationBadge && (
-          <Badge variant="secondary" className="w-fit gap-1.5 py-1 px-2.5">
-            <ShieldCheck className="size-3.5 text-primary" />
-            <span>
-              {verificationBadge.percentage}% transaksi telah diverifikasi Pengawas (
-              {verificationBadge.scope === "YEAR" ? verificationBadge.year : "Keseluruhan"})
-            </span>
-          </Badge>
-        )}
-      </div>
+    <section id="keuangan" className="scroll-mt-16 border-t border-border py-14 sm:py-20">
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-2">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-primary">
+              <Wallet className="size-3.5" aria-hidden="true" />
+              <span>Keuangan ISAK 35</span>
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Transparansi Keuangan</h2>
+          </div>
 
-      {fundBalances && (
-        <div className="space-y-4">
-          <Card className="bg-primary/5 border-primary/25">
-            <CardContent className="flex flex-col gap-1 py-4 sm:flex-row sm:items-center sm:justify-between">
+          {verificationBadge && (
+            <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-muted/40 px-3 py-1.5 text-xs font-medium text-foreground">
+              <ShieldCheck className="size-3.5 text-primary shrink-0" aria-hidden="true" />
+              <span>
+                {verificationBadge.percentage}% transaksi telah diverifikasi Pengawas (
+                {verificationBadge.scope === "YEAR" ? verificationBadge.year : "Keseluruhan"})
+              </span>
+            </span>
+          )}
+        </div>
+
+        {fundBalances && (
+          <div className="space-y-6">
+            <div className="rounded-2xl border border-primary/25 bg-primary/5 px-6 py-5 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Total Saldo Kas &amp; Pos Dana</p>
+                <p className="text-sm font-medium text-foreground">
+                  Total Saldo Kas &amp; Pos Dana
+                </p>
                 <p className="text-xs text-muted-foreground">
                   Disajikan berdasarkan klasifikasi aset bersih ISAK 35
                 </p>
               </div>
-              <p className="text-2xl font-bold tabular-nums tracking-tight">
+              <p className="text-3xl sm:text-4xl font-bold tabular-nums tracking-tight">
                 {formatRupiah(fundBalances.totalBalance)}
               </p>
-            </CardContent>
-          </Card>
-          <div className="grid gap-4 md:grid-cols-2">
-            <FundGroupCard
-              title={FUND_RESTRICTION_LABELS.UNRESTRICTED}
-              description="Operasional & kegiatan umum masjid"
-              items={fundBalances.unrestricted}
-              total={fundBalances.unrestrictedTotal}
-            />
-            <FundGroupCard
-              title={FUND_RESTRICTION_LABELS.RESTRICTED}
-              description="Amanah khusus sesuai peruntukan"
-              items={fundBalances.restricted}
-              total={fundBalances.restrictedTotal}
-            />
-          </div>
-        </div>
-      )}
+            </div>
 
-      {recentTransactions && (
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Transaksi Terbaru</CardTitle>
-            <CardDescription>
-              Menampilkan hingga 15 pemasukan dan pengeluaran tercatat terbaru (mutasi internal
-              disembunyikan).
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-0 sm:px-6 sm:pb-6">
+            <div className="grid gap-6 md:grid-cols-2">
+              <FundGroupLedger
+                title={FUND_RESTRICTION_LABELS.UNRESTRICTED}
+                description="Operasional & kegiatan umum masjid"
+                items={fundBalances.unrestricted}
+                total={fundBalances.unrestrictedTotal}
+              />
+              <FundGroupLedger
+                title={FUND_RESTRICTION_LABELS.RESTRICTED}
+                description="Amanah khusus sesuai peruntukan"
+                items={fundBalances.restricted}
+                total={fundBalances.restrictedTotal}
+              />
+            </div>
+          </div>
+        )}
+
+        {recentTransactions && (
+          <div className="rounded-2xl border border-border bg-card overflow-hidden">
+            <div className="px-6 py-4 border-b border-border space-y-1">
+              <h3 className="text-base font-semibold tracking-tight">Transaksi Terbaru</h3>
+              <p className="text-sm text-muted-foreground">
+                Menampilkan hingga 15 pemasukan dan pengeluaran tercatat terbaru (mutasi internal
+                disembunyikan).
+              </p>
+            </div>
+
             {recentTransactions.length === 0 ? (
-              <p className="px-6 pb-6 sm:p-0 text-sm text-muted-foreground">
+              <p className="px-6 py-6 text-sm text-muted-foreground">
                 Belum ada transaksi publik yang tercatat.
               </p>
             ) : (
@@ -133,18 +141,18 @@ export function PublicFinanceSection({ finance }: { finance: PublicMosquePageDat
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Tanggal</TableHead>
+                      <TableHead className="pl-6">Tanggal</TableHead>
                       <TableHead>Keterangan</TableHead>
                       <TableHead>Pos Dana</TableHead>
                       <TableHead>Pihak</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Nominal</TableHead>
+                      <TableHead className="text-right pr-6">Nominal</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {recentTransactions.map((tx) => (
                       <TableRow key={tx.id}>
-                        <TableCell className="whitespace-nowrap text-xs">
+                        <TableCell className="pl-6 whitespace-nowrap text-xs">
                           {formatDate(tx.txDate)}
                         </TableCell>
                         <TableCell>
@@ -165,13 +173,13 @@ export function PublicFinanceSection({ finance }: { finance: PublicMosquePageDat
                         <TableCell>
                           <Badge
                             variant={tx.verificationStatus === "VERIFIED" ? "default" : "outline"}
-                            className="text-[11px] whitespace-nowrap"
+                            className="rounded-full text-[11px] whitespace-nowrap"
                           >
                             {VERIFICATION_STATUS_LABELS[tx.verificationStatus]}
                           </Badge>
                         </TableCell>
                         <TableCell
-                          className={`text-right font-medium tabular-nums whitespace-nowrap ${
+                          className={`pr-6 text-right font-medium tabular-nums whitespace-nowrap ${
                             tx.type === "INCOME"
                               ? "text-emerald-700 dark:text-emerald-400"
                               : "text-destructive"
@@ -186,9 +194,9 @@ export function PublicFinanceSection({ finance }: { finance: PublicMosquePageDat
                 </Table>
               </div>
             )}
-          </CardContent>
-        </Card>
-      )}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

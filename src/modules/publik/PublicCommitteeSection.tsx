@@ -1,6 +1,5 @@
 import { Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { PublicMosquePageData } from "./server";
 
 export function PublicCommitteeSection({
@@ -11,44 +10,55 @@ export function PublicCommitteeSection({
   committee: PublicMosquePageData["committee"];
 }) {
   return (
-    <section className="space-y-4">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2">
-          <Users className="size-5 text-primary" />
-          <h2 className="text-xl font-semibold tracking-tight">Struktur Pengurus Aktif</h2>
-        </div>
-        {activePeriod && (
-          <Badge variant="outline" className="w-fit">
-            {activePeriod.name}
-          </Badge>
-        )}
-      </div>
+    <section id="pengurus" className="scroll-mt-16 border-t border-border py-14 sm:py-20">
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div className="grid gap-8 lg:grid-cols-[0.82fr_1.18fr] lg:gap-12">
+          <div className="space-y-3">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-primary">
+              <Users className="size-3.5" aria-hidden="true" />
+              <span>Kepengurusan</span>
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
+              Struktur Pengurus Aktif
+            </h2>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Susunan pengurus DKM yang amanah menjalankan program dan pelayanan masjid.
+            </p>
+            {activePeriod && (
+              <Badge variant="outline" className="rounded-full w-fit">
+                {activePeriod.name}
+              </Badge>
+            )}
+          </div>
 
-      {!activePeriod || committee.length === 0 ? (
-        <Card>
-          <CardContent className="py-6 text-sm text-muted-foreground">
-            Susunan pengurus periode aktif belum dipublikasikan.
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {committee.map((person) => (
-            <Card key={person.id}>
-              <CardHeader className="p-4 space-y-1">
-                <CardTitle className="text-base">{person.fullName}</CardTitle>
-                <CardDescription className="text-foreground/80">
-                  {person.positionTitle}
-                </CardDescription>
-                {person.departmentName && (
-                  <Badge variant="secondary" className="w-fit mt-1 text-xs">
-                    {person.departmentName}
-                  </Badge>
-                )}
-              </CardHeader>
-            </Card>
-          ))}
+          <div>
+            {!activePeriod || committee.length === 0 ? (
+              <p className="border-y border-border py-6 text-sm text-muted-foreground">
+                Susunan pengurus periode aktif belum dipublikasikan.
+              </p>
+            ) : (
+              <div className="divide-y divide-border border-y border-border">
+                {committee.map((person) => (
+                  <div
+                    key={person.id}
+                    className="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="font-semibold tracking-tight">{person.fullName}</p>
+                      <p className="text-sm text-muted-foreground">{person.positionTitle}</p>
+                    </div>
+                    {person.departmentName && (
+                      <Badge variant="secondary" className="rounded-full w-fit shrink-0 text-xs">
+                        {person.departmentName}
+                      </Badge>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
-      )}
+      </div>
     </section>
   );
 }
