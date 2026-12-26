@@ -1,9 +1,25 @@
-import { Plus } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
 import { useState } from "react";
+import { HeadingSmall } from "@/components/heading-small";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatRupiah } from "@/lib/format";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { formatNumber, formatRupiah } from "@/lib/format";
 import type { FinancialAccountItem } from "@/types/keuangan";
+import { ACCOUNT_TYPE_LABELS } from "../rules";
 import { AkunFormDialog, type ActiveFundOption } from "./AkunFormDialog";
 import { AkunTable } from "./AkunTable";
 
@@ -18,11 +34,32 @@ export function AkunPage({
   accounts: FinancialAccountItem[];
   activeFunds: ActiveFundOption[];
 }) {
+  const [searchQuery, setSearchQuery] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<FinancialAccountItem | null>(null);
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filtered = accounts.filter((a) => {
+    if (!normalizedQuery) return true;
+    const haystack = [a.name, a.accountNumber, a.accountHolder, ACCOUNT_TYPE_LABELS[a.accountType]]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    return haystack.includes(normalizedQuery);
+  });
+
   const totalBalance = accounts.reduce((sum, a) => sum + a.balance, 0);
+  const cashBalance = accounts
+    .filter((a) => a.accountType === "CASH")
+    .reduce((sum, a) => sum + a.balance, 0);
+  const bankBalance = accounts
+    .filter((a) => a.accountType === "BANK")
+    .reduce((sum, a) => sum + a.balance, 0);
+  const ewalletBalance = accounts
+    .filter((a) => a.accountType === "EWALLET")
+    .reduce((sum, a) => sum + a.balance, 0);
   const activeCount = accounts.filter((a) => a.isActive).length;
+  const inactiveCount = accounts.length - activeCount;
 
   function openCreate() {
     setEditing(null);
@@ -35,55 +72,120 @@ export function AkunPage({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid gap-3 sm:grid-cols-3">
+    <div className="flex flex-col gap-6">
+      <div className="grid gap-6">
         <Card>
-          <CardHeader className="pb-2">
+          <CardHeader>
             <CardDescription>Total Saldo Semua Akun</CardDescription>
-            <CardTitle className={`text-xl ${totalBalance < 0 ? "text-destructive" : ""}`}>
+            <CardTitle
+              className={`text-xl tabular-nums ${totalBalance < 0 ? "text-destructive" : ""}`}
+            >
               {formatRupiah(totalBalance)}
             </CardTitle>
+            <CardAction className="grid text-right">
+              <span className="text-sm tabular-nums">{activeCount} Akun Aktif</span>
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {inactiveCount} Nonaktif
+              </span>
+            </CardAction>
           </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Akun Aktif</CardDescription>
-            <CardTitle className="text-2xl">{activeCount}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Total Akun</CardDescription>
-            <CardTitle className="text-2xl">{accounts.length}</CardTitle>
-          </CardHeader>
+          <CardContent>
+            <div className="grid md:grid-cols-3 gap-2 border-t pt-3 text-xs">
+              <div className="flex flex-row items-center justify-between gap-0.5 md:flex-col md:items-baseline md:justify-baseline">
+                <span className="text-muted-foreground">Kas Tunai (Rp)</span>
+                <span
+                  className={`text-sm font-semibold tabular-nums ${
+                    cashBalance < 0 ? "text-destructive" : ""
+                  }`}
+                >
+                  {formatNumber(cashBalance)}
+                </span>
+              </div>
+              <div className="flex flex-row items-center justify-between gap-0.5 md:flex-col md:items-baseline md:justify-baseline">
+                <span className="text-muted-foreground">Bank (Rp)</span>
+                <span
+                  className={`text-sm font-semibold tabular-nums ${
+                    bankBalance < 0 ? "text-destructive" : ""
+                  }`}
+                >
+                  {formatNumber(bankBalance)}
+                </span>
+              </div>
+              <div className="flex flex-row items-center justify-between gap-0.5 md:flex-col md:items-baseline md:justify-baseline">
+                <span className="text-muted-foreground">E-Wallet (Rp)</span>
+                <span
+                  className={`text-sm font-semibold tabular-nums ${
+                    ewalletBalance < 0 ? "text-destructive" : ""
+                  }`}
+                >
+                  {formatNumber(ewalletBalance)}
+                </span>
+              </div>
+            </div>
+          </CardContent>
         </Card>
       </div>
 
-      <Card>
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <CardTitle>Daftar Akun Kas &amp; Bank</CardTitle>
-            <CardDescription>
-              Saldo akun dihitung otomatis dari seluruh transaksi berstatus Tercatat (Posted).
-            </CardDescription>
-          </div>
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <HeadingSmall
+            title="Daftar Akun Kas & Bank"
+            description="Saldo akun dihitung otomatis dari seluruh transaksi berstatus Tercatat (Posted)."
+          />
           {canManage && (
-            <Button size="sm" onClick={openCreate}>
+            <Button onClick={openCreate}>
               <Plus data-icon="inline-start" />
               <span>Tambah Akun</span>
             </Button>
           )}
-        </CardHeader>
-        <CardContent>
-          {accounts.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Belum ada akun kas atau bank yang terdaftar.
-            </p>
-          ) : (
-            <AkunTable accounts={accounts} canManage={canManage} onEdit={openEdit} />
+        </div>
+
+        <InputGroup className="w-full">
+          <InputGroupAddon align="inline-start">
+            <Search />
+          </InputGroupAddon>
+          <InputGroupInput
+            type="text"
+            placeholder="Cari nama akun, nomor rekening, atau atas nama..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Cari akun kas"
+          />
+          {searchQuery && (
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton
+                size="icon-xs"
+                aria-label="Hapus pencarian"
+                onClick={() => setSearchQuery("")}
+              >
+                <X />
+              </InputGroupButton>
+            </InputGroupAddon>
           )}
-        </CardContent>
-      </Card>
+        </InputGroup>
+
+        <ScrollArea className="w-full rounded-xl border shadow-xs">
+          <div className="min-w-full w-max px-3 py-1.5 pb-2 **:data-[slot=table-container]:overflow-visible">
+            {filtered.length === 0 ? (
+              <div className="grid gap-0.5 px-8 pt-4 pb-3.5 text-center">
+                <p className="text-sm">
+                  {accounts.length === 0
+                    ? "Belum ada akun kas atau bank."
+                    : "Tidak ada akun kas yang cocok."}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {accounts.length === 0
+                    ? "Tambahkan akun kas tunai, bank, atau e-wallet untuk mulai mencatat transaksi."
+                    : "Ubah kata kunci pencarian untuk melihat akun lainnya."}
+                </p>
+              </div>
+            ) : (
+              <AkunTable accounts={filtered} canManage={canManage} onEdit={openEdit} />
+            )}
+          </div>
+          <ScrollBar orientation="horizontal" className="px-4" />
+        </ScrollArea>
+      </div>
 
       <AkunFormDialog
         open={dialogOpen}

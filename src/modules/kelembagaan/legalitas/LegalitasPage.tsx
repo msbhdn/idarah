@@ -1,9 +1,26 @@
-import { AlertTriangle, ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, ExternalLink, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { useState } from "react";
+import { HeadingSmall } from "@/components/heading-small";
 import { Alert } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
   Select,
   SelectContent,
@@ -12,6 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Table,
   TableBody,
@@ -20,6 +38,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { toast } from "@/components/ui/toast";
 import type { LegalDocumentCategory } from "@/db/schema/kelembagaan";
 import { useServerAction } from "@/hooks/use-server-action";
 import { formatDate } from "@/lib/format";
@@ -57,18 +76,26 @@ export function LegalitasPage({
   canDelete: boolean;
   documents: LegalDocumentItem[];
 }) {
-  const { busy, error, run } = useServerAction();
+  const { busy, run } = useServerAction();
+  const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>(ALL_FILTER);
   const [expiryFilter, setExpiryFilter] = useState<string>(ALL_FILTER);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<LegalDocumentItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<LegalDocumentItem | null>(null);
 
   const expiredCount = documents.filter((d) => d.expiryStatus === "EXPIRED").length;
   const soonCount = documents.filter((d) => d.expiryStatus === "EXPIRING_SOON").length;
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredDocs = documents.filter((d) => {
     if (categoryFilter !== ALL_FILTER && d.category !== categoryFilter) return false;
     if (expiryFilter !== ALL_FILTER && d.expiryStatus !== expiryFilter) return false;
+    if (normalizedQuery) {
+      const matchesTitle = d.title.toLowerCase().includes(normalizedQuery);
+      const matchesNumber = (d.documentNumber ?? "").toLowerCase().includes(normalizedQuery);
+      if (!matchesTitle && !matchesNumber) return false;
+    }
     return true;
   });
 
@@ -82,16 +109,44 @@ export function LegalitasPage({
     setDialogOpen(true);
   }
 
-  async function handleDelete(doc: LegalDocumentItem) {
-    if (!window.confirm(`Hapus dokumen "${doc.title}" beserta lampirannya?`)) return;
-    await run(() => deleteLegalDocumentFn({ data: { slug, id: doc.id } }), {
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+
+    const res = await run(() => deleteLegalDocumentFn({ data: { slug, id: deleteTarget.id } }), {
       fallbackError: "Gagal menghapus dokumen.",
+    });
+
+    if (res.ok) {
+      toast.add({
+        type: "success",
+        title: "Dokumen legalitas dihapus",
+        description: `Dokumen "${deleteTarget.title}" telah dihapus.`,
+      });
+      setDeleteTarget(null);
+      return;
+    }
+
+    toast.add({
+      type: "error",
+      title: "Gagal menghapus dokumen",
+      description: res.error,
     });
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      {error && <Alert variant="destructive">{error}</Alert>}
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <HeadingSmall
+          title="Repositori Dokumen Legalitas"
+          description="Seluruh lampiran disimpan privat dan hanya dapat diakses pengurus terdaftar"
+        />
+        {canCreate && (
+          <Button onClick={openCreate}>
+            <Plus data-icon="inline-start" />
+            <span>Tambah Dokumen</span>
+          </Button>
+        )}
+      </div>
 
       {(expiredCount > 0 || soonCount > 0) && (
         <Alert variant={expiredCount > 0 ? "destructive" : "default"}>
@@ -105,67 +160,106 @@ export function LegalitasPage({
         </Alert>
       )}
 
-      <Card>
-        <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <CardTitle>Repositori Dokumen Legalitas</CardTitle>
-            <CardDescription>
-              Seluruh lampiran disimpan privat dan hanya dapat diakses pengurus terdaftar.
-            </CardDescription>
-          </div>
-          {canCreate && (
-            <Button size="sm" onClick={openCreate}>
-              <Plus data-icon="inline-start" />
-              <span>Tambah Dokumen</span>
-            </Button>
+      <div className="flex flex-col gap-2 @3xl:flex-row @3xl:items-center">
+        <InputGroup className="w-full @3xl:w-auto @3xl:flex-1">
+          <InputGroupAddon align="inline-start">
+            <Search />
+          </InputGroupAddon>
+          <InputGroupInput
+            type="text"
+            placeholder="Cari judul atau nomor dokumen..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Cari judul atau nomor dokumen"
+          />
+          {searchQuery && (
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton
+                size="icon-xs"
+                aria-label="Hapus pencarian"
+                onClick={() => setSearchQuery("")}
+              >
+                <X />
+              </InputGroupButton>
+            </InputGroupAddon>
           )}
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-wrap gap-2">
-            <Select
-              items={CATEGORY_FILTER_ITEMS}
-              value={categoryFilter}
-              onValueChange={(v) => {
-                if (v) setCategoryFilter(v);
-              }}
-            >
-              <SelectTrigger size="sm" className="w-48">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem value={ALL_FILTER}>Semua Kategori</SelectItem>
-                  {LEGAL_CATEGORIES.map((c) => (
-                    <SelectItem key={c} value={c}>
-                      {LEGAL_CATEGORY_LABELS[c]}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-            <Select
-              items={EXPIRY_FILTER_ITEMS}
-              value={expiryFilter}
-              onValueChange={(v) => {
-                if (v) setExpiryFilter(v);
-              }}
-            >
-              <SelectTrigger size="sm" className="w-48">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem value={ALL_FILTER}>Semua Status Berlaku</SelectItem>
-                  <SelectItem value="EXPIRED">Kedaluwarsa</SelectItem>
-                  <SelectItem value="EXPIRING_SOON">Segera Berakhir (&lt;= 60 hari)</SelectItem>
-                  <SelectItem value="VALID">Berlaku</SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </div>
+        </InputGroup>
 
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center @3xl:shrink-0 @3xl:flex-nowrap">
+          <Select
+            items={CATEGORY_FILTER_ITEMS}
+            value={categoryFilter}
+            onValueChange={(v) => {
+              if (v) setCategoryFilter(v);
+            }}
+          >
+            <SelectTrigger className="w-full sm:w-45">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value={ALL_FILTER}>
+                  <span className="max-w-full sm:max-w-45 whitespace-normal">Semua Kategori</span>
+                </SelectItem>
+                {LEGAL_CATEGORIES.map((c) => (
+                  <SelectItem key={c} value={c}>
+                    <span className="max-w-full sm:max-w-45 whitespace-normal">
+                      {LEGAL_CATEGORY_LABELS[c]}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+          <Select
+            items={EXPIRY_FILTER_ITEMS}
+            value={expiryFilter}
+            onValueChange={(v) => {
+              if (v) setExpiryFilter(v);
+            }}
+          >
+            <SelectTrigger className="w-full sm:w-60">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value={ALL_FILTER}>
+                  <span className="max-w-full sm:max-w-60 whitespace-normal">
+                    Semua Status Berlaku
+                  </span>
+                </SelectItem>
+                <SelectItem value="EXPIRED">
+                  <span className="max-w-full sm:max-w-60 whitespace-normal">Kedaluwarsa</span>
+                </SelectItem>
+                <SelectItem value="EXPIRING_SOON">
+                  <span className="max-w-full sm:max-w-60 whitespace-normal">
+                    Segera Berakhir (&lt;= 60 hari)
+                  </span>
+                </SelectItem>
+                <SelectItem value="VALID">
+                  <span className="max-w-full sm:max-w-60 whitespace-normal">Berlaku</span>
+                </SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <ScrollArea className="w-full rounded-xl border shadow-xs">
+        <div className="min-w-full w-max px-3 py-1.5 pb-2 **:data-[slot=table-container]:overflow-visible">
           {filteredDocs.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Belum ada dokumen legalitas.</p>
+            <div className="grid gap-0.5 px-8 pt-4 pb-3.5 text-center">
+              <p className="text-sm">
+                {documents.length === 0
+                  ? "Belum ada dokumen legalitas."
+                  : "Tidak ada dokumen yang sesuai filter."}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {documents.length === 0
+                  ? "Tambahkan dokumen legalitas masjid untuk menyimpan arsip secara aman."
+                  : "Ubah kata kunci pencarian atau filter kategori dan status berlaku untuk melihat dokumen lain."}
+              </p>
+            </div>
           ) : (
             <Table>
               <TableHeader>
@@ -175,13 +269,15 @@ export function LegalitasPage({
                   <TableHead>Berlaku s/d</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Lampiran</TableHead>
-                  {(canUpdate || canDelete) && <TableHead className="text-right">Aksi</TableHead>}
+                  {(canUpdate || canDelete) && (
+                    <TableHead className="w-24 text-right">Aksi</TableHead>
+                  )}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredDocs.map((doc) => (
                   <TableRow key={doc.id}>
-                    <TableCell>
+                    <TableCell className="max-w-60 whitespace-normal">
                       <div className="font-medium">{doc.title}</div>
                       <div className="text-xs text-muted-foreground">
                         {doc.documentNumber || "Tanpa nomor"}
@@ -191,12 +287,12 @@ export function LegalitasPage({
                     <TableCell>
                       <Badge variant="outline">{LEGAL_CATEGORY_LABELS[doc.category]}</Badge>
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
+                    <TableCell>
                       {doc.expiresAt ? (
                         <div>
                           <div>{formatDate(doc.expiresAt)}</div>
                           {doc.daysRemaining !== null && (
-                            <div>
+                            <div className="text-xs text-muted-foreground">
                               {doc.daysRemaining < 0
                                 ? `Lewat ${Math.abs(doc.daysRemaining)} hari`
                                 : `${doc.daysRemaining} hari lagi`}
@@ -204,7 +300,7 @@ export function LegalitasPage({
                           )}
                         </div>
                       ) : (
-                        "Seumur hidup"
+                        <span className="text-muted-foreground">Seumur hidup</span>
                       )}
                     </TableCell>
                     <TableCell>
@@ -220,7 +316,7 @@ export function LegalitasPage({
                         {LEGAL_EXPIRY_STATUS_LABELS[doc.expiryStatus]}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-xs">
+                    <TableCell>
                       {doc.fileId ? (
                         <a
                           href={`/api/files/${doc.fileId}`}
@@ -228,10 +324,10 @@ export function LegalitasPage({
                           rel="noreferrer"
                           className="inline-flex items-center gap-1 text-primary hover:underline"
                         >
-                          <span className="max-w-36 truncate">
+                          <span className="max-w-40 truncate">
                             {doc.fileName ?? "Lihat Berkas"}
                           </span>
-                          <ExternalLink className="size-3 shrink-0" />
+                          <ExternalLink className="size-4 shrink-0" />
                         </a>
                       ) : (
                         <span className="text-muted-foreground">-</span>
@@ -239,25 +335,26 @@ export function LegalitasPage({
                     </TableCell>
                     {(canUpdate || canDelete) && (
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-1">
+                        <div className="flex justify-end gap-2">
                           {canUpdate && (
                             <Button
-                              variant="ghost"
-                              size="icon-sm"
+                              variant="outline"
+                              size="xs"
                               aria-label={`Edit ${doc.title}`}
                               disabled={busy}
                               onClick={() => openEdit(doc)}
                             >
-                              <Pencil />
+                              <Pencil data-icon="inline-start" />
+                              <span>Edit</span>
                             </Button>
                           )}
                           {canDelete && (
                             <Button
-                              variant="ghost"
-                              size="icon-sm"
+                              variant="outline"
+                              size="xs"
                               aria-label={`Hapus ${doc.title}`}
                               disabled={busy}
-                              onClick={() => void handleDelete(doc)}
+                              onClick={() => setDeleteTarget(doc)}
                             >
                               <Trash2 className="text-destructive" />
                             </Button>
@@ -270,8 +367,41 @@ export function LegalitasPage({
               </TableBody>
             </Table>
           )}
-        </CardContent>
-      </Card>
+        </div>
+        <ScrollBar orientation="horizontal" className="px-4" />
+      </ScrollArea>
+
+      <AlertDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !busy) setDeleteTarget(null);
+        }}
+      >
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus Dokumen Legalitas?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteTarget
+                ? `Dokumen "${deleteTarget.title}" beserta lampirannya akan dihapus secara permanen.`
+                : "Dokumen beserta lampirannya akan dihapus secara permanen."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy} className="px-4">
+              Batal
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={busy}
+              className="px-4"
+              onClick={() => void handleConfirmDelete()}
+            >
+              {busy && <Spinner data-icon="inline-start" />}
+              <span>{busy ? "Menghapus..." : "Hapus"}</span>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <LegalDocumentFormDialog
         open={dialogOpen}

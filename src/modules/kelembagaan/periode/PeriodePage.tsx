@@ -1,8 +1,8 @@
 import { Archive, CheckCircle2, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
+import { HeadingSmall } from "@/components/heading-small";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import type { BoardPeriodStatus } from "@/db/schema/kelembagaan";
 import { formatDate } from "@/lib/format";
 import type { BoardPeriodItem, LegalDocOption } from "@/types/kelembagaan";
@@ -22,6 +23,49 @@ function statusBadgeVariant(status: BoardPeriodStatus): "default" | "secondary" 
   if (status === "ACTIVE") return "default";
   if (status === "DRAFT") return "secondary";
   return "outline";
+}
+
+function PeriodeActions({
+  period,
+  canEdit,
+  canApprove,
+  size,
+  onEdit,
+  onTransition,
+}: {
+  period: BoardPeriodItem;
+  canEdit: boolean;
+  canApprove: boolean;
+  size: "xs" | "sm";
+  onEdit: (period: BoardPeriodItem) => void;
+  onTransition: (target: PeriodeTransitionTarget) => void;
+}) {
+  return (
+    <>
+      {canEdit && period.status !== "ARCHIVED" && (
+        <Button variant="outline" size={size} onClick={() => onEdit(period)}>
+          <Pencil data-icon="inline-start" />
+          <span>Edit</span>
+        </Button>
+      )}
+      {canApprove && period.status === "DRAFT" && (
+        <Button size={size} onClick={() => onTransition({ period, toStatus: "ACTIVE" })}>
+          <CheckCircle2 data-icon="inline-start" />
+          <span>Aktifkan</span>
+        </Button>
+      )}
+      {canApprove && period.status === "ACTIVE" && (
+        <Button
+          variant="outline"
+          size={size}
+          onClick={() => onTransition({ period, toStatus: "ARCHIVED" })}
+        >
+          <Archive data-icon="inline-start" />
+          <span>Arsipkan</span>
+        </Button>
+      )}
+    </>
+  );
 }
 
 export function PeriodePage({
@@ -52,54 +96,58 @@ export function PeriodePage({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card>
-        <CardHeader className="flex flex-row items-start justify-between gap-4">
-          <div>
-            <CardTitle>Periode Kepengurusan</CardTitle>
-            <CardDescription>
-              Hanya boleh ada 1 periode Aktif pada satu waktu. Periode lama disimpan sebagai arsip
-              historis.
-            </CardDescription>
-          </div>
-          {canEdit && (
-            <Button size="sm" onClick={openCreate}>
-              <Plus data-icon="inline-start" />
-              <span>Tambah Periode</span>
-            </Button>
-          )}
-        </CardHeader>
-        <CardContent>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+        <HeadingSmall
+          title="Periode Kepengurusan"
+          description="Atur periode masa bakti, hanya 1 periode aktif pada satu waktu"
+        />
+        {canEdit && (
+          <Button onClick={openCreate}>
+            <Plus data-icon="inline-start" />
+            <span>Tambah Periode</span>
+          </Button>
+        )}
+      </div>
+
+      <ScrollArea className="w-full rounded-xl border shadow-xs">
+        <div className="min-w-full w-max px-3 py-1.5 pb-2 **:data-[slot=table-container]:overflow-visible">
           {periods.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Belum ada periode kepengurusan. Tambahkan periode pertama untuk mulai menyusun
-              struktur DKM dan program kerja.
-            </p>
+            <div className="grid gap-0.5 pt-4 pb-3.5 px-8 text-center">
+              <p className="text-sm">Belum ada periode kepengurusan.</p>
+              <p className="text-xs text-muted-foreground">
+                Tambahkan periode pertama untuk mulai menyusun struktur DKM dan program kerja.
+              </p>
+            </div>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Nama Periode</TableHead>
+                  <TableHead className="min-w-70">Nama Periode</TableHead>
                   <TableHead>Masa Bakti</TableHead>
                   <TableHead>SK Pengangkatan</TableHead>
-                  <TableHead>Status</TableHead>
-                  {(canEdit || canApprove) && <TableHead className="text-right">Aksi</TableHead>}
+                  <TableHead className="w-20">Status</TableHead>
+                  {(canEdit || canApprove) && (
+                    <TableHead className="min-w-20 text-right">Aksi</TableHead>
+                  )}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {periods.map((p) => (
                   <TableRow key={p.id}>
-                    <TableCell className="font-medium">{p.name}</TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
+                    <TableCell className="max-w-70 whitespace-normal font-medium">
+                      {p.name}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
                       {formatDate(p.startDate)} - {formatDate(p.endDate)}
                     </TableCell>
-                    <TableCell className="text-xs">
+                    <TableCell className="max-w-60 whitespace-normal">
                       {p.decreeTitle ? (
                         <div>
-                          <div>{p.decreeTitle}</div>
                           {p.decreeNumber && (
-                            <div className="text-muted-foreground">{p.decreeNumber}</div>
+                            <div className="text-xs text-muted-foreground">{p.decreeNumber}</div>
                           )}
+                          <div>{p.decreeTitle}</div>
                         </div>
                       ) : (
                         <span className="text-muted-foreground">-</span>
@@ -113,35 +161,14 @@ export function PeriodePage({
                     {(canEdit || canApprove) && (
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
-                          {canEdit && p.status !== "ARCHIVED" && (
-                            <Button variant="outline" size="sm" onClick={() => openEdit(p)}>
-                              <Pencil data-icon="inline-start" />
-                              <span className="hidden sm:inline">Edit</span>
-                            </Button>
-                          )}
-                          {canApprove && p.status === "DRAFT" && (
-                            <Button
-                              size="sm"
-                              onClick={() =>
-                                setConfirmTransition({ period: p, toStatus: "ACTIVE" })
-                              }
-                            >
-                              <CheckCircle2 data-icon="inline-start" />
-                              <span>Aktifkan</span>
-                            </Button>
-                          )}
-                          {canApprove && p.status === "ACTIVE" && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() =>
-                                setConfirmTransition({ period: p, toStatus: "ARCHIVED" })
-                              }
-                            >
-                              <Archive data-icon="inline-start" />
-                              <span>Arsipkan</span>
-                            </Button>
-                          )}
+                          <PeriodeActions
+                            period={p}
+                            canEdit={canEdit}
+                            canApprove={canApprove}
+                            size="xs"
+                            onEdit={openEdit}
+                            onTransition={setConfirmTransition}
+                          />
                         </div>
                       </TableCell>
                     )}
@@ -150,8 +177,9 @@ export function PeriodePage({
               </TableBody>
             </Table>
           )}
-        </CardContent>
-      </Card>
+        </div>
+        <ScrollBar orientation="horizontal" className="px-4" />
+      </ScrollArea>
 
       <PeriodeFormDialog
         open={dialogOpen}

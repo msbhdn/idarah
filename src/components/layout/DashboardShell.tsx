@@ -1,7 +1,7 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import { cn } from "cn";
 import { ChevronDown, ExternalLink, LogOut, User } from "lucide-react";
-import { useSyncExternalStore, type ReactNode } from "react";
+import { type ReactNode, useSyncExternalStore } from "react";
+import { ModeToggle } from "@/components/mode-toggle";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,21 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/s
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { MosqueRole } from "@/db/schema/core";
 import { authClient } from "@/lib/auth/client";
+import { getTimeGreeting } from "@/lib/format";
 import { ROLE_LABELS } from "@/lib/rbac";
+
+function subscribeGreeting(onStoreChange: () => void) {
+  const id = window.setInterval(onStoreChange, 60_000);
+  return () => window.clearInterval(id);
+}
+
+function getClientGreeting() {
+  return getTimeGreeting(new Date().getHours());
+}
+
+function getServerGreeting() {
+  return "Selamat Datang";
+}
 
 export interface DashboardShellProps {
   mode: "saas" | "self-host";
@@ -41,19 +55,6 @@ export interface DashboardShellProps {
   children: ReactNode;
 }
 
-function subscribeScroll(callback: () => void) {
-  window.addEventListener("scroll", callback, { passive: true });
-  return () => window.removeEventListener("scroll", callback);
-}
-
-function getScrollSnapshot() {
-  return window.scrollY > 8;
-}
-
-function getServerScrollSnapshot() {
-  return false;
-}
-
 export function DashboardShell({
   mode,
   mosque,
@@ -65,12 +66,8 @@ export function DashboardShell({
   children,
 }: DashboardShellProps) {
   const router = useRouter();
-  const isScrolled = useSyncExternalStore(
-    subscribeScroll,
-    getScrollSnapshot,
-    getServerScrollSnapshot
-  );
   const publicPath = mode === "saas" ? `/${mosque.slug}` : "/";
+  const greeting = useSyncExternalStore(subscribeGreeting, getClientGreeting, getServerGreeting);
 
   async function handleLogout() {
     await authClient.signOut();
@@ -82,25 +79,20 @@ export function DashboardShell({
       <SidebarProvider defaultOpen={defaultSidebarOpen}>
         <AppSidebar mode={mode} mosque={mosque} role={role} memberships={memberships} />
 
-        <SidebarInset className="bg-muted/30">
-          <header
-            className={cn(
-              "sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-card px-4 transition-all duration-200 ease-out lg:static lg:px-6",
-              isScrolled &&
-                "border-border/80 bg-card/85 shadow-sm backdrop-blur-md lg:border-border lg:bg-card lg:shadow-none lg:backdrop-blur-none"
-            )}
-          >
+        <SidebarInset className="@container overflow-x-clip">
+          <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-background px-4 transition-all duration-200 ease-out lg:px-6">
             <SidebarTrigger className="lg:hidden" />
+            <div className="hidden md:grid">
+              <p className="text-sm font-medium">{greeting},</p>
+              <p className="text-xs text-muted-foreground">{userName}</p>
+            </div>
 
             <div className="ml-auto flex items-center gap-3">
-              <span className="text-xs text-muted-foreground">
-                Mode: {mode === "saas" ? "SaaS" : "Self-Host"}
-              </span>
+              <ModeToggle />
               <Separator orientation="vertical" />
               <DropdownMenu>
-                <DropdownMenuTrigger render={<Button variant="ghost" size="sm" />}>
+                <DropdownMenuTrigger render={<Button variant="ghost" />}>
                   <User data-icon="inline-start" />
-                  <span className="hidden max-w-36 truncate sm:inline">{userName}</span>
                   <ChevronDown data-icon="inline-end" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="min-w-56" align="end" side="bottom">

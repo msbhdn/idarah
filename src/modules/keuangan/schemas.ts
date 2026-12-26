@@ -183,6 +183,27 @@ export const transactionFormSchema = z
     }
   });
 
+/** Creates a transaction form schema that validates the ISAK 35 reason for restricted-to-unrestricted transfers. */
+export function createTransactionFormSchema(
+  fundRestrictionById: ReadonlyMap<string, "UNRESTRICTED" | "RESTRICTED">
+) {
+  return transactionFormSchema.superRefine((val, ctx) => {
+    if (
+      val.type === "TRANSFER" &&
+      fundRestrictionById.get(val.fundId) === "RESTRICTED" &&
+      fundRestrictionById.get(val.destinationFundId) === "UNRESTRICTED" &&
+      val.restrictionTransferReason.trim().length < 5
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["restrictionTransferReason"],
+        message:
+          "Pemindahan dari Dana Terikat ke Dana Tidak Terikat wajib menyertakan alasan minimal 5 karakter.",
+      });
+    }
+  });
+}
+
 const transactionServerFields = {
   type: financialTxTypeSchema,
   txDate: isoDateSchema,
