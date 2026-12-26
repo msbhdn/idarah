@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
+import { AuthEditorialShell } from "@/components/layout/PublicChrome";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export function NotFoundCard({
   title = "Halaman Tidak Ditemukan",
@@ -10,19 +10,21 @@ export function NotFoundCard({
   description?: string;
 }) {
   return (
-    <div className="min-h-screen bg-muted/30 flex items-center justify-center p-4">
-      <Card className="w-full max-w-md text-center">
-        <CardHeader>
-          <CardTitle>{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button render={<Link to="/" />} nativeButton={false} variant="outline">
-            Kembali ke Beranda
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
+    <AuthEditorialShell maxWidth="md">
+      <div className="flex flex-col items-center gap-4 text-center">
+        <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">404</p>
+        <h1 className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">{title}</h1>
+        <p className="max-w-sm text-sm text-muted-foreground">{description}</p>
+        <Button
+          render={<Link to="/" />}
+          nativeButton={false}
+          variant="outline"
+          className="mt-2 h-10 rounded-full px-6"
+        >
+          Kembali ke Beranda
+        </Button>
+      </div>
+    </AuthEditorialShell>
   );
 }
 
