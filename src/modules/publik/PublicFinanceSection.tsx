@@ -29,7 +29,7 @@ function FundGroupLedger({
         <p className="text-xs text-muted-foreground">{description}</p>
         <div className="flex items-baseline justify-between gap-3">
           <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
-          <span className="text-lg font-semibold tabular-nums text-primary shrink-0">
+          <span className="text-lg font-semibold tabular-nums text-primary dark:text-secondary shrink-0">
             {formatRupiah(total)}
           </span>
         </div>
@@ -71,7 +71,7 @@ export function PublicFinanceSection({ finance }: { finance: PublicMosquePageDat
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-primary">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-primary dark:text-secondary">
               <Wallet className="size-3.5" aria-hidden="true" />
               <span>Keuangan ISAK 35</span>
             </div>
@@ -79,8 +79,11 @@ export function PublicFinanceSection({ finance }: { finance: PublicMosquePageDat
           </div>
 
           {verificationBadge && (
-            <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-muted/40 px-3 py-1.5 text-xs font-medium text-foreground">
-              <ShieldCheck className="size-3.5 text-primary shrink-0" aria-hidden="true" />
+            <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-secondary/60 bg-secondary/20 px-3 py-1.5 text-xs font-medium text-foreground">
+              <ShieldCheck
+                className="size-3.5 text-primary dark:text-secondary shrink-0"
+                aria-hidden="true"
+              />
               <span>
                 {verificationBadge.percentage}% transaksi telah diverifikasi Pengawas (
                 {verificationBadge.scope === "YEAR" ? verificationBadge.year : "Keseluruhan"})
@@ -91,7 +94,7 @@ export function PublicFinanceSection({ finance }: { finance: PublicMosquePageDat
 
         {fundBalances && (
           <div className="space-y-6">
-            <div className="rounded-2xl border border-primary/25 bg-primary/5 px-6 py-5 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+            <div className="rounded-2xl border border-secondary/60 bg-secondary/15 px-6 py-5 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-sm font-medium text-foreground">
                   Total Saldo Kas &amp; Pos Dana

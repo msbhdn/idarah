@@ -102,19 +102,19 @@ export function SaasRegisterForm({ userEmail }: SaasRegisterFormProps) {
 
       <form
         noValidate
-        className="mt-8 flex flex-col gap-5"
+        className="mt-8 flex flex-col gap-6"
         onSubmit={(e) => {
           e.preventDefault();
           void form.handleSubmit();
         }}
       >
         {error && <Alert variant="destructive">{error}</Alert>}
-        <FieldGroup className="gap-4">
+        <FieldGroup className="gap-5">
           <form.Field name="mosqueName">
             {(field) => {
               const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
               return (
-                <Field data-invalid={isInvalid}>
+                <Field className="gap-2" data-invalid={isInvalid}>
                   <FieldLabel htmlFor="m-name">Nama Masjid</FieldLabel>
                   <Input
                     id="m-name"
@@ -140,7 +140,7 @@ export function SaasRegisterForm({ userEmail }: SaasRegisterFormProps) {
             {(field) => {
               const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
               return (
-                <Field data-invalid={isInvalid}>
+                <Field className="gap-2" data-invalid={isInvalid}>
                   <FieldLabel htmlFor="m-slug">Slug URL Publik</FieldLabel>
                   <Input
                     id="m-slug"
@@ -170,7 +170,7 @@ export function SaasRegisterForm({ userEmail }: SaasRegisterFormProps) {
             {(field) => {
               const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
               return (
-                <Field data-invalid={isInvalid}>
+                <Field className="gap-2" data-invalid={isInvalid}>
                   <FieldLabel htmlFor="m-addr">Alamat (Opsional)</FieldLabel>
                   <Input
                     id="m-addr"
@@ -193,10 +193,11 @@ export function SaasRegisterForm({ userEmail }: SaasRegisterFormProps) {
                 {(field) => {
                   const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
                   return (
-                    <Field data-invalid={isInvalid}>
+                    <Field className="gap-2" data-invalid={isInvalid}>
                       <FieldLabel htmlFor="a-name">Nama Admin / Ketua</FieldLabel>
                       <Input
                         id="a-name"
+                        placeholder="Contoh: H. Ahmad Fauzi"
                         value={field.state.value}
                         onBlur={field.handleBlur}
                         onChange={(e) => field.handleChange(e.target.value)}
@@ -212,11 +213,12 @@ export function SaasRegisterForm({ userEmail }: SaasRegisterFormProps) {
                 {(field) => {
                   const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
                   return (
-                    <Field data-invalid={isInvalid}>
+                    <Field className="gap-2" data-invalid={isInvalid}>
                       <FieldLabel htmlFor="a-email">Email Login</FieldLabel>
                       <Input
                         id="a-email"
                         type="email"
+                        placeholder="ketua@masjid.or.id"
                         value={field.state.value}
                         onBlur={field.handleBlur}
                         onChange={(e) => field.handleChange(e.target.value)}
@@ -232,11 +234,12 @@ export function SaasRegisterForm({ userEmail }: SaasRegisterFormProps) {
                 {(field) => {
                   const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
                   return (
-                    <Field data-invalid={isInvalid}>
+                    <Field className="gap-2" data-invalid={isInvalid}>
                       <FieldLabel htmlFor="a-pw">Password (min. 8 karakter)</FieldLabel>
                       <Input
                         id="a-pw"
                         type="password"
+                        placeholder="Minimal 8 karakter"
                         value={field.state.value}
                         onBlur={field.handleBlur}
                         onChange={(e) => field.handleChange(e.target.value)}

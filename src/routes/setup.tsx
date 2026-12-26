@@ -67,7 +67,7 @@ function SetupPage() {
   return (
     <AuthEditorialShell maxWidth="lg">
       <div className="flex flex-col items-center gap-3 text-center">
-        <div className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+        <div className="flex size-11 items-center justify-center rounded-2xl border border-secondary/50 bg-secondary/25 text-foreground">
           <Building2 className="size-5" aria-hidden="true" />
         </div>
         <div className="space-y-1.5">
@@ -90,15 +90,16 @@ function SetupPage() {
         }}
       >
         {error && <Alert variant="destructive">{error}</Alert>}
-        <FieldGroup className="gap-4">
+        <FieldGroup className="gap-5">
           <form.Field name="mosqueName">
             {(field) => {
               const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
               return (
-                <Field data-invalid={isInvalid}>
+                <Field className="gap-2" data-invalid={isInvalid}>
                   <FieldLabel htmlFor="s-name">Nama Masjid</FieldLabel>
                   <Input
                     id="s-name"
+                    placeholder="Masjid Al-Ikhlas"
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}
@@ -109,15 +110,16 @@ function SetupPage() {
               );
             }}
           </form.Field>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <form.Field name="mosqueAddress">
               {(field) => {
                 const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
                 return (
-                  <Field data-invalid={isInvalid}>
+                  <Field className="gap-2" data-invalid={isInvalid}>
                     <FieldLabel htmlFor="s-addr">Alamat (Opsional)</FieldLabel>
                     <Input
                       id="s-addr"
+                      placeholder="Jl. Merdeka No. 10, Bandung"
                       value={field.state.value}
                       onBlur={field.handleBlur}
                       onChange={(e) => field.handleChange(e.target.value)}
@@ -132,10 +134,11 @@ function SetupPage() {
               {(field) => {
                 const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
                 return (
-                  <Field data-invalid={isInvalid}>
+                  <Field className="gap-2" data-invalid={isInvalid}>
                     <FieldLabel htmlFor="s-phone">Telepon (Opsional)</FieldLabel>
                     <Input
                       id="s-phone"
+                      placeholder="0812-3456-7890"
                       value={field.state.value}
                       onBlur={field.handleBlur}
                       onChange={(e) => field.handleChange(e.target.value)}
@@ -152,10 +155,11 @@ function SetupPage() {
             {(field) => {
               const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
               return (
-                <Field data-invalid={isInvalid}>
+                <Field className="gap-2" data-invalid={isInvalid}>
                   <FieldLabel htmlFor="s-aname">Nama Admin / Ketua</FieldLabel>
                   <Input
                     id="s-aname"
+                    placeholder="Contoh: H. Ahmad Fauzi"
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}
@@ -170,11 +174,12 @@ function SetupPage() {
             {(field) => {
               const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
               return (
-                <Field data-invalid={isInvalid}>
+                <Field className="gap-2" data-invalid={isInvalid}>
                   <FieldLabel htmlFor="s-aemail">Email Admin</FieldLabel>
                   <Input
                     id="s-aemail"
                     type="email"
+                    placeholder="ketua@masjid.or.id"
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}
@@ -189,11 +194,12 @@ function SetupPage() {
             {(field) => {
               const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
               return (
-                <Field data-invalid={isInvalid}>
+                <Field className="gap-2" data-invalid={isInvalid}>
                   <FieldLabel htmlFor="s-apw">Password (min. 8 karakter)</FieldLabel>
                   <Input
                     id="s-apw"
                     type="password"
+                    placeholder="Minimal 8 karakter"
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}

@@ -15,12 +15,14 @@ export function LegalDocumentLayout({
   activeDoc,
   title,
   subtitle,
+  version,
   lastUpdated,
   children,
 }: {
   activeDoc: "terms" | "privacy";
   title: string;
   subtitle: string;
+  version?: string;
   lastUpdated: string;
   children: ReactNode;
 }) {
@@ -42,7 +44,9 @@ export function LegalDocumentLayout({
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
                     "transition-colors",
-                    isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                    isActive
+                      ? "text-foreground underline decoration-secondary decoration-2 underline-offset-8"
+                      : "text-muted-foreground hover:text-foreground"
                   )}
                 >
                   {item.label}
@@ -67,12 +71,15 @@ export function LegalDocumentLayout({
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12 sm:px-6 sm:py-16">
         <div className="mb-10 space-y-3 border-b border-border pb-8">
-          <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
+          <p className="inline-flex w-fit items-center gap-2 rounded-full border border-secondary/60 bg-secondary/20 px-3 py-0.5 text-xs font-medium text-foreground">
+            <span className="size-1.5 rounded-full bg-secondary" aria-hidden="true" />
             Dokumen Hukum
           </p>
           <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">{title}</h1>
           <p className="text-base text-muted-foreground">{subtitle}</p>
-          <p className="text-xs text-muted-foreground">Terakhir diperbarui: {lastUpdated}</p>
+          <p className="text-xs text-muted-foreground">
+            {version ? `Versi ${version} · ` : ""}Terakhir diperbarui: {lastUpdated}
+          </p>
         </div>
 
         <nav aria-label="Pilih dokumen hukum" className="mb-8 flex flex-wrap gap-2 sm:hidden">
@@ -83,7 +90,7 @@ export function LegalDocumentLayout({
                 key={item.id}
                 render={<Link to={item.to} />}
                 nativeButton={false}
-                variant={isActive ? "default" : "outline"}
+                variant={isActive ? "secondary" : "outline"}
                 size="sm"
                 className="rounded-full"
                 aria-current={isActive ? "page" : undefined}
@@ -94,7 +101,7 @@ export function LegalDocumentLayout({
           })}
         </nav>
 
-        <article className="space-y-8 text-sm leading-relaxed text-foreground/90 sm:text-[15px] [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:tracking-tight [&_h2]:text-foreground [&_p+p]:mt-3 [&_ul]:mt-2 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5 [&_ul]:text-muted-foreground">
+        <article className="space-y-8 text-sm leading-relaxed text-foreground/90 sm:text-[15px] [&_code]:rounded [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.875em] [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:tracking-tight [&_h2]:text-foreground [&_h3]:mt-4 [&_h3]:mb-1.5 [&_h3]:font-semibold [&_ol]:mt-2 [&_ol]:list-decimal [&_ol]:space-y-1.5 [&_ol]:pl-5 [&_ol]:text-muted-foreground [&_p+p]:mt-3 [&_ul]:mt-2 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5 [&_ul]:text-muted-foreground">
           {children}
         </article>
       </main>

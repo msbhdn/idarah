@@ -94,24 +94,25 @@ function LoginPage() {
 
       <form
         noValidate
-        className="mt-8 flex flex-col gap-5"
+        className="mt-8 flex flex-col gap-6"
         onSubmit={(e) => {
           e.preventDefault();
           void form.handleSubmit();
         }}
       >
         {error && <Alert variant="destructive">{error}</Alert>}
-        <FieldGroup className="gap-4">
+        <FieldGroup className="gap-5">
           <form.Field name="email">
             {(field) => {
               const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
               return (
-                <Field data-invalid={isInvalid}>
+                <Field className="gap-2" data-invalid={isInvalid}>
                   <FieldLabel htmlFor="l-email">Email</FieldLabel>
                   <Input
                     id="l-email"
                     type="email"
                     autoComplete="email"
+                    placeholder="pengurus@masjid.or.id"
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}
@@ -126,12 +127,13 @@ function LoginPage() {
             {(field) => {
               const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
               return (
-                <Field data-invalid={isInvalid}>
+                <Field className="gap-2" data-invalid={isInvalid}>
                   <FieldLabel htmlFor="l-password">Password</FieldLabel>
                   <Input
                     id="l-password"
                     type="password"
                     autoComplete="current-password"
+                    placeholder="Masukkan password akun Anda"
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}

@@ -2,27 +2,15 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, Globe, MessageSquare, Plus, ShieldCheck } from "lucide-react";
 import { PublicFooter } from "@/components/layout/PublicChrome";
 import { Button } from "@/components/ui/button";
+import { PublicMosquePreviewCard } from "@/modules/onboarding/AuthShowcasePanels";
+import { HowItWorksSection } from "@/modules/publik/landing/HowItWorksSection";
 import { LandingNavbar } from "@/modules/publik/landing/LandingNavbar";
 import { ModuleShowcaseSection } from "@/modules/publik/landing/ModuleShowcaseSection";
 
-const STEPS = [
-  {
-    number: "01",
-    title: "Buat Ruang Kerja Masjid",
-    description: "Pilih slug publik /[slug] dan aktifkan profil DKM dalam hitungan menit.",
-  },
-  {
-    number: "02",
-    title: "Undang Pengurus Tanpa SMTP",
-    description:
-      "Bagikan tautan undangan lewat WhatsApp atau buat akun sementara sesuai 5 peran DKM.",
-  },
-  {
-    number: "03",
-    title: "Catat & Publikasikan Amanah",
-    description:
-      "Kelola kas ISAK 35, tutup buku bulanan, dan buka laporan publik yang terverifikasi Pengawas.",
-  },
+const HERO_ROTATING_WORDS = [
+  { label: "tertib.", delay: "-0.5s" },
+  { label: "amanah.", delay: "2s" },
+  { label: "transparan.", delay: "4.5s" },
 ] as const;
 
 const PRINCIPLES = [
@@ -82,113 +70,132 @@ export function SaasLandingPage({ user }: { user: { email: string } | null }) {
       <LandingNavbar user={user} />
 
       <main className="flex-1">
-        <section className="mx-auto w-full max-w-6xl px-4 py-16 text-center sm:px-6 sm:py-24 lg:px-8 lg:py-28">
-          <p className="inline-flex items-center gap-2 rounded-full border border-border bg-muted/40 px-3.5 py-1 text-xs font-medium text-muted-foreground">
-            Mode SaaS &amp; Self-Host · Standar ISAK 35
-          </p>
+        <section className="relative overflow-x-clip">
+          <div className="relative py-8 sm:py-20 lg:py-28">
+            <div className="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
+              <div className="lg:w-1/2 lg:pr-10">
+                <h1 className="mt-5 max-w-xl text-4xl font-bold leading-[1.08] tracking-tight text-balance sm:text-5xl lg:text-[3.35rem]">
+                  Tata kelola masjid yang{" "}
+                  <span className="sr-only">tertib, amanah, dan transparan.</span>
+                  <span
+                    aria-hidden="true"
+                    className="relative -my-[0.12em] inline-grid overflow-hidden py-[0.12em] align-bottom text-secondary"
+                  >
+                    <span className="invisible col-start-1 row-start-1 whitespace-nowrap">
+                      transparan.
+                    </span>
+                    {HERO_ROTATING_WORDS.map((word, index) => (
+                      <span
+                        key={word.label}
+                        data-initial={index === 0 ? "true" : undefined}
+                        className="animate-word-rotate col-start-1 row-start-1 whitespace-nowrap"
+                        style={{ animationDelay: word.delay }}
+                      >
+                        {word.label}
+                      </span>
+                    ))}
+                  </span>
+                </h1>
 
-          <h1 className="mx-auto mt-6 max-w-4xl text-4xl font-bold leading-[1.08] tracking-tight text-balance sm:text-5xl lg:text-6xl">
-            Tata kelola masjid yang{" "}
-            <span className="text-primary">tertib, amanah, dan transparan.</span>
-          </h1>
+                <p className="mt-4 mb-8 max-w-xl text-base leading-relaxed text-balance text-muted-foreground sm:text-lg">
+                  Platform administrasi DKM untuk mengelola kelembagaan, keuangan berbasis ISAK 35,
+                  hingga halaman publik jamaah tanpa kerumitan teknis.
+                </p>
 
-          <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-balance text-muted-foreground sm:text-lg">
-            Platform administrasi DKM untuk mengelola kelembagaan, keuangan berbasis ISAK 35, hingga
-            halaman publik jamaah tanpa kerumitan teknis.
-          </p>
+                <div className="flex flex-wrap items-center gap-3">
+                  {user ? (
+                    <>
+                      <Button
+                        render={<Link to="/app" />}
+                        nativeButton={false}
+                        className="h-11 rounded-full px-6"
+                      >
+                        Buka Dashboard
+                        <ArrowRight className="size-4" aria-hidden="true" />
+                      </Button>
+                      <Button
+                        render={<Link to="/register" />}
+                        nativeButton={false}
+                        variant="outline"
+                        className="h-11 rounded-full px-6"
+                      >
+                        Daftar Masjid Baru
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button
+                        render={<Link to="/register" />}
+                        nativeButton={false}
+                        className="h-11 rounded-full px-6"
+                      >
+                        Daftar Masjid Gratis
+                        <ArrowRight className="size-4" aria-hidden="true" />
+                      </Button>
+                      <Button
+                        render={<Link to="/login" />}
+                        nativeButton={false}
+                        variant="outline"
+                        className="h-11 rounded-full px-6"
+                      >
+                        Masuk Pengurus
+                      </Button>
+                    </>
+                  )}
+                </div>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            {user ? (
-              <>
-                <Button
-                  render={<Link to="/app" />}
-                  nativeButton={false}
-                  className="h-11 rounded-full px-6"
-                >
-                  Buka Dashboard
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </Button>
-                <Button
-                  render={<Link to="/register" />}
-                  nativeButton={false}
-                  variant="outline"
-                  className="h-11 rounded-full px-6"
-                >
-                  Daftar Masjid Baru
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button
-                  render={<Link to="/register" />}
-                  nativeButton={false}
-                  className="h-11 rounded-full px-6"
-                >
-                  Daftar Masjid Gratis
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </Button>
-                <Button
-                  render={<Link to="/login" />}
-                  nativeButton={false}
-                  variant="outline"
-                  className="h-11 rounded-full px-6"
-                >
-                  Masuk Pengurus
-                </Button>
-              </>
-            )}
-          </div>
-
-          <div className="mt-12 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 border-t border-border pt-8 text-sm text-muted-foreground">
-            <span className="inline-flex items-center gap-2">
-              <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
-              Isolasi Data per Masjid
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <MessageSquare className="size-4 text-primary" aria-hidden="true" />
-              Undang Pengurus Tanpa SMTP
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <Globe className="size-4 text-primary" aria-hidden="true" />
-              Halaman Publik /[slug]
-            </span>
-          </div>
-        </section>
-
-        <ModuleShowcaseSection />
-
-        <section id="cara-kerja" className="border-t border-border py-16 sm:py-24">
-          <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
-            <h2 className="text-center text-3xl font-bold tracking-tight text-balance sm:text-4xl">
-              Mulai tertib dalam <span className="text-primary">tiga langkah.</span>
-            </h2>
-
-            <div className="relative mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute top-6 right-[16.67%] left-[16.67%] hidden border-t border-dashed border-border md:block"
-              />
-              {STEPS.map((step) => (
-                <div
-                  key={step.number}
-                  className="relative flex items-start gap-4 text-left md:flex-col md:items-center md:gap-0 md:text-center"
-                >
-                  <div className="flex size-12 shrink-0 items-center justify-center rounded-full border border-border bg-card font-mono text-sm font-semibold text-primary shadow-sm">
-                    {step.number}
-                  </div>
-                  <div className="md:mt-5">
-                    <h3 className="text-lg font-semibold tracking-tight text-foreground">
-                      {step.title}
-                    </h3>
-                    <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted-foreground">
-                      {step.description}
-                    </p>
+                <div className="mt-12 border-t border-border pt-7">
+                  <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-sm text-muted-foreground">
+                    <span className="inline-flex items-center gap-2">
+                      <ShieldCheck
+                        className="size-4 text-primary dark:text-secondary"
+                        aria-hidden="true"
+                      />
+                      Isolasi Data per Masjid
+                    </span>
+                    <span className="inline-flex items-center gap-2">
+                      <MessageSquare
+                        className="size-4 text-primary dark:text-secondary"
+                        aria-hidden="true"
+                      />
+                      Undang Pengurus Tanpa SMTP
+                    </span>
+                    <span className="inline-flex items-center gap-2">
+                      <Globe
+                        className="size-4 text-primary dark:text-secondary"
+                        aria-hidden="true"
+                      />
+                      Halaman Publik /[slug]
+                    </span>
                   </div>
                 </div>
-              ))}
+              </div>
+            </div>
+
+            <div className="relative z-20 mx-auto mt-14 w-full max-w-6xl px-4 sm:px-6 lg:absolute lg:top-20 lg:-right-8 lg:bottom-14 lg:left-[52%] lg:mx-0 lg:mt-0 lg:w-auto lg:max-w-none lg:px-0 perspective-near">
+              <div className="relative h-full max-w-2xl before:pointer-events-none before:absolute before:-inset-x-2 before:top-2 before:-bottom-2 before:rounded-[calc(var(--radius)+1rem)] before:border before:border-secondary/40 before:bg-secondary/15 lg:before:-inset-x-4 lg:before:top-4 lg:before:-bottom-4 lg:before:skew-x-6">
+                <div className="relative flex h-full flex-col justify-center overflow-hidden rounded-2xl border border-border bg-muted/25 bg-dot-grid p-5 shadow-xl shadow-black/5 ring-1 ring-border sm:p-7 lg:-translate-y-2 lg:skew-x-6 lg:p-8">
+                  <div className="mb-4 inline-flex w-fit items-center gap-2 rounded-full border border-primary/60 bg-card/90 px-3 py-1 text-xs font-medium text-foreground shadow-xs">
+                    <span
+                      className="size-1.5 rounded-full bg-primary animate-ping"
+                      aria-hidden="true"
+                    />
+                    Pratinjau Halaman Publik
+                  </div>
+                  <PublicMosquePreviewCard
+                    mosqueName="Masjid Al-Ikhlas"
+                    slug="masjid-al-ikhlas"
+                    mosqueAddress="Jl. Merdeka No. 10, Bandung"
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </section>
+
+        <HowItWorksSection />
+
+        <ModuleShowcaseSection />
 
         <section id="keunggulan" className="border-t border-border py-16 sm:py-24">
           <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[0.82fr_1.18fr] lg:gap-12 lg:px-8">
@@ -213,6 +220,51 @@ export function SaasLandingPage({ user }: { user: { email: string } | null }) {
                   </p>
                 </div>
               ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="border-t border-border bg-muted/20 bg-dot-grid py-16 sm:py-20">
+          <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="relative overflow-hidden rounded-2xl border border-border bg-card pt-8 pl-6 text-card-foreground shadow-lg ring-1 ring-border/60 sm:pl-8 md:p-16 lg:p-20">
+              <div className="relative z-10 max-w-xl max-md:pr-6 sm:max-md:pr-8">
+                <h2 className="text-3xl font-bold tracking-tight text-balance text-foreground sm:text-4xl">
+                  Siap menertibkan administrasi masjid Anda?
+                </h2>
+                <p className="mt-4 mb-6 text-base leading-relaxed text-balance text-muted-foreground">
+                  Mulai ruang kerja DKM dalam hitungan menit dan hadirkan laporan yang transparan
+                  bagi jamaah.
+                </p>
+                <Button
+                  render={<Link to={user ? "/app" : "/register"} />}
+                  nativeButton={false}
+                  className="h-11 rounded-full px-6"
+                >
+                  {user ? "Buka Dashboard" : "Daftar Masjid Gratis"}
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Button>
+              </div>
+
+              <div className="max-lg:mask-b-from-35% max-lg:pt-6 max-md:mt-4 lg:absolute lg:inset-0 lg:top-12 lg:ml-auto lg:w-2/5">
+                <div aria-hidden="true" className="relative">
+                  <div className="absolute -top-6 -right-6 bottom-0 left-40 z-10 rounded-xl border border-border bg-card shadow-xl sm:left-52" />
+                  <div className="mask-b-from-50% relative overflow-hidden rounded-xl border border-border bg-background/60">
+                    <div className="absolute inset-y-0 left-0 w-36 border-r border-border sm:w-48">
+                      <div className="flex gap-1.5 px-4 pt-4">
+                        <div className="size-2 rounded-full border border-foreground/15 bg-foreground/5" />
+                        <div className="size-2 rounded-full border border-foreground/15 bg-foreground/5" />
+                        <div className="size-2 rounded-full border border-foreground/15 bg-foreground/5" />
+                      </div>
+                    </div>
+                    <div className="ml-auto w-[calc(100%-9rem)] sm:w-[calc(100%-12rem)]">
+                      <div className="h-11 border-b border-border" />
+                      <div className="relative h-56 lg:h-80">
+                        <div className="absolute inset-0 bg-[repeating-linear-gradient(-45deg,var(--color-border),var(--color-border)_1px,transparent_1px,transparent_6px)] opacity-60" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -244,28 +296,6 @@ export function SaasLandingPage({ user }: { user: { email: string } | null }) {
                   </p>
                 </details>
               ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="border-t border-border bg-muted/20 bg-dot-grid py-16 text-center sm:py-20">
-          <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
-            <h2 className="mx-auto max-w-2xl text-3xl font-bold tracking-tight text-balance sm:text-4xl">
-              Siap menertibkan administrasi masjid Anda?
-            </h2>
-            <p className="mx-auto mt-3 max-w-xl text-base text-muted-foreground">
-              Mulai ruang kerja DKM dalam hitungan menit dan hadirkan laporan yang transparan bagi
-              jamaah.
-            </p>
-            <div className="mt-7 flex justify-center">
-              <Button
-                render={<Link to={user ? "/app" : "/register"} />}
-                nativeButton={false}
-                className="h-11 rounded-full px-6"
-              >
-                {user ? "Buka Dashboard" : "Daftar Masjid Gratis"}
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </Button>
             </div>
           </div>
         </section>

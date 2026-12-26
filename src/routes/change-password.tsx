@@ -68,7 +68,7 @@ function ChangePasswordPage() {
   return (
     <AuthEditorialShell maxWidth="md">
       <div className="flex flex-col items-center gap-3 text-center">
-        <div className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+        <div className="flex size-11 items-center justify-center rounded-2xl border border-secondary/50 bg-secondary/25 text-foreground">
           <KeyRound className="size-5" aria-hidden="true" />
         </div>
         <div className="space-y-1.5">
@@ -91,16 +91,17 @@ function ChangePasswordPage() {
         }}
       >
         {error && <Alert variant="destructive">{error}</Alert>}
-        <FieldGroup className="gap-4">
+        <FieldGroup className="gap-5">
           <form.Field name="currentPassword">
             {(field) => {
               const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
               return (
-                <Field data-invalid={isInvalid}>
+                <Field className="gap-2" data-invalid={isInvalid}>
                   <FieldLabel htmlFor="cp-current">Password Sementara Saat Ini</FieldLabel>
                   <Input
                     id="cp-current"
                     type="password"
+                    placeholder="Masukkan password sementara dari Admin"
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}
@@ -115,11 +116,12 @@ function ChangePasswordPage() {
             {(field) => {
               const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
               return (
-                <Field data-invalid={isInvalid}>
+                <Field className="gap-2" data-invalid={isInvalid}>
                   <FieldLabel htmlFor="cp-new">Password Baru (min. 8 karakter)</FieldLabel>
                   <Input
                     id="cp-new"
                     type="password"
+                    placeholder="Minimal 8 karakter"
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}
@@ -134,11 +136,12 @@ function ChangePasswordPage() {
             {(field) => {
               const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
               return (
-                <Field data-invalid={isInvalid}>
+                <Field className="gap-2" data-invalid={isInvalid}>
                   <FieldLabel htmlFor="cp-confirm">Ulangi Password Baru</FieldLabel>
                   <Input
                     id="cp-confirm"
                     type="password"
+                    placeholder="Ketik ulang password baru"
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}

@@ -6,8 +6,8 @@ import { ModeToggle } from "@/components/mode-toggle";
 import { Button } from "@/components/ui/button";
 
 const NAV_LINKS = [
-  { href: "#modul", label: "Modul" },
   { href: "#cara-kerja", label: "Cara Kerja" },
+  { href: "#modul", label: "Modul" },
   { href: "#keunggulan", label: "Prinsip Amanah" },
   { href: "#faq", label: "FAQ" },
 ] as const;
@@ -128,7 +128,7 @@ export function LandingNavbar({ user }: { user: { email: string } | null }) {
                   <Button
                     render={<Link to="/register" />}
                     nativeButton={false}
-                    variant="outline"
+                    variant="secondary"
                     className="w-full rounded-full"
                     onClick={() => setMenuOpen(false)}
                   >
@@ -148,7 +148,7 @@ export function LandingNavbar({ user }: { user: { email: string } | null }) {
                   <Button
                     render={<Link to="/login" />}
                     nativeButton={false}
-                    variant="outline"
+                    variant="secondary"
                     className="w-full rounded-full"
                     onClick={() => setMenuOpen(false)}
                   >

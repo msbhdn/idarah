@@ -45,7 +45,7 @@ export function PublicMosquePage({
                 className="size-8 rounded-lg object-cover border border-border shrink-0"
               />
             ) : (
-              <span className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <span className="size-8 rounded-lg border border-secondary/50 bg-secondary/25 text-foreground flex items-center justify-center shrink-0">
                 <Building2 className="size-4" aria-hidden="true" />
               </span>
             )}
@@ -185,7 +185,10 @@ export function PublicMosquePage({
       <PublicFooter
         note={
           <div className="flex items-start gap-2">
-            <ShieldCheck className="size-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+            <ShieldCheck
+              className="size-4 text-primary dark:text-secondary shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
             <p>
               Demi privasi dan keamanan jamaah, Data Jamaah, Arsip Surat, Dokumen Legalitas privat,
               Audit Log, dan Temuan Internal tidak pernah ditampilkan di halaman publik.

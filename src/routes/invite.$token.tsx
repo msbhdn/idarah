@@ -62,7 +62,7 @@ function InviteAcceptPage() {
   return (
     <AuthEditorialShell maxWidth="md">
       <div className="flex flex-col items-center gap-3 text-center">
-        <div className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+        <div className="flex size-11 items-center justify-center rounded-2xl border border-secondary/50 bg-secondary/25 text-foreground">
           <Building2 className="size-5" aria-hidden="true" />
         </div>
         <div className="space-y-1.5">
@@ -176,15 +176,16 @@ function InviteGuestForm({ token, lockedEmail }: { token: string; lockedEmail: s
       }}
     >
       {error && <Alert variant="destructive">{error}</Alert>}
-      <FieldGroup className="gap-4">
+      <FieldGroup className="gap-5">
         <form.Field name="name">
           {(field) => {
             const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
             return (
-              <Field data-invalid={isInvalid}>
+              <Field className="gap-2" data-invalid={isInvalid}>
                 <FieldLabel htmlFor="iv-name">Nama Lengkap</FieldLabel>
                 <Input
                   id="iv-name"
+                  placeholder="Nama lengkap pengurus"
                   value={field.state.value}
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
@@ -199,11 +200,12 @@ function InviteGuestForm({ token, lockedEmail }: { token: string; lockedEmail: s
           {(field) => {
             const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
             return (
-              <Field data-invalid={isInvalid}>
+              <Field className="gap-2" data-invalid={isInvalid}>
                 <FieldLabel htmlFor="iv-email">Email</FieldLabel>
                 <Input
                   id="iv-email"
                   type="email"
+                  placeholder="pengurus@masjid.or.id"
                   readOnly={Boolean(lockedEmail)}
                   value={field.state.value}
                   onBlur={field.handleBlur}
@@ -219,11 +221,12 @@ function InviteGuestForm({ token, lockedEmail }: { token: string; lockedEmail: s
           {(field) => {
             const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
             return (
-              <Field data-invalid={isInvalid}>
+              <Field className="gap-2" data-invalid={isInvalid}>
                 <FieldLabel htmlFor="iv-pw">Password Baru (min. 8 karakter)</FieldLabel>
                 <Input
                   id="iv-pw"
                   type="password"
+                  placeholder="Buat password minimal 8 karakter"
                   value={field.state.value}
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}

@@ -10,7 +10,7 @@ export function PublicProkerSection({ workPrograms }: { workPrograms: PublicWork
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-8 lg:grid-cols-[0.82fr_1.18fr] lg:gap-12">
           <div className="space-y-3">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-primary">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-primary dark:text-secondary">
               <ClipboardList className="size-3.5" aria-hidden="true" />
               <span>Program Kerja</span>
             </div>
