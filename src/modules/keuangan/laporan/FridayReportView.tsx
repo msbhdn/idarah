@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDate, formatRupiah } from "@/lib/format";
+import { formatDate, formatNumber, formatRupiah } from "@/lib/format";
 import type { FridayReportData, FundPeriodRow, ReportVerificationSummary } from "@/types/keuangan";
 import { FUND_RESTRICTION_LABELS, TX_TYPE_LABELS, VERIFICATION_STATUS_LABELS } from "../rules";
 
@@ -75,11 +75,11 @@ function FundGroupTable({
               <TableHeader>
                 <TableRow>
                   <TableHead>Pos Dana</TableHead>
-                  <TableHead className="text-right">Saldo Awal</TableHead>
-                  <TableHead className="text-right">Penerimaan</TableHead>
-                  <TableHead className="text-right">Pengeluaran</TableHead>
-                  <TableHead className="text-right">Transfer Bersih</TableHead>
-                  <TableHead className="text-right">Saldo Akhir</TableHead>
+                  <TableHead className="text-right">Saldo Awal (Rp)</TableHead>
+                  <TableHead className="text-right">Penerimaan (Rp)</TableHead>
+                  <TableHead className="text-right">Pengeluaran (Rp)</TableHead>
+                  <TableHead className="text-right">Transfer Bersih (Rp)</TableHead>
+                  <TableHead className="text-right">Saldo Akhir (Rp)</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -89,42 +89,42 @@ function FundGroupTable({
                       {row.fundName}
                     </TableCell>
                     <TableCell className="text-right tabular-nums whitespace-nowrap">
-                      {formatRupiah(row.openingBalance)}
+                      {formatNumber(row.openingBalance)}
                     </TableCell>
                     <TableCell className="text-right tabular-nums whitespace-nowrap">
-                      {formatRupiah(row.inflows)}
+                      {formatNumber(row.inflows)}
                     </TableCell>
                     <TableCell className="text-right tabular-nums whitespace-nowrap">
-                      {formatRupiah(row.outflows)}
+                      {formatNumber(row.outflows)}
                     </TableCell>
                     <TableCell className="text-right tabular-nums whitespace-nowrap">
-                      {formatRupiah(row.transferNet)}
+                      {formatNumber(row.transferNet)}
                     </TableCell>
                     <TableCell
                       className={`text-right font-medium tabular-nums whitespace-nowrap ${row.closingBalance < 0 ? "text-destructive" : ""}`}
                     >
-                      {formatRupiah(row.closingBalance)}
+                      {formatNumber(row.closingBalance)}
                     </TableCell>
                   </TableRow>
                 ))}
                 <TableRow className="bg-muted/40 font-semibold">
                   <TableCell>Subtotal {title}</TableCell>
                   <TableCell className="text-right tabular-nums whitespace-nowrap">
-                    {formatRupiah(subtotalOpening)}
+                    {formatNumber(subtotalOpening)}
                   </TableCell>
                   <TableCell className="text-right tabular-nums whitespace-nowrap">
-                    {formatRupiah(subtotalIn)}
+                    {formatNumber(subtotalIn)}
                   </TableCell>
                   <TableCell className="text-right tabular-nums whitespace-nowrap">
-                    {formatRupiah(subtotalOut)}
+                    {formatNumber(subtotalOut)}
                   </TableCell>
                   <TableCell className="text-right tabular-nums whitespace-nowrap">
-                    {formatRupiah(subtotalTransfer)}
+                    {formatNumber(subtotalTransfer)}
                   </TableCell>
                   <TableCell
                     className={`text-right tabular-nums whitespace-nowrap ${subtotalClosing < 0 ? "text-destructive" : ""}`}
                   >
-                    {formatRupiah(subtotalClosing)}
+                    {formatNumber(subtotalClosing)}
                   </TableCell>
                 </TableRow>
               </TableBody>
@@ -259,7 +259,7 @@ export function FridayReportView({
                       <TableHead>Kategori</TableHead>
                       <TableHead>Keterangan</TableHead>
                       <TableHead>Pihak / Donatur</TableHead>
-                      <TableHead className="text-right">Nominal</TableHead>
+                      <TableHead className="text-right">Nominal (Rp)</TableHead>
                       <TableHead>Verifikasi</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -286,7 +286,7 @@ export function FridayReportView({
                           {tx.counterpartyName ?? "-"}
                         </TableCell>
                         <TableCell className="text-right font-medium tabular-nums whitespace-nowrap">
-                          {formatRupiah(tx.amount)}
+                          {formatNumber(tx.amount)}
                         </TableCell>
                         <TableCell>
                           <Badge

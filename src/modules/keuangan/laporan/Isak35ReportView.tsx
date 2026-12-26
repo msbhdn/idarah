@@ -10,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDate, formatRupiah } from "@/lib/format";
+import { formatDate, formatNumber, formatRupiah } from "@/lib/format";
 import type { Isak35ReportData, Isak35ReportGroup } from "@/types/keuangan";
 import { FUND_RESTRICTION_LABELS } from "../rules";
 
@@ -45,11 +45,11 @@ function Isak35GroupCard({
               <TableHeader>
                 <TableRow>
                   <TableHead>Pos Dana</TableHead>
-                  <TableHead className="text-right">Saldo Awal</TableHead>
-                  <TableHead className="text-right">Penerimaan</TableHead>
-                  <TableHead className="text-right">Pengeluaran</TableHead>
-                  <TableHead className="text-right">Transfer Bersih</TableHead>
-                  <TableHead className="text-right">Saldo Akhir</TableHead>
+                  <TableHead className="text-right">Saldo Awal (Rp)</TableHead>
+                  <TableHead className="text-right">Penerimaan (Rp)</TableHead>
+                  <TableHead className="text-right">Pengeluaran (Rp)</TableHead>
+                  <TableHead className="text-right">Transfer Bersih (Rp)</TableHead>
+                  <TableHead className="text-right">Saldo Akhir (Rp)</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -59,42 +59,42 @@ function Isak35GroupCard({
                       {row.fundName}
                     </TableCell>
                     <TableCell className="text-right tabular-nums whitespace-nowrap">
-                      {formatRupiah(row.openingBalance)}
+                      {formatNumber(row.openingBalance)}
                     </TableCell>
                     <TableCell className="text-right tabular-nums whitespace-nowrap">
-                      {formatRupiah(row.inflows)}
+                      {formatNumber(row.inflows)}
                     </TableCell>
                     <TableCell className="text-right tabular-nums whitespace-nowrap">
-                      {formatRupiah(row.outflows)}
+                      {formatNumber(row.outflows)}
                     </TableCell>
                     <TableCell className="text-right tabular-nums whitespace-nowrap">
-                      {formatRupiah(row.transferNet)}
+                      {formatNumber(row.transferNet)}
                     </TableCell>
                     <TableCell
                       className={`text-right font-medium tabular-nums whitespace-nowrap ${row.closingBalance < 0 ? "text-destructive" : ""}`}
                     >
-                      {formatRupiah(row.closingBalance)}
+                      {formatNumber(row.closingBalance)}
                     </TableCell>
                   </TableRow>
                 ))}
                 <TableRow className="bg-muted/40 font-semibold">
                   <TableCell>Subtotal {title}</TableCell>
                   <TableCell className="text-right tabular-nums whitespace-nowrap">
-                    {formatRupiah(group.openingBalance)}
+                    {formatNumber(group.openingBalance)}
                   </TableCell>
                   <TableCell className="text-right tabular-nums whitespace-nowrap">
-                    {formatRupiah(group.inflows)}
+                    {formatNumber(group.inflows)}
                   </TableCell>
                   <TableCell className="text-right tabular-nums whitespace-nowrap">
-                    {formatRupiah(group.outflows)}
+                    {formatNumber(group.outflows)}
                   </TableCell>
                   <TableCell className="text-right tabular-nums whitespace-nowrap">
-                    {formatRupiah(group.transferNet)}
+                    {formatNumber(group.transferNet)}
                   </TableCell>
                   <TableCell
                     className={`text-right tabular-nums whitespace-nowrap ${group.closingBalance < 0 ? "text-destructive" : ""}`}
                   >
-                    {formatRupiah(group.closingBalance)}
+                    {formatNumber(group.closingBalance)}
                   </TableCell>
                 </TableRow>
               </TableBody>
@@ -194,32 +194,32 @@ export function Isak35ReportView({ report }: { report: Isak35ReportData }) {
               <TableHeader>
                 <TableRow>
                   <TableHead>Keterangan</TableHead>
-                  <TableHead className="text-right">Saldo Awal</TableHead>
-                  <TableHead className="text-right">Penerimaan</TableHead>
-                  <TableHead className="text-right">Pengeluaran</TableHead>
-                  <TableHead className="text-right">Transfer Bersih</TableHead>
-                  <TableHead className="text-right">Saldo Akhir</TableHead>
+                  <TableHead className="text-right">Saldo Awal (Rp)</TableHead>
+                  <TableHead className="text-right">Penerimaan (Rp)</TableHead>
+                  <TableHead className="text-right">Pengeluaran (Rp)</TableHead>
+                  <TableHead className="text-right">Transfer Bersih (Rp)</TableHead>
+                  <TableHead className="text-right">Saldo Akhir (Rp)</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 <TableRow className="font-semibold">
                   <TableCell>Grand Total</TableCell>
                   <TableCell className="text-right tabular-nums whitespace-nowrap">
-                    {formatRupiah(report.grandTotalOpening)}
+                    {formatNumber(report.grandTotalOpening)}
                   </TableCell>
                   <TableCell className="text-right tabular-nums whitespace-nowrap">
-                    {formatRupiah(grandTotalInflows)}
+                    {formatNumber(grandTotalInflows)}
                   </TableCell>
                   <TableCell className="text-right tabular-nums whitespace-nowrap">
-                    {formatRupiah(grandTotalOutflows)}
+                    {formatNumber(grandTotalOutflows)}
                   </TableCell>
                   <TableCell className="text-right tabular-nums whitespace-nowrap">
-                    {formatRupiah(grandTotalTransferNet)}
+                    {formatNumber(grandTotalTransferNet)}
                   </TableCell>
                   <TableCell
                     className={`text-right tabular-nums whitespace-nowrap ${report.grandTotalClosing < 0 ? "text-destructive" : ""}`}
                   >
-                    {formatRupiah(report.grandTotalClosing)}
+                    {formatNumber(report.grandTotalClosing)}
                   </TableCell>
                 </TableRow>
               </TableBody>

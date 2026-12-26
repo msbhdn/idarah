@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatRupiah } from "@/lib/format";
+import { formatNumber, formatRupiah } from "@/lib/format";
 import type {
   FinancialAccountItem,
   FinancialTransactionItem,
@@ -200,17 +200,17 @@ export function TransaksiPage({
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 gap-2 border-t pt-3 text-xs">
-              <div className="flex flex-col gap-0.5">
-                <span className="text-muted-foreground">Penerimaan Kas</span>
+            <div className="grid gap-2 border-t pt-3 text-xs">
+              <div className="flex items-center justify-between gap-0.5">
+                <span className="text-muted-foreground">Penerimaan Kas (Rp)</span>
                 <span className="text-sm font-semibold tabular-nums">
-                  {formatRupiah(totalIncome)}
+                  {formatNumber(totalIncome)}
                 </span>
               </div>
-              <div className="flex flex-col gap-0.5">
-                <span className="text-muted-foreground">Pengeluaran Kas</span>
+              <div className="flex items-center justify-between gap-0.5">
+                <span className="text-muted-foreground">Pengeluaran Kas (Rp)</span>
                 <span className="text-sm font-semibold tabular-nums">
-                  {formatRupiah(totalExpense)}
+                  {formatNumber(totalExpense)}
                 </span>
               </div>
             </div>
@@ -228,13 +228,15 @@ export function TransaksiPage({
                 <span className="text-muted-foreground">Terverifikasi</span>
                 <span className="text-sm font-semibold tabular-nums">{verifiedCount}</span>
               </div>
-              <div className="flex flex-col gap-0.5">
-                <span className="text-muted-foreground">Belum Diverifikasi</span>
-                <span className="text-sm font-semibold tabular-nums">{unverifiedCount}</span>
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <span className="text-muted-foreground">Perlu Klarifikasi</span>
-                <span className="text-sm font-semibold tabular-nums">{clarificationCount}</span>
+              <div className="col-span-2 grid gap-2">
+                <div className="flex items-center justify-between gap-0.5">
+                  <span className="text-muted-foreground">Belum Diverifikasi</span>
+                  <span className="text-sm font-semibold tabular-nums">{unverifiedCount}</span>
+                </div>
+                <div className="flex items-center justify-between gap-0.5">
+                  <span className="text-muted-foreground">Perlu Klarifikasi</span>
+                  <span className="text-sm font-semibold tabular-nums">{clarificationCount}</span>
+                </div>
               </div>
             </div>
           </CardContent>
@@ -288,7 +290,7 @@ export function TransaksiPage({
               )}
             </InputGroup>
             {hasActiveFilters && (
-              <Button variant="outline" size="sm" onClick={resetFilters}>
+              <Button variant="outline" onClick={resetFilters}>
                 <RotateCcw data-icon="inline-start" />
                 <span>Reset Filter</span>
               </Button>

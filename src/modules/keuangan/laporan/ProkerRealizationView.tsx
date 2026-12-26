@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatRupiah } from "@/lib/format";
+import { formatNumber, formatRupiah } from "@/lib/format";
 import { WORK_PROGRAM_STATUS_LABELS } from "@/modules/kelembagaan/rules";
 import type { ProkerRealizationReportData } from "@/types/keuangan";
 
@@ -98,10 +98,10 @@ export function ProkerRealizationView({
                     <TableHead>Bidang</TableHead>
                     <TableHead>Periode</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead className="text-right">RAB</TableHead>
-                    <TableHead className="text-right">Realisasi</TableHead>
-                    <TableHead className="text-right">Penerimaan Tertaut</TableHead>
-                    <TableHead className="text-right">Sisa RAB</TableHead>
+                    <TableHead className="text-right">RAB (Rp)</TableHead>
+                    <TableHead className="text-right">Realisasi (Rp)</TableHead>
+                    <TableHead className="text-right">Penerimaan Tertaut (Rp)</TableHead>
+                    <TableHead className="text-right">Sisa RAB (Rp)</TableHead>
                     <TableHead className="min-w-36">Serapan</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -129,18 +129,18 @@ export function ProkerRealizationView({
                           <Badge variant="outline">{WORK_PROGRAM_STATUS_LABELS[row.status]}</Badge>
                         </TableCell>
                         <TableCell className="text-right tabular-nums whitespace-nowrap">
-                          {formatRupiah(row.budgetAmount)}
+                          {formatNumber(row.budgetAmount)}
                         </TableCell>
                         <TableCell className="text-right font-medium tabular-nums whitespace-nowrap">
-                          {formatRupiah(row.realizedExpense)}
+                          {formatNumber(row.realizedExpense)}
                         </TableCell>
                         <TableCell className="text-right tabular-nums whitespace-nowrap">
-                          {formatRupiah(row.linkedIncome)}
+                          {formatNumber(row.linkedIncome)}
                         </TableCell>
                         <TableCell
                           className={`text-right tabular-nums whitespace-nowrap ${row.remainingBudget < 0 ? "text-destructive font-medium" : ""}`}
                         >
-                          {formatRupiah(row.remainingBudget)}
+                          {formatNumber(row.remainingBudget)}
                         </TableCell>
                         <TableCell>
                           {row.absorptionPct === null ? (

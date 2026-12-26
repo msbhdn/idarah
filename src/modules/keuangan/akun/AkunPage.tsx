@@ -2,7 +2,14 @@ import { Plus, Search, X } from "lucide-react";
 import { useState } from "react";
 import { HeadingSmall } from "@/components/heading-small";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   InputGroup,
   InputGroupAddon,
@@ -10,7 +17,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-import { formatRupiah } from "@/lib/format";
+import { formatNumber, formatRupiah } from "@/lib/format";
 import type { FinancialAccountItem } from "@/types/keuangan";
 import { ACCOUNT_TYPE_LABELS } from "../rules";
 import { AkunFormDialog, type ActiveFundOption } from "./AkunFormDialog";
@@ -66,7 +73,7 @@ export function AkunPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-6">
         <Card>
           <CardHeader>
             <CardDescription>Total Saldo Semua Akun</CardDescription>
@@ -75,57 +82,44 @@ export function AkunPage({
             >
               {formatRupiah(totalBalance)}
             </CardTitle>
+            <CardAction className="grid text-right">
+              <span className="text-sm tabular-nums">{activeCount} Akun Aktif</span>
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {inactiveCount} Nonaktif
+              </span>
+            </CardAction>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-3 gap-2 border-t pt-3 text-xs">
-              <div className="flex flex-col gap-0.5">
-                <span className="text-muted-foreground">Kas Tunai</span>
+            <div className="grid md:grid-cols-3 gap-2 border-t pt-3 text-xs">
+              <div className="flex flex-row items-center justify-between gap-0.5 md:flex-col md:items-baseline md:justify-baseline">
+                <span className="text-muted-foreground">Kas Tunai (Rp)</span>
                 <span
                   className={`text-sm font-semibold tabular-nums ${
                     cashBalance < 0 ? "text-destructive" : ""
                   }`}
                 >
-                  {formatRupiah(cashBalance)}
+                  {formatNumber(cashBalance)}
                 </span>
               </div>
-              <div className="flex flex-col gap-0.5">
-                <span className="text-muted-foreground">Bank</span>
+              <div className="flex flex-row items-center justify-between gap-0.5 md:flex-col md:items-baseline md:justify-baseline">
+                <span className="text-muted-foreground">Bank (Rp)</span>
                 <span
                   className={`text-sm font-semibold tabular-nums ${
                     bankBalance < 0 ? "text-destructive" : ""
                   }`}
                 >
-                  {formatRupiah(bankBalance)}
+                  {formatNumber(bankBalance)}
                 </span>
               </div>
-              <div className="flex flex-col gap-0.5">
-                <span className="text-muted-foreground">E-Wallet</span>
+              <div className="flex flex-row items-center justify-between gap-0.5 md:flex-col md:items-baseline md:justify-baseline">
+                <span className="text-muted-foreground">E-Wallet (Rp)</span>
                 <span
                   className={`text-sm font-semibold tabular-nums ${
                     ewalletBalance < 0 ? "text-destructive" : ""
                   }`}
                 >
-                  {formatRupiah(ewalletBalance)}
+                  {formatNumber(ewalletBalance)}
                 </span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardDescription>Total Akun Kas</CardDescription>
-            <CardTitle className="text-xl tabular-nums">{accounts.length} Akun</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 gap-2 border-t pt-3 text-xs">
-              <div className="flex flex-col gap-0.5">
-                <span className="text-muted-foreground">Aktif</span>
-                <span className="text-sm font-semibold tabular-nums">{activeCount}</span>
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <span className="text-muted-foreground">Nonaktif</span>
-                <span className="text-sm font-semibold tabular-nums">{inactiveCount}</span>
               </div>
             </div>
           </CardContent>

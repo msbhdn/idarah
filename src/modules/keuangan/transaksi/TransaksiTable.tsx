@@ -26,7 +26,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { FinancialTxType, VerificationStatus } from "@/db/schema/keuangan";
-import { formatDate, formatRupiah } from "@/lib/format";
+import { formatDate, formatNumber } from "@/lib/format";
 import type { FinancialTransactionItem } from "@/types/keuangan";
 import {
   canEditTransaction,
@@ -76,7 +76,7 @@ export function TransaksiTable({
           <TableHead className="min-w-40">Akun Kas</TableHead>
           <TableHead className="min-w-48">Pos Dana (ISAK 35)</TableHead>
           <TableHead className="min-w-40">Kategori / Proker</TableHead>
-          <TableHead className="min-w-32 text-right">Nominal</TableHead>
+          <TableHead className="min-w-32 text-right">Nominal (Rp)</TableHead>
           <TableHead className="min-w-40">Status &amp; Verifikasi</TableHead>
           <TableHead className="w-16 text-right">Aksi</TableHead>
         </TableRow>
@@ -189,7 +189,7 @@ export function TransaksiTable({
                   isVoided ? "text-muted-foreground line-through" : ""
                 }`}
               >
-                {formatRupiah(tx.amount)}
+                {formatNumber(tx.amount)}
               </TableCell>
 
               <TableCell className="max-w-48 text-xs whitespace-normal">

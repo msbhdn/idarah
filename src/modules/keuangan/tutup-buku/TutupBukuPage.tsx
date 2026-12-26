@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDate, formatRupiah } from "@/lib/format";
+import { formatDate, formatNumber } from "@/lib/format";
 import type { MonthVerificationSummary, PeriodLockItem } from "@/types/keuangan";
 import { isFutureMonth, MONTH_LABELS, PERIOD_LOCK_STATUS_LABELS } from "../rules";
 import { ClosePeriodDialog } from "./ClosePeriodDialog";
@@ -81,7 +81,7 @@ export function TutupBukuPage({
   const unlockedLocks = locks.filter((l) => l.status === "UNLOCKED");
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <HeadingSmall
@@ -129,11 +129,11 @@ export function TutupBukuPage({
                 <TableHeader>
                   <TableRow>
                     <TableHead className="min-w-36">Periode</TableHead>
-                    <TableHead className="min-w-32 text-right">Penerimaan</TableHead>
-                    <TableHead className="min-w-32 text-right">Pengeluaran</TableHead>
-                    <TableHead className="min-w-44">Verifikasi Pengawas</TableHead>
-                    <TableHead className="min-w-24">Status</TableHead>
-                    <TableHead className="min-w-48 text-right">Aksi</TableHead>
+                    <TableHead className="min-w-32 text-right">Penerimaan (Rp)</TableHead>
+                    <TableHead className="min-w-32 text-right">Pengeluaran (Rp)</TableHead>
+                    <TableHead className="min-w-40">Verifikasi Pengawas</TableHead>
+                    <TableHead className="w-24">Status</TableHead>
+                    <TableHead className="w-35 text-right">Aksi</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -148,10 +148,10 @@ export function TutupBukuPage({
                           {MONTH_LABELS[summary.month]} {summary.year}
                         </TableCell>
                         <TableCell className="text-right tabular-nums whitespace-nowrap">
-                          {formatRupiah(summary.monthlyIncome)}
+                          {formatNumber(summary.monthlyIncome)}
                         </TableCell>
                         <TableCell className="text-right tabular-nums whitespace-nowrap">
-                          {formatRupiah(summary.monthlyExpense)}
+                          {formatNumber(summary.monthlyExpense)}
                         </TableCell>
                         <TableCell className="text-xs">
                           {summary.totalPosted === 0 ? (

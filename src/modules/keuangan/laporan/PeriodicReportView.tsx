@@ -10,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDate, formatRupiah } from "@/lib/format";
+import { formatDate, formatNumber, formatRupiah } from "@/lib/format";
 import type { PeriodicReportData } from "@/types/keuangan";
 import { ACCOUNT_TYPE_LABELS, FUND_RESTRICTION_LABELS, TX_TYPE_LABELS } from "../rules";
 
@@ -105,11 +105,11 @@ export function PeriodicReportView({ report }: { report: PeriodicReportData }) {
                   <TableRow>
                     <TableHead>Akun</TableHead>
                     <TableHead>Jenis</TableHead>
-                    <TableHead className="text-right">Saldo Awal</TableHead>
-                    <TableHead className="text-right">Penerimaan</TableHead>
-                    <TableHead className="text-right">Pengeluaran</TableHead>
-                    <TableHead className="text-right">Transfer Bersih</TableHead>
-                    <TableHead className="text-right">Saldo Akhir</TableHead>
+                    <TableHead className="text-right">Saldo Awal (Rp)</TableHead>
+                    <TableHead className="text-right">Penerimaan (Rp)</TableHead>
+                    <TableHead className="text-right">Pengeluaran (Rp)</TableHead>
+                    <TableHead className="text-right">Transfer Bersih (Rp)</TableHead>
+                    <TableHead className="text-right">Saldo Akhir (Rp)</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -122,21 +122,21 @@ export function PeriodicReportView({ report }: { report: PeriodicReportData }) {
                         <Badge variant="outline">{ACCOUNT_TYPE_LABELS[row.accountType]}</Badge>
                       </TableCell>
                       <TableCell className="text-right tabular-nums whitespace-nowrap">
-                        {formatRupiah(row.openingBalance)}
+                        {formatNumber(row.openingBalance)}
                       </TableCell>
                       <TableCell className="text-right tabular-nums whitespace-nowrap">
-                        {formatRupiah(row.inflows)}
+                        {formatNumber(row.inflows)}
                       </TableCell>
                       <TableCell className="text-right tabular-nums whitespace-nowrap">
-                        {formatRupiah(row.outflows)}
+                        {formatNumber(row.outflows)}
                       </TableCell>
                       <TableCell className="text-right tabular-nums whitespace-nowrap">
-                        {formatRupiah(row.transferNet)}
+                        {formatNumber(row.transferNet)}
                       </TableCell>
                       <TableCell
                         className={`text-right font-medium tabular-nums whitespace-nowrap ${row.closingBalance < 0 ? "text-destructive" : ""}`}
                       >
-                        {formatRupiah(row.closingBalance)}
+                        {formatNumber(row.closingBalance)}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -166,11 +166,11 @@ export function PeriodicReportView({ report }: { report: PeriodicReportData }) {
                   <TableRow>
                     <TableHead>Pos Dana</TableHead>
                     <TableHead>Klasifikasi</TableHead>
-                    <TableHead className="text-right">Saldo Awal</TableHead>
-                    <TableHead className="text-right">Penerimaan</TableHead>
-                    <TableHead className="text-right">Pengeluaran</TableHead>
-                    <TableHead className="text-right">Transfer Bersih</TableHead>
-                    <TableHead className="text-right">Saldo Akhir</TableHead>
+                    <TableHead className="text-right">Saldo Awal (Rp)</TableHead>
+                    <TableHead className="text-right">Penerimaan (Rp)</TableHead>
+                    <TableHead className="text-right">Pengeluaran (Rp)</TableHead>
+                    <TableHead className="text-right">Transfer Bersih (Rp)</TableHead>
+                    <TableHead className="text-right">Saldo Akhir (Rp)</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -187,21 +187,21 @@ export function PeriodicReportView({ report }: { report: PeriodicReportData }) {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right tabular-nums whitespace-nowrap">
-                        {formatRupiah(row.openingBalance)}
+                        {formatNumber(row.openingBalance)}
                       </TableCell>
                       <TableCell className="text-right tabular-nums whitespace-nowrap">
-                        {formatRupiah(row.inflows)}
+                        {formatNumber(row.inflows)}
                       </TableCell>
                       <TableCell className="text-right tabular-nums whitespace-nowrap">
-                        {formatRupiah(row.outflows)}
+                        {formatNumber(row.outflows)}
                       </TableCell>
                       <TableCell className="text-right tabular-nums whitespace-nowrap">
-                        {formatRupiah(row.transferNet)}
+                        {formatNumber(row.transferNet)}
                       </TableCell>
                       <TableCell
                         className={`text-right font-medium tabular-nums whitespace-nowrap ${row.closingBalance < 0 ? "text-destructive" : ""}`}
                       >
-                        {formatRupiah(row.closingBalance)}
+                        {formatNumber(row.closingBalance)}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -232,7 +232,7 @@ export function PeriodicReportView({ report }: { report: PeriodicReportData }) {
                     <TableHead>Kategori</TableHead>
                     <TableHead>Jenis</TableHead>
                     <TableHead className="text-right">Jumlah Transaksi</TableHead>
-                    <TableHead className="text-right">Total</TableHead>
+                    <TableHead className="text-right">Total (Rp)</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -246,9 +246,11 @@ export function PeriodicReportView({ report }: { report: PeriodicReportData }) {
                           {TX_TYPE_LABELS[row.type]}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">{row.count}</TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {formatNumber(row.count)}
+                      </TableCell>
                       <TableCell className="text-right font-medium tabular-nums whitespace-nowrap">
-                        {formatRupiah(row.total)}
+                        {formatNumber(row.total)}
                       </TableCell>
                     </TableRow>
                   ))}

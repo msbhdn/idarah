@@ -21,7 +21,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { TxCategoryType } from "@/db/schema/keuangan";
-import { formatRupiah } from "@/lib/format";
+import { formatNumber, formatRupiah } from "@/lib/format";
 import type { FundItem, TransactionCategoryItem } from "@/types/keuangan";
 import { FUND_RESTRICTION_LABELS } from "../rules";
 import { CategoryFormDialog } from "./CategoryFormDialog";
@@ -102,7 +102,7 @@ export function DanaKategoriPage({
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
@@ -114,25 +114,25 @@ export function DanaKategoriPage({
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 gap-2 border-t pt-3 text-xs">
-              <div className="flex flex-col gap-0.5">
-                <span className="text-muted-foreground">Dana Tidak Terikat</span>
+            <div className="grid gap-2 border-t pt-3 text-xs">
+              <div className="flex items-center justify-between gap-0.5">
+                <span className="text-muted-foreground">Dana Tidak Terikat (Rp)</span>
                 <span
                   className={`text-sm font-semibold tabular-nums ${
                     totalUnrestricted < 0 ? "text-destructive" : ""
                   }`}
                 >
-                  {formatRupiah(totalUnrestricted)}
+                  {formatNumber(totalUnrestricted)}
                 </span>
               </div>
-              <div className="flex flex-col gap-0.5">
-                <span className="text-muted-foreground">Dana Terikat</span>
+              <div className="flex items-center justify-between gap-0.5">
+                <span className="text-muted-foreground">Dana Terikat (Rp)</span>
                 <span
                   className={`text-sm font-semibold tabular-nums ${
                     totalRestricted < 0 ? "text-destructive" : ""
                   }`}
                 >
-                  {formatRupiah(totalRestricted)}
+                  {formatNumber(totalRestricted)}
                 </span>
               </div>
             </div>
@@ -150,17 +150,19 @@ export function DanaKategoriPage({
                 <span className="text-muted-foreground">Pos Aktif</span>
                 <span className="text-sm font-semibold tabular-nums">{activeFundCount}</span>
               </div>
-              <div className="flex flex-col gap-0.5">
-                <span className="text-muted-foreground">Kategori Penerimaan</span>
-                <span className="text-sm font-semibold tabular-nums">
-                  {incomeCategories.length}
-                </span>
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <span className="text-muted-foreground">Kategori Pengeluaran</span>
-                <span className="text-sm font-semibold tabular-nums">
-                  {expenseCategories.length}
-                </span>
+              <div className="col-span-2 grid gap-2">
+                <div className="flex items-center justify-between gap-0.5">
+                  <span className="text-muted-foreground">Kategori Penerimaan</span>
+                  <span className="text-sm font-semibold tabular-nums">
+                    {incomeCategories.length}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-0.5">
+                  <span className="text-muted-foreground">Kategori Pengeluaran</span>
+                  <span className="text-sm font-semibold tabular-nums">
+                    {expenseCategories.length}
+                  </span>
+                </div>
               </div>
             </div>
           </CardContent>
@@ -225,11 +227,11 @@ export function DanaKategoriPage({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="min-w-44">Nama Pos Dana</TableHead>
+                    <TableHead className="min-w-48">Nama Pos Dana</TableHead>
                     <TableHead className="min-w-36">Klasifikasi</TableHead>
-                    <TableHead className="min-w-52">Keterangan</TableHead>
-                    <TableHead className="min-w-36 text-right">Saldo</TableHead>
-                    <TableHead className="min-w-24">Status</TableHead>
+                    <TableHead className="min-w-40">Keterangan</TableHead>
+                    <TableHead className="min-w-30 text-right">Saldo (Rp)</TableHead>
+                    <TableHead className="w-24">Status</TableHead>
                     {canManage && <TableHead className="w-20 text-right">Aksi</TableHead>}
                   </TableRow>
                 </TableHeader>
@@ -246,7 +248,7 @@ export function DanaKategoriPage({
                           {FUND_RESTRICTION_LABELS[fund.restrictionType]}
                         </Badge>
                       </TableCell>
-                      <TableCell className="max-w-xs whitespace-normal text-xs text-muted-foreground">
+                      <TableCell className="max-w-50 whitespace-normal text-xs text-muted-foreground">
                         {fund.description || "-"}
                       </TableCell>
                       <TableCell
@@ -254,7 +256,7 @@ export function DanaKategoriPage({
                           fund.balance < 0 ? "text-destructive" : ""
                         }`}
                       >
-                        {formatRupiah(fund.balance)}
+                        {formatNumber(fund.balance)}
                       </TableCell>
                       <TableCell>
                         <Badge variant={fund.isActive ? "default" : "secondary"}>
