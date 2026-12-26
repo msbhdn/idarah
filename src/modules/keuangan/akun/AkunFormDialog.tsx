@@ -21,6 +21,7 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Select,
   SelectContent,
@@ -193,222 +194,228 @@ function CreateAkunFormBody({
         void form.handleSubmit();
       }}
     >
-      <div className="no-scrollbar flex-1 overflow-y-auto px-6 py-6">
-        <FieldSet className="min-w-0">
-          <FieldGroup>
-            <div className="grid gap-6 sm:grid-cols-2">
-              <form.Field name="name">
-                {(field) => {
-                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                  return (
-                    <Field data-invalid={isInvalid}>
-                      <FieldLabel htmlFor="acc-name">Nama Akun</FieldLabel>
-                      <Input
-                        id="acc-name"
-                        placeholder="Kas Tunai Sekretariat"
-                        value={field.state.value}
-                        onBlur={field.handleBlur}
-                        onChange={(e) => field.handleChange(e.target.value)}
-                        aria-invalid={isInvalid}
-                      />
-                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                    </Field>
-                  );
-                }}
-              </form.Field>
+      <ScrollArea className="min-h-0 flex-1 overflow-hidden">
+        <div className="px-6 py-6">
+          <FieldSet className="min-w-0">
+            <FieldGroup>
+              <div className="grid gap-6 sm:grid-cols-2">
+                <form.Field name="name">
+                  {(field) => {
+                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                    return (
+                      <Field data-invalid={isInvalid}>
+                        <FieldLabel htmlFor="acc-name">Nama Akun</FieldLabel>
+                        <Input
+                          id="acc-name"
+                          placeholder="Kas Tunai Sekretariat"
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onChange={(e) => field.handleChange(e.target.value)}
+                          aria-invalid={isInvalid}
+                        />
+                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
 
-              <form.Field name="accountType">
-                {(field) => {
-                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                  return (
-                    <Field data-invalid={isInvalid}>
-                      <FieldLabel htmlFor="acc-type">Jenis Akun</FieldLabel>
-                      <Select
-                        items={ACCOUNT_TYPE_LABELS}
-                        value={field.state.value}
-                        onValueChange={(v) => {
-                          if (v) field.handleChange(v as FinancialAccountType);
-                        }}
-                      >
-                        <SelectTrigger id="acc-type" className="w-full" aria-invalid={isInvalid}>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectGroup>
-                            {ACCOUNT_TYPES.map((t) => (
-                              <SelectItem key={t} value={t}>
-                                <span className="max-w-full whitespace-normal">
-                                  {ACCOUNT_TYPE_LABELS[t]}
-                                </span>
-                              </SelectItem>
-                            ))}
-                          </SelectGroup>
-                        </SelectContent>
-                      </Select>
-                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                    </Field>
-                  );
-                }}
-              </form.Field>
-            </div>
-
-            <div className="grid gap-6 sm:grid-cols-2">
-              <form.Field name="accountNumber">
-                {(field) => {
-                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                  return (
-                    <Field data-invalid={isInvalid}>
-                      <FieldLabel htmlFor="acc-num">Nomor Rekening / Akun (Opsional)</FieldLabel>
-                      <Input
-                        id="acc-num"
-                        placeholder="7123456789"
-                        value={field.state.value}
-                        onBlur={field.handleBlur}
-                        onChange={(e) => field.handleChange(e.target.value)}
-                        aria-invalid={isInvalid}
-                      />
-                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                    </Field>
-                  );
-                }}
-              </form.Field>
-
-              <form.Field name="accountHolder">
-                {(field) => {
-                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                  return (
-                    <Field data-invalid={isInvalid}>
-                      <FieldLabel htmlFor="acc-holder">Atas Nama (Opsional)</FieldLabel>
-                      <Input
-                        id="acc-holder"
-                        placeholder="DKM Al-Ikhlas"
-                        value={field.state.value}
-                        onBlur={field.handleBlur}
-                        onChange={(e) => field.handleChange(e.target.value)}
-                        aria-invalid={isInvalid}
-                      />
-                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                    </Field>
-                  );
-                }}
-              </form.Field>
-            </div>
-
-            <Separator />
-
-            <div className="flex flex-col gap-6">
-              <div>
-                <p className="text-sm font-medium">Saldo Awal (Opsional)</p>
-                <FieldDescription>
-                  Saldo awal otomatis tercatat sebagai transaksi Penerimaan Kas berkategori
-                  &quot;Saldo Awal&quot; agar total saldo akun selalu sama dengan total pos dana.
-                </FieldDescription>
+                <form.Field name="accountType">
+                  {(field) => {
+                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                    return (
+                      <Field data-invalid={isInvalid}>
+                        <FieldLabel htmlFor="acc-type">Jenis Akun</FieldLabel>
+                        <Select
+                          items={ACCOUNT_TYPE_LABELS}
+                          value={field.state.value}
+                          onValueChange={(v) => {
+                            if (v) field.handleChange(v as FinancialAccountType);
+                          }}
+                        >
+                          <SelectTrigger id="acc-type" className="w-full" aria-invalid={isInvalid}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectGroup>
+                              {ACCOUNT_TYPES.map((t) => (
+                                <SelectItem key={t} value={t}>
+                                  <span className="max-w-full whitespace-normal">
+                                    {ACCOUNT_TYPE_LABELS[t]}
+                                  </span>
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
+                          </SelectContent>
+                        </Select>
+                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
               </div>
 
-              <form.Field name="openingBalance">
-                {(field) => {
-                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                  return (
-                    <Field data-invalid={isInvalid}>
-                      <FieldLabel htmlFor="acc-opening">Nominal Saldo Awal (Rp)</FieldLabel>
-                      <NumberInput
-                        id="acc-opening"
-                        min={0}
-                        value={field.state.value}
-                        onBlur={field.handleBlur}
-                        onValueChange={field.handleChange}
-                        aria-invalid={isInvalid}
-                      />
-                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                    </Field>
-                  );
-                }}
-              </form.Field>
+              <div className="grid gap-6 sm:grid-cols-2">
+                <form.Field name="accountNumber">
+                  {(field) => {
+                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                    return (
+                      <Field data-invalid={isInvalid}>
+                        <FieldLabel htmlFor="acc-num">Nomor Rekening / Akun (Opsional)</FieldLabel>
+                        <Input
+                          id="acc-num"
+                          placeholder="7123456789"
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onChange={(e) => field.handleChange(e.target.value)}
+                          aria-invalid={isInvalid}
+                        />
+                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
 
-              <form.Subscribe selector={(s) => s.values.openingBalance > 0}>
-                {(hasOpeningBalance) =>
-                  hasOpeningBalance && (
-                    <>
-                      <form.Field name="openingDate">
-                        {(field) => {
-                          const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                          return (
-                            <Field data-invalid={isInvalid}>
-                              <FieldLabel htmlFor="acc-opening-date">Tanggal Saldo Awal</FieldLabel>
-                              <Input
-                                id="acc-opening-date"
-                                type="date"
-                                className="appearance-none max-w-full"
-                                value={field.state.value}
-                                onBlur={field.handleBlur}
-                                onChange={(e) => field.handleChange(e.target.value)}
-                                aria-invalid={isInvalid}
-                              />
-                              {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                            </Field>
-                          );
-                        }}
-                      </form.Field>
+                <form.Field name="accountHolder">
+                  {(field) => {
+                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                    return (
+                      <Field data-invalid={isInvalid}>
+                        <FieldLabel htmlFor="acc-holder">Atas Nama (Opsional)</FieldLabel>
+                        <Input
+                          id="acc-holder"
+                          placeholder="DKM Al-Ikhlas"
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onChange={(e) => field.handleChange(e.target.value)}
+                          aria-invalid={isInvalid}
+                        />
+                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+              </div>
 
-                      <form.Field name="openingFundId">
-                        {(field) => {
-                          const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                          const selectedFund =
-                            fundOptions.find((opt) => opt.value === field.state.value) ?? null;
-                          return (
-                            <Field data-invalid={isInvalid}>
-                              <FieldLabel htmlFor="acc-opening-fund">
-                                Pos Dana Saldo Awal
-                              </FieldLabel>
-                              <Combobox
-                                items={fundOptions}
-                                value={selectedFund}
-                                onValueChange={(opt) => field.handleChange(opt?.value ?? "")}
-                                isItemEqualToValue={(item, val) => item.value === val.value}
-                                autoHighlight
-                              >
-                                <ComboboxInput
-                                  id="acc-opening-fund"
-                                  placeholder="Cari atau pilih pos dana aktif"
+              <Separator />
+
+              <div className="flex flex-col gap-6">
+                <div>
+                  <p className="text-sm font-medium">Saldo Awal (Opsional)</p>
+                  <FieldDescription>
+                    Saldo awal otomatis tercatat sebagai transaksi Penerimaan Kas berkategori
+                    &quot;Saldo Awal&quot; agar total saldo akun selalu sama dengan total pos dana.
+                  </FieldDescription>
+                </div>
+
+                <form.Field name="openingBalance">
+                  {(field) => {
+                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                    return (
+                      <Field data-invalid={isInvalid}>
+                        <FieldLabel htmlFor="acc-opening">Nominal Saldo Awal (Rp)</FieldLabel>
+                        <NumberInput
+                          id="acc-opening"
+                          min={0}
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onValueChange={field.handleChange}
+                          aria-invalid={isInvalid}
+                        />
+                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+
+                <form.Subscribe selector={(s) => s.values.openingBalance > 0}>
+                  {(hasOpeningBalance) =>
+                    hasOpeningBalance && (
+                      <>
+                        <form.Field name="openingDate">
+                          {(field) => {
+                            const isInvalid =
+                              field.state.meta.isTouched && !field.state.meta.isValid;
+                            return (
+                              <Field data-invalid={isInvalid}>
+                                <FieldLabel htmlFor="acc-opening-date">
+                                  Tanggal Saldo Awal
+                                </FieldLabel>
+                                <Input
+                                  id="acc-opening-date"
+                                  type="date"
+                                  className="appearance-none max-w-full"
+                                  value={field.state.value}
                                   onBlur={field.handleBlur}
+                                  onChange={(e) => field.handleChange(e.target.value)}
                                   aria-invalid={isInvalid}
                                 />
-                                <ComboboxContent>
-                                  <ComboboxEmpty>
-                                    {activeFunds.length === 0
-                                      ? "Belum ada pos dana aktif. Buat pos dana terlebih dahulu."
-                                      : "Pos dana tidak ditemukan."}
-                                  </ComboboxEmpty>
-                                  <ComboboxList>
-                                    {(item: ComboboxOption) => (
-                                      <ComboboxItem key={item.value} value={item}>
-                                        <span className="max-w-full whitespace-normal">
-                                          {item.label}
-                                        </span>
-                                      </ComboboxItem>
-                                    )}
-                                  </ComboboxList>
-                                </ComboboxContent>
-                              </Combobox>
-                              {activeFunds.length === 0 && (
-                                <FieldDescription>
-                                  Belum ada pos dana aktif. Buat pos dana terlebih dahulu sebelum
-                                  mengisi saldo awal.
-                                </FieldDescription>
-                              )}
-                              {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                            </Field>
-                          );
-                        }}
-                      </form.Field>
-                    </>
-                  )
-                }
-              </form.Subscribe>
-            </div>
-          </FieldGroup>
-        </FieldSet>
-      </div>
+                                {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                              </Field>
+                            );
+                          }}
+                        </form.Field>
+
+                        <form.Field name="openingFundId">
+                          {(field) => {
+                            const isInvalid =
+                              field.state.meta.isTouched && !field.state.meta.isValid;
+                            const selectedFund =
+                              fundOptions.find((opt) => opt.value === field.state.value) ?? null;
+                            return (
+                              <Field data-invalid={isInvalid}>
+                                <FieldLabel htmlFor="acc-opening-fund">
+                                  Pos Dana Saldo Awal
+                                </FieldLabel>
+                                <Combobox
+                                  items={fundOptions}
+                                  value={selectedFund}
+                                  onValueChange={(opt) => field.handleChange(opt?.value ?? "")}
+                                  isItemEqualToValue={(item, val) => item.value === val.value}
+                                  autoHighlight
+                                >
+                                  <ComboboxInput
+                                    id="acc-opening-fund"
+                                    placeholder="Cari atau pilih pos dana aktif"
+                                    onBlur={field.handleBlur}
+                                    aria-invalid={isInvalid}
+                                  />
+                                  <ComboboxContent>
+                                    <ComboboxEmpty>
+                                      {activeFunds.length === 0
+                                        ? "Belum ada pos dana aktif. Buat pos dana terlebih dahulu."
+                                        : "Pos dana tidak ditemukan."}
+                                    </ComboboxEmpty>
+                                    <ComboboxList>
+                                      {(item: ComboboxOption) => (
+                                        <ComboboxItem key={item.value} value={item}>
+                                          <span className="max-w-full whitespace-normal">
+                                            {item.label}
+                                          </span>
+                                        </ComboboxItem>
+                                      )}
+                                    </ComboboxList>
+                                  </ComboboxContent>
+                                </Combobox>
+                                {activeFunds.length === 0 && (
+                                  <FieldDescription>
+                                    Belum ada pos dana aktif. Buat pos dana terlebih dahulu sebelum
+                                    mengisi saldo awal.
+                                  </FieldDescription>
+                                )}
+                                {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                              </Field>
+                            );
+                          }}
+                        </form.Field>
+                      </>
+                    )
+                  }
+                </form.Subscribe>
+              </div>
+            </FieldGroup>
+          </FieldSet>
+        </div>
+      </ScrollArea>
 
       <SheetFooter className="flex-col-reverse border-t px-6 py-4 sm:flex-row sm:justify-end">
         <Button type="button" variant="outline" className="px-4" disabled={busy} onClick={onClose}>
@@ -488,127 +495,129 @@ function EditAkunFormBody({
         void form.handleSubmit();
       }}
     >
-      <div className="no-scrollbar flex-1 overflow-y-auto px-6 py-6">
-        <FieldSet className="min-w-0">
-          <FieldGroup>
-            <div className="grid gap-6 sm:grid-cols-2">
-              <form.Field name="name">
-                {(field) => {
-                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                  return (
-                    <Field data-invalid={isInvalid}>
-                      <FieldLabel htmlFor="acc-edit-name">Nama Akun</FieldLabel>
-                      <Input
-                        id="acc-edit-name"
-                        value={field.state.value}
-                        onBlur={field.handleBlur}
-                        onChange={(e) => field.handleChange(e.target.value)}
-                        aria-invalid={isInvalid}
-                      />
-                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                    </Field>
-                  );
-                }}
-              </form.Field>
-
-              <form.Field name="accountType">
-                {(field) => {
-                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                  return (
-                    <Field data-invalid={isInvalid}>
-                      <FieldLabel htmlFor="acc-edit-type">Jenis Akun</FieldLabel>
-                      <Select
-                        items={ACCOUNT_TYPE_LABELS}
-                        value={field.state.value}
-                        onValueChange={(v) => {
-                          if (v) field.handleChange(v as FinancialAccountType);
-                        }}
-                      >
-                        <SelectTrigger
-                          id="acc-edit-type"
-                          className="w-full"
+      <ScrollArea className="min-h-0 flex-1 overflow-hidden">
+        <div className="px-6 py-6">
+          <FieldSet className="min-w-0">
+            <FieldGroup>
+              <div className="grid gap-6 sm:grid-cols-2">
+                <form.Field name="name">
+                  {(field) => {
+                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                    return (
+                      <Field data-invalid={isInvalid}>
+                        <FieldLabel htmlFor="acc-edit-name">Nama Akun</FieldLabel>
+                        <Input
+                          id="acc-edit-name"
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onChange={(e) => field.handleChange(e.target.value)}
                           aria-invalid={isInvalid}
+                        />
+                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+
+                <form.Field name="accountType">
+                  {(field) => {
+                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                    return (
+                      <Field data-invalid={isInvalid}>
+                        <FieldLabel htmlFor="acc-edit-type">Jenis Akun</FieldLabel>
+                        <Select
+                          items={ACCOUNT_TYPE_LABELS}
+                          value={field.state.value}
+                          onValueChange={(v) => {
+                            if (v) field.handleChange(v as FinancialAccountType);
+                          }}
                         >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectGroup>
-                            {ACCOUNT_TYPES.map((t) => (
-                              <SelectItem key={t} value={t}>
-                                <span className="max-w-full whitespace-normal">
-                                  {ACCOUNT_TYPE_LABELS[t]}
-                                </span>
-                              </SelectItem>
-                            ))}
-                          </SelectGroup>
-                        </SelectContent>
-                      </Select>
-                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                    </Field>
-                  );
-                }}
-              </form.Field>
-            </div>
+                          <SelectTrigger
+                            id="acc-edit-type"
+                            className="w-full"
+                            aria-invalid={isInvalid}
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectGroup>
+                              {ACCOUNT_TYPES.map((t) => (
+                                <SelectItem key={t} value={t}>
+                                  <span className="max-w-full whitespace-normal">
+                                    {ACCOUNT_TYPE_LABELS[t]}
+                                  </span>
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
+                          </SelectContent>
+                        </Select>
+                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+              </div>
 
-            <div className="grid gap-6 sm:grid-cols-2">
-              <form.Field name="accountNumber">
-                {(field) => {
-                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                  return (
-                    <Field data-invalid={isInvalid}>
-                      <FieldLabel htmlFor="acc-edit-num">
-                        Nomor Rekening / Akun (Opsional)
-                      </FieldLabel>
-                      <Input
-                        id="acc-edit-num"
-                        value={field.state.value}
-                        onBlur={field.handleBlur}
-                        onChange={(e) => field.handleChange(e.target.value)}
-                        aria-invalid={isInvalid}
-                      />
-                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                    </Field>
-                  );
-                }}
-              </form.Field>
+              <div className="grid gap-6 sm:grid-cols-2">
+                <form.Field name="accountNumber">
+                  {(field) => {
+                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                    return (
+                      <Field data-invalid={isInvalid}>
+                        <FieldLabel htmlFor="acc-edit-num">
+                          Nomor Rekening / Akun (Opsional)
+                        </FieldLabel>
+                        <Input
+                          id="acc-edit-num"
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onChange={(e) => field.handleChange(e.target.value)}
+                          aria-invalid={isInvalid}
+                        />
+                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
 
-              <form.Field name="accountHolder">
-                {(field) => {
-                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                  return (
-                    <Field data-invalid={isInvalid}>
-                      <FieldLabel htmlFor="acc-edit-holder">Atas Nama (Opsional)</FieldLabel>
-                      <Input
-                        id="acc-edit-holder"
-                        value={field.state.value}
-                        onBlur={field.handleBlur}
-                        onChange={(e) => field.handleChange(e.target.value)}
-                        aria-invalid={isInvalid}
-                      />
-                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                    </Field>
-                  );
-                }}
-              </form.Field>
-            </div>
+                <form.Field name="accountHolder">
+                  {(field) => {
+                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                    return (
+                      <Field data-invalid={isInvalid}>
+                        <FieldLabel htmlFor="acc-edit-holder">Atas Nama (Opsional)</FieldLabel>
+                        <Input
+                          id="acc-edit-holder"
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onChange={(e) => field.handleChange(e.target.value)}
+                          aria-invalid={isInvalid}
+                        />
+                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+              </div>
 
-            <form.Field name="isActive">
-              {(field) => (
-                <Field orientation="horizontal">
-                  <Checkbox
-                    id="acc-edit-active"
-                    checked={field.state.value}
-                    onCheckedChange={(v) => field.handleChange(v === true)}
-                  />
-                  <FieldLabel htmlFor="acc-edit-active" className="cursor-pointer font-normal">
-                    Akun aktif (dapat dipilih pada transaksi baru)
-                  </FieldLabel>
-                </Field>
-              )}
-            </form.Field>
-          </FieldGroup>
-        </FieldSet>
-      </div>
+              <form.Field name="isActive">
+                {(field) => (
+                  <Field orientation="horizontal">
+                    <Checkbox
+                      id="acc-edit-active"
+                      checked={field.state.value}
+                      onCheckedChange={(v) => field.handleChange(v === true)}
+                    />
+                    <FieldLabel htmlFor="acc-edit-active" className="cursor-pointer font-normal">
+                      Akun aktif (dapat dipilih pada transaksi baru)
+                    </FieldLabel>
+                  </Field>
+                )}
+              </form.Field>
+            </FieldGroup>
+          </FieldSet>
+        </div>
+      </ScrollArea>
 
       <SheetFooter className="flex-col-reverse border-t px-6 py-4 sm:flex-row sm:justify-end">
         <Button type="button" variant="outline" className="px-4" disabled={busy} onClick={onClose}>

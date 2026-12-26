@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldGroup, FieldLabel, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Select,
   SelectContent,
@@ -133,82 +134,84 @@ function CategoryFormBody({
         void form.handleSubmit();
       }}
     >
-      <div className="-mx-4 no-scrollbar max-h-[60vh] overflow-y-auto px-4 pb-6">
-        <FieldSet className="min-w-0">
-          <FieldGroup>
-            <form.Field name="type">
-              {(field) => {
-                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                return (
-                  <Field data-invalid={isInvalid}>
-                    <FieldLabel htmlFor="cat-type">Jenis Transaksi</FieldLabel>
-                    <Select
-                      items={CATEGORY_TYPE_LABELS}
-                      value={field.state.value}
-                      onValueChange={(v) => {
-                        if (v) field.handleChange(v as TxCategoryType);
-                      }}
-                    >
-                      <SelectTrigger id="cat-type" className="w-full" aria-invalid={isInvalid}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          {CATEGORY_TYPES.map((t) => (
-                            <SelectItem key={t} value={t}>
-                              <span className="max-w-full whitespace-normal">
-                                {CATEGORY_TYPE_LABELS[t]}
-                              </span>
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                  </Field>
-                );
-              }}
-            </form.Field>
-
-            <form.Field name="name">
-              {(field) => {
-                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                return (
-                  <Field data-invalid={isInvalid}>
-                    <FieldLabel htmlFor="cat-name">Nama Kategori</FieldLabel>
-                    <Input
-                      id="cat-name"
-                      placeholder="Infaq Jumat / Listrik & Air"
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      aria-invalid={isInvalid}
-                    />
-                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                  </Field>
-                );
-              }}
-            </form.Field>
-
-            {editing && (
-              <form.Field name="isActive">
-                {(field) => (
-                  <Field orientation="horizontal">
-                    <Checkbox
-                      id="cat-active"
-                      checked={field.state.value}
-                      onCheckedChange={(v) => field.handleChange(v === true)}
-                    />
-                    <FieldLabel htmlFor="cat-active" className="cursor-pointer font-normal">
-                      Kategori aktif
-                    </FieldLabel>
-                  </Field>
-                )}
+      <ScrollArea className="-mx-4 **:data-[slot=scroll-area-viewport]:max-h-[60vh]">
+        <div className="px-4 pt-1 pb-6">
+          <FieldSet className="min-w-0">
+            <FieldGroup>
+              <form.Field name="type">
+                {(field) => {
+                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                  return (
+                    <Field data-invalid={isInvalid}>
+                      <FieldLabel htmlFor="cat-type">Jenis Transaksi</FieldLabel>
+                      <Select
+                        items={CATEGORY_TYPE_LABELS}
+                        value={field.state.value}
+                        onValueChange={(v) => {
+                          if (v) field.handleChange(v as TxCategoryType);
+                        }}
+                      >
+                        <SelectTrigger id="cat-type" className="w-full" aria-invalid={isInvalid}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            {CATEGORY_TYPES.map((t) => (
+                              <SelectItem key={t} value={t}>
+                                <span className="max-w-full whitespace-normal">
+                                  {CATEGORY_TYPE_LABELS[t]}
+                                </span>
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                    </Field>
+                  );
+                }}
               </form.Field>
-            )}
-          </FieldGroup>
-        </FieldSet>
-      </div>
+
+              <form.Field name="name">
+                {(field) => {
+                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                  return (
+                    <Field data-invalid={isInvalid}>
+                      <FieldLabel htmlFor="cat-name">Nama Kategori</FieldLabel>
+                      <Input
+                        id="cat-name"
+                        placeholder="Infaq Jumat / Listrik & Air"
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                        aria-invalid={isInvalid}
+                      />
+                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                    </Field>
+                  );
+                }}
+              </form.Field>
+
+              {editing && (
+                <form.Field name="isActive">
+                  {(field) => (
+                    <Field orientation="horizontal">
+                      <Checkbox
+                        id="cat-active"
+                        checked={field.state.value}
+                        onCheckedChange={(v) => field.handleChange(v === true)}
+                      />
+                      <FieldLabel htmlFor="cat-active" className="cursor-pointer font-normal">
+                        Kategori aktif
+                      </FieldLabel>
+                    </Field>
+                  )}
+                </form.Field>
+              )}
+            </FieldGroup>
+          </FieldSet>
+        </div>
+      </ScrollArea>
 
       <DialogFooter className="border-t pt-6">
         <Button type="button" variant="outline" className="px-4" disabled={busy} onClick={onClose}>

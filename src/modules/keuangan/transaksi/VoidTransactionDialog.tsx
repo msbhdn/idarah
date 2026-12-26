@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldGroup, FieldLabel, FieldSet } from "@/components/ui/field";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
@@ -100,36 +101,38 @@ function VoidTransactionForm({
         void form.handleSubmit();
       }}
     >
-      <div className="-mx-4 no-scrollbar max-h-[60vh] overflow-y-auto px-4 pb-6">
-        <FieldSet className="min-w-0">
-          <FieldGroup>
-            <Alert>
-              Transaksi yang di-void tetap tersimpan sebagai jejak audit, namun tidak lagi dihitung
-              dalam saldo akun, pos dana, dan laporan.
-            </Alert>
-            <form.Field name="reason">
-              {(field) => {
-                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                return (
-                  <Field data-invalid={isInvalid}>
-                    <FieldLabel htmlFor="void-reason">Alasan Pembatalan (Wajib)</FieldLabel>
-                    <Textarea
-                      id="void-reason"
-                      rows={3}
-                      placeholder="Contoh: Salah input nominal, dicatat ulang pada transaksi baru"
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      aria-invalid={isInvalid}
-                    />
-                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                  </Field>
-                );
-              }}
-            </form.Field>
-          </FieldGroup>
-        </FieldSet>
-      </div>
+      <ScrollArea className="-mx-4 **:data-[slot=scroll-area-viewport]:max-h-[60vh]">
+        <div className="px-4 pt-1 pb-6">
+          <FieldSet className="min-w-0">
+            <FieldGroup>
+              <Alert>
+                Transaksi yang di-void tetap tersimpan sebagai jejak audit, namun tidak lagi
+                dihitung dalam saldo akun, pos dana, dan laporan.
+              </Alert>
+              <form.Field name="reason">
+                {(field) => {
+                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                  return (
+                    <Field data-invalid={isInvalid}>
+                      <FieldLabel htmlFor="void-reason">Alasan Pembatalan (Wajib)</FieldLabel>
+                      <Textarea
+                        id="void-reason"
+                        rows={3}
+                        placeholder="Contoh: Salah input nominal, dicatat ulang pada transaksi baru"
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                        aria-invalid={isInvalid}
+                      />
+                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                    </Field>
+                  );
+                }}
+              </form.Field>
+            </FieldGroup>
+          </FieldSet>
+        </div>
+      </ScrollArea>
 
       <DialogFooter className="border-t pt-6">
         <Button type="button" variant="outline" className="px-4" disabled={busy} onClick={onClose}>

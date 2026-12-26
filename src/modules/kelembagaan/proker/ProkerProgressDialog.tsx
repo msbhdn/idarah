@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldGroup, FieldLabel, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { useServerAction } from "@/hooks/use-server-action";
@@ -105,52 +106,56 @@ function ProkerProgressForm({
         void form.handleSubmit();
       }}
     >
-      <div className="-mx-4 no-scrollbar max-h-[60vh] overflow-y-auto px-4 pb-6">
-        <FieldSet className="min-w-0">
-          <FieldGroup>
-            <form.Field name="progressPct">
-              {(field) => {
-                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                return (
-                  <Field data-invalid={isInvalid}>
-                    <FieldLabel htmlFor="prg-pct">
-                      Persentase Progres ({field.state.value}%)
-                    </FieldLabel>
-                    <Input
-                      id="prg-pct"
-                      type="number"
-                      min={0}
-                      max={100}
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) =>
-                        field.handleChange(Math.min(100, Math.max(0, Number(e.target.value) || 0)))
-                      }
-                      aria-invalid={isInvalid}
-                    />
-                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                  </Field>
-                );
-              }}
-            </form.Field>
+      <ScrollArea className="-mx-4 **:data-[slot=scroll-area-viewport]:max-h-[60vh]">
+        <div className="px-4 pt-1 pb-6">
+          <FieldSet className="min-w-0">
+            <FieldGroup>
+              <form.Field name="progressPct">
+                {(field) => {
+                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                  return (
+                    <Field data-invalid={isInvalid}>
+                      <FieldLabel htmlFor="prg-pct">
+                        Persentase Progres ({field.state.value}%)
+                      </FieldLabel>
+                      <Input
+                        id="prg-pct"
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) =>
+                          field.handleChange(
+                            Math.min(100, Math.max(0, Number(e.target.value) || 0))
+                          )
+                        }
+                        aria-invalid={isInvalid}
+                      />
+                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                    </Field>
+                  );
+                }}
+              </form.Field>
 
-            <form.Field name="isPublic">
-              {(field) => (
-                <Field orientation="horizontal">
-                  <Checkbox
-                    id="prg-public"
-                    checked={field.state.value}
-                    onCheckedChange={(v) => field.handleChange(v === true)}
-                  />
-                  <FieldLabel htmlFor="prg-public" className="cursor-pointer font-normal">
-                    Tampilkan di Halaman Publik Transparan
-                  </FieldLabel>
-                </Field>
-              )}
-            </form.Field>
-          </FieldGroup>
-        </FieldSet>
-      </div>
+              <form.Field name="isPublic">
+                {(field) => (
+                  <Field orientation="horizontal">
+                    <Checkbox
+                      id="prg-public"
+                      checked={field.state.value}
+                      onCheckedChange={(v) => field.handleChange(v === true)}
+                    />
+                    <FieldLabel htmlFor="prg-public" className="cursor-pointer font-normal">
+                      Tampilkan di Halaman Publik Transparan
+                    </FieldLabel>
+                  </Field>
+                )}
+              </form.Field>
+            </FieldGroup>
+          </FieldSet>
+        </div>
+      </ScrollArea>
 
       <DialogFooter className="border-t pt-6">
         <Button type="button" variant="outline" className="px-4" disabled={busy} onClick={onClose}>

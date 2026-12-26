@@ -70,9 +70,11 @@ export function ProkerRabDialog({
           </SheetDescription>
         </SheetHeader>
         {program && (
-          <div className="no-scrollbar flex-1 overflow-y-auto px-6 py-6">
-            <RabDialogBody key={program.id} slug={slug} program={program} canManage={canManage} />
-          </div>
+          <ScrollArea className="min-h-0 flex-1 overflow-hidden">
+            <div className="px-6 py-6">
+              <RabDialogBody key={program.id} slug={slug} program={program} canManage={canManage} />
+            </div>
+          </ScrollArea>
         )}
       </SheetContent>
     </Sheet>

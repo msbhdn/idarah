@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldGroup, FieldLabel, FieldSet } from "@/components/ui/field";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
@@ -116,34 +117,36 @@ function ProkerNoteForm({
         void form.handleSubmit();
       }}
     >
-      <div className="-mx-4 no-scrollbar max-h-[60vh] overflow-y-auto px-4 pb-6">
-        <FieldSet className="min-w-0">
-          <FieldGroup>
-            <form.Field name="note">
-              {(field) => {
-                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                return (
-                  <Field data-invalid={isInvalid}>
-                    <FieldLabel htmlFor="trn-note">
-                      {isDraft ? "Catatan Revisi" : "Alasan Pembatalan"}
-                    </FieldLabel>
-                    <Textarea
-                      id="trn-note"
-                      rows={4}
-                      className="min-h-28"
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      aria-invalid={isInvalid}
-                    />
-                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                  </Field>
-                );
-              }}
-            </form.Field>
-          </FieldGroup>
-        </FieldSet>
-      </div>
+      <ScrollArea className="-mx-4 **:data-[slot=scroll-area-viewport]:max-h-[60vh]">
+        <div className="px-4 pt-1 pb-6">
+          <FieldSet className="min-w-0">
+            <FieldGroup>
+              <form.Field name="note">
+                {(field) => {
+                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                  return (
+                    <Field data-invalid={isInvalid}>
+                      <FieldLabel htmlFor="trn-note">
+                        {isDraft ? "Catatan Revisi" : "Alasan Pembatalan"}
+                      </FieldLabel>
+                      <Textarea
+                        id="trn-note"
+                        rows={4}
+                        className="min-h-28"
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                        aria-invalid={isInvalid}
+                      />
+                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                    </Field>
+                  );
+                }}
+              </form.Field>
+            </FieldGroup>
+          </FieldSet>
+        </div>
+      </ScrollArea>
 
       <DialogFooter className="border-t pt-6">
         <Button type="button" variant="outline" className="px-4" disabled={busy} onClick={onClose}>

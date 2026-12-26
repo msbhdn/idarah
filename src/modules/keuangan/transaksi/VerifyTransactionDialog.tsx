@@ -18,6 +18,7 @@ import {
   FieldLabel,
   FieldSet,
 } from "@/components/ui/field";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Select,
   SelectContent,
@@ -134,78 +135,80 @@ function VerifyTransactionForm({
         void form.handleSubmit();
       }}
     >
-      <div className="-mx-4 no-scrollbar max-h-[60vh] overflow-y-auto px-4 pb-6">
-        <FieldSet className="min-w-0">
-          <FieldGroup>
-            {target.isPeriodLocked && (
-              <Alert>
-                Periode bulan ini sudah Tutup Buku. Pengawas tetap dapat memberikan status
-                verifikasi maupun catatan klarifikasi.
-              </Alert>
-            )}
-            <form.Field name="verificationStatus">
-              {(field) => {
-                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                return (
-                  <Field data-invalid={isInvalid}>
-                    <FieldLabel htmlFor="ver-status">Keputusan Verifikasi</FieldLabel>
-                    <Select
-                      items={DECISION_LABELS}
-                      value={field.state.value}
-                      onValueChange={(v) => {
-                        if (v) field.handleChange(v as VerificationDecision);
-                      }}
-                    >
-                      <SelectTrigger id="ver-status" className="w-full" aria-invalid={isInvalid}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          <SelectItem value="VERIFIED">
-                            <span className="max-w-full whitespace-normal">
-                              {DECISION_LABELS.VERIFIED}
-                            </span>
-                          </SelectItem>
-                          <SelectItem value="NEEDS_CLARIFICATION">
-                            <span className="max-w-full whitespace-normal">
-                              {DECISION_LABELS.NEEDS_CLARIFICATION}
-                            </span>
-                          </SelectItem>
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                  </Field>
-                );
-              }}
-            </form.Field>
+      <ScrollArea className="-mx-4 **:data-[slot=scroll-area-viewport]:max-h-[60vh]">
+        <div className="px-4 pt-1 pb-6">
+          <FieldSet className="min-w-0">
+            <FieldGroup>
+              {target.isPeriodLocked && (
+                <Alert>
+                  Periode bulan ini sudah Tutup Buku. Pengawas tetap dapat memberikan status
+                  verifikasi maupun catatan klarifikasi.
+                </Alert>
+              )}
+              <form.Field name="verificationStatus">
+                {(field) => {
+                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                  return (
+                    <Field data-invalid={isInvalid}>
+                      <FieldLabel htmlFor="ver-status">Keputusan Verifikasi</FieldLabel>
+                      <Select
+                        items={DECISION_LABELS}
+                        value={field.state.value}
+                        onValueChange={(v) => {
+                          if (v) field.handleChange(v as VerificationDecision);
+                        }}
+                      >
+                        <SelectTrigger id="ver-status" className="w-full" aria-invalid={isInvalid}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            <SelectItem value="VERIFIED">
+                              <span className="max-w-full whitespace-normal">
+                                {DECISION_LABELS.VERIFIED}
+                              </span>
+                            </SelectItem>
+                            <SelectItem value="NEEDS_CLARIFICATION">
+                              <span className="max-w-full whitespace-normal">
+                                {DECISION_LABELS.NEEDS_CLARIFICATION}
+                              </span>
+                            </SelectItem>
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                    </Field>
+                  );
+                }}
+              </form.Field>
 
-            <form.Field name="note">
-              {(field) => {
-                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                return (
-                  <Field data-invalid={isInvalid}>
-                    <FieldLabel htmlFor="ver-note">Catatan Pengawas</FieldLabel>
-                    <Textarea
-                      id="ver-note"
-                      rows={3}
-                      placeholder="Wajib minimal 3 karakter jika status Perlu Klarifikasi"
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      aria-invalid={isInvalid}
-                    />
-                    <FieldDescription>
-                      Opsional untuk Terverifikasi; wajib diisi bila meminta klarifikasi.
-                    </FieldDescription>
-                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                  </Field>
-                );
-              }}
-            </form.Field>
-          </FieldGroup>
-        </FieldSet>
-      </div>
+              <form.Field name="note">
+                {(field) => {
+                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                  return (
+                    <Field data-invalid={isInvalid}>
+                      <FieldLabel htmlFor="ver-note">Catatan Pengawas</FieldLabel>
+                      <Textarea
+                        id="ver-note"
+                        rows={3}
+                        placeholder="Wajib minimal 3 karakter jika status Perlu Klarifikasi"
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                        aria-invalid={isInvalid}
+                      />
+                      <FieldDescription>
+                        Opsional untuk Terverifikasi; wajib diisi bila meminta klarifikasi.
+                      </FieldDescription>
+                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                    </Field>
+                  );
+                }}
+              </form.Field>
+            </FieldGroup>
+          </FieldSet>
+        </div>
+      </ScrollArea>
 
       <DialogFooter className="border-t pt-6">
         <Button type="button" variant="outline" className="px-4" disabled={busy} onClick={onClose}>

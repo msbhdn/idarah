@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/sheet";
 import { Field, FieldError, FieldGroup, FieldLabel, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { useServerAction } from "@/hooks/use-server-action";
@@ -166,138 +167,19 @@ function PositionFormBody({
         void form.handleSubmit();
       }}
     >
-      <div className="no-scrollbar flex-1 overflow-y-auto px-6 py-6">
-        <FieldSet className="min-w-0">
-          <FieldGroup>
-            <form.Field name="positionTitle">
-              {(field) => {
-                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                return (
-                  <Field data-invalid={isInvalid}>
-                    <FieldLabel htmlFor="pos-title">Judul Jabatan (SK)</FieldLabel>
-                    <Input
-                      id="pos-title"
-                      placeholder="Ketua Umum / Sekretaris I"
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      aria-invalid={isInvalid}
-                    />
-                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                  </Field>
-                );
-              }}
-            </form.Field>
-
-            <form.Field name="fullName">
-              {(field) => {
-                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                return (
-                  <Field data-invalid={isInvalid}>
-                    <FieldLabel htmlFor="pos-name">Nama Lengkap</FieldLabel>
-                    <Input
-                      id="pos-name"
-                      placeholder="H. Ahmad Fauzi"
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      aria-invalid={isInvalid}
-                    />
-                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                  </Field>
-                );
-              }}
-            </form.Field>
-
-            <div className="grid gap-6 sm:grid-cols-2">
-              <form.Field name="departmentId">
+      <ScrollArea className="min-h-0 flex-1 overflow-hidden">
+        <div className="px-6 py-6">
+          <FieldSet className="min-w-0">
+            <FieldGroup>
+              <form.Field name="positionTitle">
                 {(field) => {
                   const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                  const selectedDept =
-                    departmentOptions.find((opt) => opt.value === field.state.value) ?? null;
                   return (
                     <Field data-invalid={isInvalid}>
-                      <FieldLabel htmlFor="pos-dept">Bidang (Opsional)</FieldLabel>
-                      <Combobox
-                        items={departmentOptions}
-                        value={selectedDept}
-                        onValueChange={(opt) => field.handleChange(opt?.value ?? "")}
-                        isItemEqualToValue={(item, val) => item.value === val.value}
-                        autoHighlight
-                      >
-                        <ComboboxInput
-                          id="pos-dept"
-                          placeholder="Pengurus Inti (tanpa bidang)"
-                          showClear
-                          onBlur={field.handleBlur}
-                          aria-invalid={isInvalid}
-                        />
-                        <ComboboxContent>
-                          <ComboboxEmpty>Bidang tidak ditemukan.</ComboboxEmpty>
-                          <ComboboxList>
-                            {(item: ComboboxOption) => (
-                              <ComboboxItem key={item.value} value={item}>
-                                {item.label}
-                              </ComboboxItem>
-                            )}
-                          </ComboboxList>
-                        </ComboboxContent>
-                      </Combobox>
-                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                    </Field>
-                  );
-                }}
-              </form.Field>
-
-              <form.Field name="userId">
-                {(field) => {
-                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                  const selectedUser =
-                    userOptions.find((opt) => opt.value === field.state.value) ?? null;
-                  return (
-                    <Field data-invalid={isInvalid}>
-                      <FieldLabel htmlFor="pos-user">Tautan Akun Sistem (Opsional)</FieldLabel>
-                      <Combobox
-                        items={userOptions}
-                        value={selectedUser}
-                        onValueChange={(opt) => field.handleChange(opt?.value ?? "")}
-                        isItemEqualToValue={(item, val) => item.value === val.value}
-                        autoHighlight
-                      >
-                        <ComboboxInput
-                          id="pos-user"
-                          placeholder="Cari atau pilih akun"
-                          showClear
-                          onBlur={field.handleBlur}
-                          aria-invalid={isInvalid}
-                        />
-                        <ComboboxContent>
-                          <ComboboxEmpty>Akun tidak ditemukan.</ComboboxEmpty>
-                          <ComboboxList>
-                            {(item: ComboboxOption) => (
-                              <ComboboxItem key={item.value} value={item}>
-                                {item.label}
-                              </ComboboxItem>
-                            )}
-                          </ComboboxList>
-                        </ComboboxContent>
-                      </Combobox>
-                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                    </Field>
-                  );
-                }}
-              </form.Field>
-            </div>
-
-            <div className="grid gap-6 sm:grid-cols-3">
-              <form.Field name="phone">
-                {(field) => {
-                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                  return (
-                    <Field data-invalid={isInvalid} className="sm:col-span-2">
-                      <FieldLabel htmlFor="pos-phone">No. HP / Kontak (Opsional)</FieldLabel>
+                      <FieldLabel htmlFor="pos-title">Judul Jabatan (SK)</FieldLabel>
                       <Input
-                        id="pos-phone"
+                        id="pos-title"
+                        placeholder="Ketua Umum / Sekretaris I"
                         value={field.state.value}
                         onBlur={field.handleBlur}
                         onChange={(e) => field.handleChange(e.target.value)}
@@ -309,19 +191,18 @@ function PositionFormBody({
                 }}
               </form.Field>
 
-              <form.Field name="sortOrder">
+              <form.Field name="fullName">
                 {(field) => {
                   const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
                   return (
                     <Field data-invalid={isInvalid}>
-                      <FieldLabel htmlFor="pos-sort">Urutan Tampil</FieldLabel>
+                      <FieldLabel htmlFor="pos-name">Nama Lengkap</FieldLabel>
                       <Input
-                        id="pos-sort"
-                        type="number"
-                        min={0}
+                        id="pos-name"
+                        placeholder="H. Ahmad Fauzi"
                         value={field.state.value}
                         onBlur={field.handleBlur}
-                        onChange={(e) => field.handleChange(Number(e.target.value) || 0)}
+                        onChange={(e) => field.handleChange(e.target.value)}
                         aria-invalid={isInvalid}
                       />
                       {isInvalid && <FieldError errors={field.state.meta.errors} />}
@@ -329,25 +210,147 @@ function PositionFormBody({
                   );
                 }}
               </form.Field>
-            </div>
 
-            <form.Field name="isPublic">
-              {(field) => (
-                <Field orientation="horizontal">
-                  <Checkbox
-                    id="pos-public"
-                    checked={field.state.value}
-                    onCheckedChange={(v) => field.handleChange(v === true)}
-                  />
-                  <FieldLabel htmlFor="pos-public" className="cursor-pointer font-normal">
-                    Tampilkan jabatan ini di Halaman Publik Transparan
-                  </FieldLabel>
-                </Field>
-              )}
-            </form.Field>
-          </FieldGroup>
-        </FieldSet>
-      </div>
+              <div className="grid gap-6 sm:grid-cols-2">
+                <form.Field name="departmentId">
+                  {(field) => {
+                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                    const selectedDept =
+                      departmentOptions.find((opt) => opt.value === field.state.value) ?? null;
+                    return (
+                      <Field data-invalid={isInvalid}>
+                        <FieldLabel htmlFor="pos-dept">Bidang (Opsional)</FieldLabel>
+                        <Combobox
+                          items={departmentOptions}
+                          value={selectedDept}
+                          onValueChange={(opt) => field.handleChange(opt?.value ?? "")}
+                          isItemEqualToValue={(item, val) => item.value === val.value}
+                          autoHighlight
+                        >
+                          <ComboboxInput
+                            id="pos-dept"
+                            placeholder="Pengurus Inti (tanpa bidang)"
+                            showClear
+                            onBlur={field.handleBlur}
+                            aria-invalid={isInvalid}
+                          />
+                          <ComboboxContent>
+                            <ComboboxEmpty>Bidang tidak ditemukan.</ComboboxEmpty>
+                            <ComboboxList>
+                              {(item: ComboboxOption) => (
+                                <ComboboxItem key={item.value} value={item}>
+                                  {item.label}
+                                </ComboboxItem>
+                              )}
+                            </ComboboxList>
+                          </ComboboxContent>
+                        </Combobox>
+                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+
+                <form.Field name="userId">
+                  {(field) => {
+                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                    const selectedUser =
+                      userOptions.find((opt) => opt.value === field.state.value) ?? null;
+                    return (
+                      <Field data-invalid={isInvalid}>
+                        <FieldLabel htmlFor="pos-user">Tautan Akun Sistem (Opsional)</FieldLabel>
+                        <Combobox
+                          items={userOptions}
+                          value={selectedUser}
+                          onValueChange={(opt) => field.handleChange(opt?.value ?? "")}
+                          isItemEqualToValue={(item, val) => item.value === val.value}
+                          autoHighlight
+                        >
+                          <ComboboxInput
+                            id="pos-user"
+                            placeholder="Cari atau pilih akun"
+                            showClear
+                            onBlur={field.handleBlur}
+                            aria-invalid={isInvalid}
+                          />
+                          <ComboboxContent>
+                            <ComboboxEmpty>Akun tidak ditemukan.</ComboboxEmpty>
+                            <ComboboxList>
+                              {(item: ComboboxOption) => (
+                                <ComboboxItem key={item.value} value={item}>
+                                  {item.label}
+                                </ComboboxItem>
+                              )}
+                            </ComboboxList>
+                          </ComboboxContent>
+                        </Combobox>
+                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+              </div>
+
+              <div className="grid gap-6 sm:grid-cols-3">
+                <form.Field name="phone">
+                  {(field) => {
+                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                    return (
+                      <Field data-invalid={isInvalid} className="sm:col-span-2">
+                        <FieldLabel htmlFor="pos-phone">No. HP / Kontak (Opsional)</FieldLabel>
+                        <Input
+                          id="pos-phone"
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onChange={(e) => field.handleChange(e.target.value)}
+                          aria-invalid={isInvalid}
+                        />
+                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+
+                <form.Field name="sortOrder">
+                  {(field) => {
+                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                    return (
+                      <Field data-invalid={isInvalid}>
+                        <FieldLabel htmlFor="pos-sort">Urutan Tampil</FieldLabel>
+                        <Input
+                          id="pos-sort"
+                          type="number"
+                          min={0}
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onChange={(e) => field.handleChange(Number(e.target.value) || 0)}
+                          aria-invalid={isInvalid}
+                        />
+                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+              </div>
+
+              <form.Field name="isPublic">
+                {(field) => (
+                  <Field orientation="horizontal">
+                    <Checkbox
+                      id="pos-public"
+                      checked={field.state.value}
+                      onCheckedChange={(v) => field.handleChange(v === true)}
+                    />
+                    <FieldLabel htmlFor="pos-public" className="cursor-pointer font-normal">
+                      Tampilkan jabatan ini di Halaman Publik Transparan
+                    </FieldLabel>
+                  </Field>
+                )}
+              </form.Field>
+            </FieldGroup>
+          </FieldSet>
+        </div>
+      </ScrollArea>
 
       <SheetFooter className="flex-col-reverse border-t px-6 py-4 sm:flex-row sm:justify-end">
         <Button type="button" variant="outline" className="px-4" disabled={busy} onClick={onClose}>
