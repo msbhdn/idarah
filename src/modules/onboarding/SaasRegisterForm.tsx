@@ -1,15 +1,16 @@
 import { useForm } from "@tanstack/react-form";
-import { useRouter } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { useRef } from "react";
 import type { z } from "zod";
+import { AuthSplitLayout } from "@/components/layout/PublicChrome";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { useServerAction } from "@/hooks/use-server-action";
+import { RegisterPreviewPanel } from "./AuthShowcasePanels";
 import { createRegisterSaasFormSchema, type registerSaasFormSchema } from "./schemas";
 import { registerSaasMosqueFn } from "./server";
 
@@ -71,198 +72,260 @@ export function SaasRegisterForm({ userEmail }: SaasRegisterFormProps) {
   });
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Daftarkan Masjid Baru</CardTitle>
-        <CardDescription>
+    <AuthSplitLayout
+      aside={
+        <form.Subscribe
+          selector={(s) => ({
+            mosqueName: s.values.mosqueName,
+            slug: s.values.slug,
+            mosqueAddress: s.values.mosqueAddress,
+          })}
+        >
+          {(preview) => (
+            <RegisterPreviewPanel
+              mosqueName={preview.mosqueName}
+              slug={preview.slug}
+              mosqueAddress={preview.mosqueAddress}
+            />
+          )}
+        </form.Subscribe>
+      }
+    >
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Daftarkan Masjid Baru</h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">
           {userEmail
             ? `Masjid baru akan ditambahkan ke akun ${userEmail} sebagai Admin/Ketua.`
             : "Buat ruang kerja masjid baru sekaligus akun Admin/Ketua pertama."}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form
-          noValidate
-          className="flex flex-col gap-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void form.handleSubmit();
-          }}
-        >
-          {error && <Alert variant="destructive">{error}</Alert>}
-          <FieldGroup className="gap-4">
-            <form.Field name="mosqueName">
-              {(field) => {
-                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                return (
-                  <Field data-invalid={isInvalid}>
-                    <FieldLabel htmlFor="m-name">Nama Masjid</FieldLabel>
-                    <Input
-                      id="m-name"
-                      placeholder="Masjid Al-Ikhlas"
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        field.handleChange(val);
-                        if (!slugEditedRef.current) {
-                          form.setFieldValue("slug", toSlugDraft(val));
-                        }
-                      }}
-                      aria-invalid={isInvalid}
-                    />
-                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                  </Field>
-                );
-              }}
-            </form.Field>
+        </p>
+      </div>
 
-            <form.Field name="slug">
-              {(field) => {
-                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                return (
-                  <Field data-invalid={isInvalid}>
-                    <FieldLabel htmlFor="m-slug">Slug URL Publik</FieldLabel>
-                    <Input
-                      id="m-slug"
-                      placeholder="masjid-al-ikhlas"
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => {
-                        slugEditedRef.current = true;
-                        field.handleChange(e.target.value.toLowerCase());
-                      }}
-                      aria-invalid={isInvalid}
-                    />
-                    <form.Subscribe selector={(s) => s.values.slug}>
-                      {(slug) => (
-                        <FieldDescription className="text-xs">
-                          Halaman publik akan tersedia di <code>/{slug || "nama-masjid"}</code>
-                        </FieldDescription>
-                      )}
-                    </form.Subscribe>
-                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                  </Field>
-                );
-              }}
-            </form.Field>
+      <form
+        noValidate
+        className="mt-8 flex flex-col gap-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void form.handleSubmit();
+        }}
+      >
+        {error && <Alert variant="destructive">{error}</Alert>}
+        <FieldGroup className="gap-4">
+          <form.Field name="mosqueName">
+            {(field) => {
+              const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+              return (
+                <Field data-invalid={isInvalid}>
+                  <FieldLabel htmlFor="m-name">Nama Masjid</FieldLabel>
+                  <Input
+                    id="m-name"
+                    placeholder="Masjid Al-Ikhlas"
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      field.handleChange(val);
+                      if (!slugEditedRef.current) {
+                        form.setFieldValue("slug", toSlugDraft(val));
+                      }
+                    }}
+                    aria-invalid={isInvalid}
+                  />
+                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                </Field>
+              );
+            }}
+          </form.Field>
 
-            <form.Field name="mosqueAddress">
-              {(field) => {
-                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                return (
-                  <Field data-invalid={isInvalid}>
-                    <FieldLabel htmlFor="m-addr">Alamat (Opsional)</FieldLabel>
-                    <Input
-                      id="m-addr"
-                      placeholder="Jl. Merdeka No. 10, Bandung"
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      aria-invalid={isInvalid}
-                    />
-                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                  </Field>
-                );
-              }}
-            </form.Field>
+          <form.Field name="slug">
+            {(field) => {
+              const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+              return (
+                <Field data-invalid={isInvalid}>
+                  <FieldLabel htmlFor="m-slug">Slug URL Publik</FieldLabel>
+                  <Input
+                    id="m-slug"
+                    placeholder="masjid-al-ikhlas"
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(e) => {
+                      slugEditedRef.current = true;
+                      field.handleChange(e.target.value.toLowerCase());
+                    }}
+                    aria-invalid={isInvalid}
+                  />
+                  <form.Subscribe selector={(s) => s.values.slug}>
+                    {(slug) => (
+                      <FieldDescription className="text-xs">
+                        Halaman publik akan tersedia di <code>/{slug || "nama-masjid"}</code>
+                      </FieldDescription>
+                    )}
+                  </form.Subscribe>
+                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                </Field>
+              );
+            }}
+          </form.Field>
 
-            {!userEmail && (
-              <>
-                <Separator />
-                <form.Field name="adminName">
-                  {(field) => {
-                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                    return (
-                      <Field data-invalid={isInvalid}>
-                        <FieldLabel htmlFor="a-name">Nama Admin / Ketua</FieldLabel>
-                        <Input
-                          id="a-name"
-                          value={field.state.value}
-                          onBlur={field.handleBlur}
-                          onChange={(e) => field.handleChange(e.target.value)}
-                          aria-invalid={isInvalid}
-                        />
-                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                      </Field>
-                    );
-                  }}
-                </form.Field>
+          <form.Field name="mosqueAddress">
+            {(field) => {
+              const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+              return (
+                <Field data-invalid={isInvalid}>
+                  <FieldLabel htmlFor="m-addr">Alamat (Opsional)</FieldLabel>
+                  <Input
+                    id="m-addr"
+                    placeholder="Jl. Merdeka No. 10, Bandung"
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    aria-invalid={isInvalid}
+                  />
+                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                </Field>
+              );
+            }}
+          </form.Field>
 
-                <form.Field name="adminEmail">
-                  {(field) => {
-                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                    return (
-                      <Field data-invalid={isInvalid}>
-                        <FieldLabel htmlFor="a-email">Email Login</FieldLabel>
-                        <Input
-                          id="a-email"
-                          type="email"
-                          value={field.state.value}
-                          onBlur={field.handleBlur}
-                          onChange={(e) => field.handleChange(e.target.value)}
-                          aria-invalid={isInvalid}
-                        />
-                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                      </Field>
-                    );
-                  }}
-                </form.Field>
-
-                <form.Field name="adminPassword">
-                  {(field) => {
-                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                    return (
-                      <Field data-invalid={isInvalid}>
-                        <FieldLabel htmlFor="a-pw">Password (min. 8 karakter)</FieldLabel>
-                        <Input
-                          id="a-pw"
-                          type="password"
-                          value={field.state.value}
-                          onBlur={field.handleBlur}
-                          onChange={(e) => field.handleChange(e.target.value)}
-                          aria-invalid={isInvalid}
-                        />
-                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                      </Field>
-                    );
-                  }}
-                </form.Field>
-              </>
-            )}
-
-            <form.Field name="acceptTerms">
-              {(field) => {
-                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                return (
-                  <Field data-invalid={isInvalid} className="gap-1.5">
-                    <div className="flex items-start gap-2.5">
-                      <Checkbox
-                        id="m-accept-terms"
-                        checked={field.state.value}
-                        onCheckedChange={(v) => field.handleChange(Boolean(v))}
+          {!userEmail && (
+            <>
+              <Separator className="my-1" />
+              <form.Field name="adminName">
+                {(field) => {
+                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                  return (
+                    <Field data-invalid={isInvalid}>
+                      <FieldLabel htmlFor="a-name">Nama Admin / Ketua</FieldLabel>
+                      <Input
+                        id="a-name"
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(e.target.value)}
                         aria-invalid={isInvalid}
-                        className="mt-0.5"
                       />
-                      <FieldLabel
-                        htmlFor="m-accept-terms"
-                        className="text-sm font-normal leading-snug"
-                      >
-                        Saya menyetujui Syarat &amp; Ketentuan serta Kebijakan Privasi Idarah.
-                      </FieldLabel>
-                    </div>
-                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                  </Field>
-                );
-              }}
-            </form.Field>
-          </FieldGroup>
+                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                    </Field>
+                  );
+                }}
+              </form.Field>
 
-          <Button type="submit" className="w-full" disabled={busy}>
-            {busy ? "Mendaftarkan..." : "Daftar Masjid Sekarang"}
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+              <form.Field name="adminEmail">
+                {(field) => {
+                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                  return (
+                    <Field data-invalid={isInvalid}>
+                      <FieldLabel htmlFor="a-email">Email Login</FieldLabel>
+                      <Input
+                        id="a-email"
+                        type="email"
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                        aria-invalid={isInvalid}
+                      />
+                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                    </Field>
+                  );
+                }}
+              </form.Field>
+
+              <form.Field name="adminPassword">
+                {(field) => {
+                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                  return (
+                    <Field data-invalid={isInvalid}>
+                      <FieldLabel htmlFor="a-pw">Password (min. 8 karakter)</FieldLabel>
+                      <Input
+                        id="a-pw"
+                        type="password"
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                        aria-invalid={isInvalid}
+                      />
+                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                    </Field>
+                  );
+                }}
+              </form.Field>
+            </>
+          )}
+
+          <form.Field name="acceptTerms">
+            {(field) => {
+              const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+              return (
+                <Field data-invalid={isInvalid} className="gap-1.5 pt-1">
+                  <div className="flex items-start gap-2.5">
+                    <Checkbox
+                      id="m-accept-terms"
+                      checked={field.state.value}
+                      onCheckedChange={(v) => field.handleChange(Boolean(v))}
+                      onBlur={field.handleBlur}
+                      aria-invalid={isInvalid}
+                      className="mt-0.5"
+                    />
+                    <FieldLabel
+                      htmlFor="m-accept-terms"
+                      className="block text-sm font-normal leading-snug"
+                    >
+                      Saya menyetujui{" "}
+                      <Link
+                        to="/terms"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium underline underline-offset-4 hover:text-foreground"
+                      >
+                        Syarat &amp; Ketentuan
+                      </Link>{" "}
+                      serta{" "}
+                      <Link
+                        to="/privacy"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium underline underline-offset-4 hover:text-foreground"
+                      >
+                        Kebijakan Privasi
+                      </Link>{" "}
+                      Idarah.
+                    </FieldLabel>
+                  </div>
+                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                </Field>
+              );
+            }}
+          </form.Field>
+        </FieldGroup>
+
+        <form.Subscribe selector={(s) => s.values.acceptTerms}>
+          {(acceptTerms) => (
+            <Button
+              type="submit"
+              className="h-11 w-full rounded-full"
+              disabled={busy || !acceptTerms}
+            >
+              {busy ? "Mendaftarkan..." : "Daftar Masjid Sekarang"}
+            </Button>
+          )}
+        </form.Subscribe>
+      </form>
+
+      <div className="mt-6 text-center text-sm text-muted-foreground">
+        {userEmail ? (
+          <Link to="/app" className="underline underline-offset-4 hover:text-foreground">
+            Kembali ke dashboard
+          </Link>
+        ) : (
+          <p>
+            Sudah punya akun pengurus?{" "}
+            <Link
+              to="/login"
+              className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+            >
+              Masuk di sini
+            </Link>
+          </p>
+        )}
+      </div>
+    </AuthSplitLayout>
   );
 }

@@ -15,6 +15,7 @@ import { Route as AppRouteImport } from './routes/app'
 import { Route as ChangePasswordRouteImport } from './routes/change-password'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as RegisterRouteImport } from './routes/register'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AppIndexRouteImport } from './routes/app/index'
@@ -86,6 +87,11 @@ const LoginRoute = LoginRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SetupRoute = SetupRouteImport.update({
@@ -314,6 +320,7 @@ export interface FileRoutesByFullPath {
   '/change-password': typeof ChangePasswordRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
+  '/register': typeof RegisterRoute
   '/setup': typeof SetupRoute
   '/terms': typeof TermsRoute
   '/app/$slug': typeof AppSlugRouteWithChildren
@@ -363,6 +370,7 @@ export interface FileRoutesByTo {
   '/change-password': typeof ChangePasswordRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
+  '/register': typeof RegisterRoute
   '/setup': typeof SetupRoute
   '/terms': typeof TermsRoute
   '/invite/$token': typeof InviteTokenRoute
@@ -409,6 +417,7 @@ export interface FileRoutesById {
   '/change-password': typeof ChangePasswordRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
+  '/register': typeof RegisterRoute
   '/setup': typeof SetupRoute
   '/terms': typeof TermsRoute
   '/app/$slug': typeof AppSlugRouteWithChildren
@@ -461,6 +470,7 @@ export interface FileRouteTypes {
     | '/change-password'
     | '/login'
     | '/privacy'
+    | '/register'
     | '/setup'
     | '/terms'
     | '/app/$slug'
@@ -510,6 +520,7 @@ export interface FileRouteTypes {
     | '/change-password'
     | '/login'
     | '/privacy'
+    | '/register'
     | '/setup'
     | '/terms'
     | '/invite/$token'
@@ -555,6 +566,7 @@ export interface FileRouteTypes {
     | '/change-password'
     | '/login'
     | '/privacy'
+    | '/register'
     | '/setup'
     | '/terms'
     | '/app/$slug'
@@ -606,6 +618,7 @@ export interface RootRouteChildren {
   ChangePasswordRoute: typeof ChangePasswordRoute
   LoginRoute: typeof LoginRoute
   PrivacyRoute: typeof PrivacyRoute
+  RegisterRoute: typeof RegisterRoute
   SetupRoute: typeof SetupRoute
   TermsRoute: typeof TermsRoute
   InviteTokenRoute: typeof InviteTokenRoute
@@ -657,6 +670,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register': {
+      id: '/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/setup': {
@@ -1089,6 +1109,7 @@ const rootRouteChildren: RootRouteChildren = {
   ChangePasswordRoute: ChangePasswordRoute,
   LoginRoute: LoginRoute,
   PrivacyRoute: PrivacyRoute,
+  RegisterRoute: RegisterRoute,
   SetupRoute: SetupRoute,
   TermsRoute: TermsRoute,
   InviteTokenRoute: InviteTokenRoute,
