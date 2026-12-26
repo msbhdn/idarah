@@ -6,7 +6,7 @@ import type { PublicWorkProgramItem } from "./server";
 
 export function PublicProkerSection({ workPrograms }: { workPrograms: PublicWorkProgramItem[] }) {
   return (
-    <section id="proker" className="scroll-mt-16 border-t border-border py-14 sm:py-20">
+    <section id="proker" className="border-t border-border py-14 sm:py-20">
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-8 lg:grid-cols-[0.82fr_1.18fr] lg:gap-12">
           <div className="space-y-3">

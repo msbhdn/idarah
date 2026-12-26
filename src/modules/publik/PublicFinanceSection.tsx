@@ -67,7 +67,7 @@ export function PublicFinanceSection({ finance }: { finance: PublicMosquePageDat
   }
 
   return (
-    <section id="keuangan" className="scroll-mt-16 border-t border-border py-14 sm:py-20">
+    <section id="keuangan" className="border-t border-border py-14 sm:py-20">
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2">

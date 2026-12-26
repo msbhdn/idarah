@@ -207,7 +207,7 @@ function ModulePreviewBody({ activeKey }: { activeKey: ModuleKey }) {
           <div className="divide-y divide-border rounded-xl border border-border bg-muted/20 text-xs">
             <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
               <span className="font-mono font-medium text-foreground">TX_VERIFIED</span>
-              <span className="text-muted-foreground">Bendahara/Pengawas</span>
+              <span className="text-muted-foreground">Pengawas</span>
             </div>
             <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
               <span className="font-mono font-medium text-foreground">PERIOD_LOCKED</span>
