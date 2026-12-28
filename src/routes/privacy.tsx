@@ -19,7 +19,7 @@ function PrivacyPage() {
       title={privacyDoc.meta.title}
       subtitle={privacyDoc.meta.subtitle}
       version={privacyDoc.meta.version}
-      lastUpdated={privacyDoc.meta.lastUpdated}
+      sections={privacyDoc.sections}
     >
       <LegalMarkdown sections={privacyDoc.sections} />
     </LegalDocumentLayout>

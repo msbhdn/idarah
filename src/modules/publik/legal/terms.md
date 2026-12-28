@@ -1,8 +1,7 @@
 ---
 title: Syarat & Ketentuan
 subtitle: Ketentuan penggunaan platform administrasi DKM Idarah untuk pengurus dan masjid yang terdaftar.
-version: 1.0.0-draft
-lastUpdated: 26 Desember 2026
+version: 2026-12-26
 ---
 
 ## 1. Ruang Lingkup Layanan

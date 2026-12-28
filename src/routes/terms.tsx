@@ -19,7 +19,7 @@ function TermsPage() {
       title={termsDoc.meta.title}
       subtitle={termsDoc.meta.subtitle}
       version={termsDoc.meta.version}
-      lastUpdated={termsDoc.meta.lastUpdated}
+      sections={termsDoc.sections}
     >
       <LegalMarkdown sections={termsDoc.sections} />
     </LegalDocumentLayout>

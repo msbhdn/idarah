@@ -1,8 +1,7 @@
 ---
 title: Kebijakan Privasi
 subtitle: Bagaimana Idarah mengelola, melindungi, dan membatasi visibilitas data pengurus serta jamaah.
-version: 1.0.0-draft
-lastUpdated: 26 Desember 2026
+version: 2026-12-26
 ---
 
 ## 1. Komitmen Privasi Amanah

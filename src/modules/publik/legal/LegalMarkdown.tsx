@@ -4,7 +4,6 @@ export interface LegalDocumentMeta {
   title: string;
   subtitle: string;
   version: string;
-  lastUpdated: string;
 }
 
 export type LegalBlock =
@@ -14,6 +13,7 @@ export type LegalBlock =
   | { type: "ol"; items: string[] };
 
 export interface LegalSection {
+  id: string;
   heading: string | null;
   blocks: LegalBlock[];
 }
@@ -23,12 +23,56 @@ export interface ParsedLegalDocument {
   sections: LegalSection[];
 }
 
+const ISO_DATE_VERSION_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+const legalVersionDateFormatter = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/**
+ * Memformat versi dokumen legal berbasis tanggal `YYYY-MM-DD` menjadi `"Versi <tanggal panjang id-ID>"`.
+ * @param version Nilai `version` dari frontmatter dokumen legal.
+ */
+export function formatLegalVersion(version: string): string {
+  const trimmed = version.trim();
+  if (!trimmed) return "";
+
+  const match = ISO_DATE_VERSION_RE.exec(trimmed);
+  if (match) {
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    if (
+      date.getUTCFullYear() === year &&
+      date.getUTCMonth() === month - 1 &&
+      date.getUTCDate() === day
+    ) {
+      return `Versi ${legalVersionDateFormatter.format(date)}`;
+    }
+  }
+
+  return `Versi ${trimmed}`;
+}
+
+function slugifyHeading(text: string): string {
+  const slug = text
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug || "bagian";
+}
+
 function parseFrontmatter(normalized: string): { meta: LegalDocumentMeta; body: string } {
   const meta: LegalDocumentMeta = {
     title: "",
     subtitle: "",
     version: "",
-    lastUpdated: "",
   };
 
   if (!normalized.startsWith("---\n")) {
@@ -49,7 +93,6 @@ function parseFrontmatter(normalized: string): { meta: LegalDocumentMeta; body: 
     if (key === "title") meta.title = value;
     else if (key === "subtitle") meta.subtitle = value;
     else if (key === "version") meta.version = value;
-    else if (key === "lastUpdated") meta.lastUpdated = value;
   }
 
   return { meta, body: normalized.slice(endIdx + 5) };
@@ -65,14 +108,27 @@ export function parseLegalMarkdown(raw: string): ParsedLegalDocument {
   const lines = body.split("\n");
 
   const sections: LegalSection[] = [];
+  const usedIds = new Set<string>();
   let current: LegalSection | null = null;
   let paragraphLines: string[] = [];
   let listType: "ul" | "ol" | null = null;
   let listItems: string[] = [];
 
+  const allocateId = (heading: string | null) => {
+    const base = heading ? slugifyHeading(heading) : "intro";
+    let candidate = base;
+    let suffix = 2;
+    while (usedIds.has(candidate)) {
+      candidate = `${base}-${suffix}`;
+      suffix += 1;
+    }
+    usedIds.add(candidate);
+    return candidate;
+  };
+
   const ensureSection = () => {
     if (!current) {
-      current = { heading: null, blocks: [] };
+      current = { id: allocateId(null), heading: null, blocks: [] };
       sections.push(current);
     }
     return current;
@@ -102,7 +158,8 @@ export function parseLegalMarkdown(raw: string): ParsedLegalDocument {
     if (line.startsWith("## ")) {
       flushParagraph();
       flushList();
-      current = { heading: line.slice(3).trim(), blocks: [] };
+      const heading = line.slice(3).trim();
+      current = { id: allocateId(heading), heading, blocks: [] };
       sections.push(current);
       continue;
     }
@@ -175,8 +232,8 @@ function renderInline(text: string): ReactNode[] {
 export function LegalMarkdown({ sections }: { sections: LegalSection[] }) {
   return (
     <>
-      {sections.map((section, sIdx) => (
-        <section key={`${section.heading ?? "intro"}-${sIdx}`}>
+      {sections.map((section) => (
+        <section key={section.id} id={section.id} className="scroll-mt-20">
           {section.heading && <h2>{section.heading}</h2>}
           {section.blocks.map((block, bIdx) => {
             if (block.type === "subheading") {

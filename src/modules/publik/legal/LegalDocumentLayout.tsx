@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { ChevronDown, List } from "lucide-react";
 import { PublicBrand, PublicFooter } from "@/components/layout/PublicChrome";
 import { ModeToggle } from "@/components/mode-toggle";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { formatLegalVersion, type LegalSection } from "./LegalMarkdown";
 
 const LEGAL_NAV_ITEMS = [
   { to: "/terms" as const, id: "terms" as const, label: "Syarat & Ketentuan" },
@@ -16,16 +18,20 @@ export function LegalDocumentLayout({
   title,
   subtitle,
   version,
-  lastUpdated,
+  sections,
   children,
 }: {
   activeDoc: "terms" | "privacy";
   title: string;
   subtitle: string;
   version?: string;
-  lastUpdated: string;
+  sections?: readonly Pick<LegalSection, "id" | "heading">[];
   children: ReactNode;
 }) {
+  const formattedVersion = version ? formatLegalVersion(version) : "";
+  const tocItems = (sections ?? []).filter((section): section is { id: string; heading: string } =>
+    Boolean(section.heading)
+  );
   return (
     <div className="flex min-h-svh flex-col bg-background">
       <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
@@ -71,15 +77,9 @@ export function LegalDocumentLayout({
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12 sm:px-6 sm:py-16">
         <div className="mb-10 space-y-3 border-b border-border pb-8">
-          <p className="inline-flex w-fit items-center gap-2 rounded-full border border-secondary/60 bg-secondary/20 px-3 py-0.5 text-xs font-medium text-foreground">
-            <span className="size-1.5 rounded-full bg-secondary" aria-hidden="true" />
-            Dokumen Hukum
-          </p>
           <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">{title}</h1>
           <p className="text-base text-muted-foreground">{subtitle}</p>
-          <p className="text-xs text-muted-foreground">
-            {version ? `Versi ${version} · ` : ""}Terakhir diperbarui: {lastUpdated}
-          </p>
+          {formattedVersion && <p className="text-xs text-muted-foreground">{formattedVersion}</p>}
         </div>
 
         <nav aria-label="Pilih dokumen hukum" className="mb-8 flex flex-wrap gap-2 sm:hidden">
@@ -100,6 +100,38 @@ export function LegalDocumentLayout({
             );
           })}
         </nav>
+
+        {tocItems.length > 0 && (
+          <details className="group mb-10 rounded-xl border border-border bg-muted/30">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-xl px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+              <span className="inline-flex items-center gap-2">
+                <List className="size-4 text-muted-foreground" aria-hidden="true" />
+                <span>Isi dokumen</span>
+                <span className="text-xs font-normal text-muted-foreground">
+                  ({tocItems.length} bagian)
+                </span>
+              </span>
+              <ChevronDown
+                className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180"
+                aria-hidden="true"
+              />
+            </summary>
+            <nav aria-label="Isi dokumen" className="border-t border-border px-4 py-3">
+              <ol className="-mb-1 list-none text-sm md:columns-2 md:gap-x-4">
+                {tocItems.map((item) => (
+                  <li key={item.id} className="break-inside-avoid pb-1">
+                    <a
+                      href={`#${item.id}`}
+                      className="block py-1.5 text-muted-foreground transition-colors hover:underline hover:text-foreground"
+                    >
+                      {item.heading}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          </details>
+        )}
 
         <article className="space-y-8 text-sm leading-relaxed text-foreground/90 sm:text-[15px] [&_code]:rounded [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.875em] [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:tracking-tight [&_h2]:text-foreground [&_h3]:mt-4 [&_h3]:mb-1.5 [&_h3]:font-semibold [&_ol]:mt-2 [&_ol]:list-decimal [&_ol]:space-y-1.5 [&_ol]:pl-5 [&_ol]:text-muted-foreground [&_p+p]:mt-3 [&_ul]:mt-2 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5 [&_ul]:text-muted-foreground">
           {children}
