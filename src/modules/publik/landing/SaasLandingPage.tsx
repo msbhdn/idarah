@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Globe, MessageSquare, Plus, ShieldCheck } from "lucide-react";
+import ctaBackgroundImage from "@/assets/rafael-peier-bjrTidJ7C0g-unsplash.webp";
 import { PublicFooter } from "@/components/layout/PublicChrome";
 import { Button } from "@/components/ui/button";
 import { PublicMosquePreviewCard } from "@/modules/onboarding/AuthShowcasePanels";
@@ -226,40 +227,50 @@ export function SaasLandingPage({ user }: { user: { email: string } | null }) {
 
         <section className="border-t border-border bg-muted/20 bg-dot-grid py-16 sm:py-20">
           <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div className="relative overflow-hidden rounded-2xl border border-border bg-card pt-8 pl-6 text-card-foreground shadow-lg ring-1 ring-border/60 sm:pl-8 md:p-16 lg:p-20">
+            <div className="relative overflow-hidden rounded-2xl border border-border bg-zinc-950 py-8 px-6 text-white shadow-lg ring-1 ring-border/60 md:p-16 lg:p-20">
+              <img
+                src={ctaBackgroundImage}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 size-full object-cover object-center"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-linear-to-r from-black/85 via-black/65 to-black/40"
+              />
               <div className="relative z-10 max-w-xl max-md:pr-6 sm:max-md:pr-8">
-                <h2 className="text-3xl font-bold tracking-tight text-balance text-foreground sm:text-4xl">
+                <h2 className="text-3xl font-bold tracking-tight text-balance text-white sm:text-4xl">
                   Siap menertibkan administrasi masjid Anda?
                 </h2>
-                <p className="mt-4 mb-6 text-base leading-relaxed text-balance text-muted-foreground">
+                <p className="mt-4 mb-6 text-base leading-relaxed text-balance text-white/80">
                   Mulai ruang kerja DKM dalam hitungan menit dan hadirkan laporan yang transparan
                   bagi jamaah.
                 </p>
                 <Button
                   render={<Link to={user ? "/app" : "/register"} />}
                   nativeButton={false}
-                  className="h-11 rounded-full px-6"
+                  className="h-11 rounded-full px-6 ring-1 ring-white/15"
                 >
                   {user ? "Buka Dashboard" : "Daftar Masjid Gratis"}
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </Button>
               </div>
 
-              <div className="max-lg:mask-b-from-35% max-lg:pt-6 max-md:mt-4 lg:absolute lg:inset-0 lg:top-12 lg:ml-auto lg:w-2/5">
+              <div className="hidden relative z-10 lg:block max-lg:mask-b-from-35% max-lg:pt-6 max-md:mt-4 lg:absolute lg:inset-0 lg:top-12 lg:ml-auto lg:w-2/5">
                 <div aria-hidden="true" className="relative">
-                  <div className="absolute -top-6 -right-6 bottom-0 left-40 z-10 rounded-xl border border-border bg-card shadow-xl sm:left-52" />
-                  <div className="mask-b-from-50% relative overflow-hidden rounded-xl border border-border bg-background/60">
-                    <div className="absolute inset-y-0 left-0 w-36 border-r border-border sm:w-48">
+                  <div className="absolute -top-6 -right-6 bottom-0 left-40 z-10 rounded-xl border border-white/15 bg-black/45 shadow-xl backdrop-blur-md sm:left-52" />
+                  <div className="mask-b-from-50% relative overflow-hidden rounded-xl border border-white/15 bg-black/30 backdrop-blur-sm">
+                    <div className="absolute inset-y-0 left-0 w-36 border-r border-white/15 sm:w-48">
                       <div className="flex gap-1.5 px-4 pt-4">
-                        <div className="size-2 rounded-full border border-foreground/15 bg-foreground/5" />
-                        <div className="size-2 rounded-full border border-foreground/15 bg-foreground/5" />
-                        <div className="size-2 rounded-full border border-foreground/15 bg-foreground/5" />
+                        <div className="size-2 rounded-full border border-white/25 bg-white/15" />
+                        <div className="size-2 rounded-full border border-white/25 bg-white/15" />
+                        <div className="size-2 rounded-full border border-white/25 bg-white/15" />
                       </div>
                     </div>
                     <div className="ml-auto w-[calc(100%-9rem)] sm:w-[calc(100%-12rem)]">
-                      <div className="h-11 border-b border-border" />
+                      <div className="h-11 border-b border-white/15" />
                       <div className="relative h-56 lg:h-80">
-                        <div className="absolute inset-0 bg-[repeating-linear-gradient(-45deg,var(--color-border),var(--color-border)_1px,transparent_1px,transparent_6px)] opacity-60" />
+                        <div className="absolute inset-0 bg-[repeating-linear-gradient(-45deg,rgba(255,255,255,0.14),rgba(255,255,255,0.14)_1px,transparent_1px,transparent_6px)] opacity-60" />
                       </div>
                     </div>
                   </div>
