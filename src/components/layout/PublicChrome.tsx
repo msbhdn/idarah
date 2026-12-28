@@ -203,10 +203,12 @@ export function AuthSplitLayout({
   children,
   aside,
   topRightSlot,
+  asideClassName,
 }: {
   children: ReactNode;
   aside: ReactNode;
   topRightSlot?: ReactNode;
+  asideClassName?: string;
 }) {
   return (
     <div className="grid min-h-svh bg-background lg:grid-cols-2">
@@ -220,7 +222,12 @@ export function AuthSplitLayout({
         </header>
         <main className="mx-auto my-auto w-full max-w-md py-10">{children}</main>
       </div>
-      <aside className="relative hidden flex-col justify-center overflow-hidden border-l border-border bg-muted/25 bg-dot-grid p-10 lg:flex xl:p-14">
+      <aside
+        className={cn(
+          "relative hidden flex-col justify-center overflow-hidden border-l border-border bg-muted/25 bg-dot-grid p-10 lg:flex xl:p-14",
+          asideClassName
+        )}
+      >
         {aside}
       </aside>
     </div>

@@ -1,70 +1,68 @@
 import { Building2, Globe, ShieldCheck } from "lucide-react";
+import loginAsideImage from "@/assets/rafael-peier-bjrTidJ7C0g-unsplash.webp";
 import { Badge } from "@/components/ui/badge";
-import type { MosqueRole } from "@/db/schema/core";
-import { ROLE_LABELS } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
 
-const ROLE_SUMMARIES: ReadonlyArray<{ role: MosqueRole; description: string }> = [
-  {
-    role: "ADMIN_KETUA",
-    description: "Pengaturan masjid, manajemen pengurus, periode & persetujuan Proker.",
-  },
-  {
-    role: "SEKRETARIS",
-    description: "Struktur & tupoksi, dokumen legalitas, arsip surat & jamaah.",
-  },
-  {
-    role: "BENDAHARA",
-    description: "Akun kas, pos dana ISAK 35, pencatatan transaksi & tutup buku.",
-  },
-  {
-    role: "KOORDINATOR_BIDANG",
-    description: "Draf & progres program kerja terbatas pada bidangnya.",
-  },
-  {
-    role: "PENGAWAS",
-    description: "Verifikasi transaksi, audit log sistem, evaluasi & temuan.",
-  },
-];
-
-/** Right-column editorial showcase for the login screen highlighting RBAC separation of duties. */
+/** Right-column photo-backed showcase for the login screen focused on key governance messaging. */
 export function LoginShowcasePanel() {
   return (
-    <div className="mx-auto w-full max-w-lg space-y-6">
-      <div className="space-y-4">
-        <div className="inline-flex items-center gap-2 rounded-full border border-secondary/60 bg-secondary/20 px-3 py-1 text-xs font-medium text-foreground shadow-xs">
+    <div className="relative flex min-h-full w-full flex-1 flex-col justify-between overflow-hidden p-10 text-white xl:p-14">
+      <img
+        src={loginAsideImage}
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 size-full object-cover object-center"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/85 via-black/40 to-black/25"
+      />
+
+      <div className="relative z-10">
+        <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/30 px-3 py-1 text-xs font-medium text-white/95 backdrop-blur-sm">
           <span className="size-1.5 rounded-full bg-secondary" aria-hidden="true" />
           Tata Kelola Amanah · 5 Peran DKM
         </div>
-        <h2 className="text-3xl font-bold tracking-tight leading-tight text-balance xl:text-4xl">
-          Akses terukur sesuai <span className="text-primary">wewenang pengurus.</span>
-        </h2>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          Pencatatan, persetujuan, dan verifikasi dipisahkan per peran agar setiap aktivitas
-          administrasi dan keuangan masjid dapat dipertanggungjawabkan dengan jelas.
+      </div>
+
+      <div className="relative z-10 mt-auto space-y-6">
+        <div className="max-w-lg space-y-4">
+          <h2 className="text-3xl font-bold leading-tight tracking-tight text-balance text-white xl:text-4xl">
+            Akses terukur sesuai <span className="text-secondary">wewenang pengurus.</span>
+          </h2>
+          <p className="text-sm leading-relaxed text-white/80">
+            Pencatatan, persetujuan, dan verifikasi dipisahkan per peran agar setiap aktivitas
+            administrasi dan keuangan masjid dapat dipertanggungjawabkan dengan jelas.
+          </p>
+          <p className="flex items-start gap-2 text-xs leading-relaxed text-white/75">
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-secondary" aria-hidden="true" />
+            <span>
+              Data jamaah &amp; audit internal selalu terlindungi dan tidak pernah dipublikasikan.
+            </span>
+          </p>
+        </div>
+
+        <p className="border-t border-white/15 pt-4 text-xs text-white/65">
+          Photo by{" "}
+          <a
+            href="https://unsplash.com/@rafaelpeier?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-4 transition-colors hover:text-white"
+          >
+            Rafael Peier
+          </a>{" "}
+          on{" "}
+          <a
+            href="https://unsplash.com/photos/arched-stone-doorway-in-sunlit-courtyard-bjrTidJ7C0g?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-4 transition-colors hover:text-white"
+          >
+            Unsplash
+          </a>
         </p>
       </div>
-
-      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-        <ul className="divide-y divide-border">
-          {ROLE_SUMMARIES.map(({ role, description }) => (
-            <li key={role} className="px-5 py-3.5">
-              <p className="text-sm font-semibold text-foreground">{ROLE_LABELS[role]}</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{description}</p>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
-        <ShieldCheck
-          className="mt-0.5 size-4 shrink-0 text-primary dark:text-secondary"
-          aria-hidden="true"
-        />
-        <span>
-          Data jamaah &amp; audit internal selalu terlindungi dan tidak pernah dipublikasikan.
-        </span>
-      </p>
     </div>
   );
 }

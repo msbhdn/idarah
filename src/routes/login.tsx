@@ -64,7 +64,7 @@ function LoginPage() {
             password: value.password,
           });
           if (res.error) {
-            throw new Error(res.error.message || "Email atau password salah.");
+            throw new Error(res.error.message || "Email atau kata sandi salah.");
           }
           await router.invalidate();
           const boot = await getAppBootStateFn();
@@ -84,11 +84,11 @@ function LoginPage() {
   });
 
   return (
-    <AuthSplitLayout aside={<LoginShowcasePanel />}>
+    <AuthSplitLayout aside={<LoginShowcasePanel />} asideClassName="bg-zinc-950 bg-none p-0 xl:p-0">
       <div>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Masuk Pengurus</h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          Masuk dengan email dan password yang terdaftar oleh DKM.
+          Masuk dengan email dan kata sandi yang terdaftar oleh DKM.
         </p>
       </div>
 
@@ -112,7 +112,7 @@ function LoginPage() {
                     id="l-email"
                     type="email"
                     autoComplete="email"
-                    placeholder="pengurus@masjid.or.id"
+                    placeholder="nama@contoh.com"
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}
@@ -128,12 +128,12 @@ function LoginPage() {
               const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
               return (
                 <Field className="gap-2" data-invalid={isInvalid}>
-                  <FieldLabel htmlFor="l-password">Password</FieldLabel>
+                  <FieldLabel htmlFor="l-password">Kata Sandi</FieldLabel>
                   <Input
                     id="l-password"
                     type="password"
                     autoComplete="current-password"
-                    placeholder="Masukkan password akun Anda"
+                    placeholder="Masukkan kata sandi Anda"
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}
