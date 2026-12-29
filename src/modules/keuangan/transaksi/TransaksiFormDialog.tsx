@@ -1,18 +1,13 @@
 import { useForm } from "@tanstack/react-form";
-import { AlertTriangle, ExternalLink, Upload } from "lucide-react";
-import { useState } from "react";
+import { AlertTriangle } from "lucide-react";
+import { useMemo, useState } from "react";
 import type { z } from "zod";
+import { NumberInput } from "@/components/number-input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Select,
   SelectContent,
@@ -21,10 +16,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { toast } from "@/components/ui/toast";
 import type { FinancialTxType } from "@/db/schema/keuangan";
 import { useServerAction } from "@/hooks/use-server-action";
-import { formatFileSize, formatRupiah } from "@/lib/format";
+import { formatRupiah } from "@/lib/format";
 import type {
   FinancialAccountItem,
   FinancialTransactionItem,
@@ -33,11 +38,13 @@ import type {
   TransactionCategoryItem,
 } from "@/types/keuangan";
 import { FUND_RESTRICTION_LABELS, TX_TYPE_LABELS, validateTransferRule } from "../rules";
-import { transactionFormSchema } from "../schemas";
+import { createTransactionFormSchema, type transactionFormSchema } from "../schemas";
 import { createTransactionFn, updateTransactionFn } from "../server";
+import { TransaksiAttachmentField } from "./TransaksiAttachmentField";
+import { TransaksiComboboxField, type TransaksiComboboxOption } from "./TransaksiComboboxField";
+import { TransaksiProjectedBalanceAlert } from "./TransaksiProjectedBalanceAlert";
 
 const TX_TYPES: FinancialTxType[] = ["INCOME", "EXPENSE", "TRANSFER"];
-const NO_PROGRAM_VALUE = "__NONE__";
 
 const todayJakartaFormatter = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Jakarta",
@@ -48,29 +55,6 @@ const todayJakartaFormatter = new Intl.DateTimeFormat("en-CA", {
 
 function getTodayJakartaIso(): string {
   return todayJakartaFormatter.format(new Date());
-}
-
-function getProjectedBalanceAfterTx(
-  entityId: string,
-  currentBalance: number,
-  nextAmount: number,
-  editing: FinancialTransactionItem | null,
-  isAccount: boolean
-): number {
-  let baseBalance = currentBalance;
-  if (editing && editing.status === "POSTED") {
-    const srcId = isAccount ? editing.accountId : editing.fundId;
-    const dstId = isAccount ? editing.destinationAccountId : editing.destinationFundId;
-    if (editing.type === "INCOME" && srcId === entityId) {
-      baseBalance -= editing.amount;
-    } else if (editing.type === "EXPENSE" && srcId === entityId) {
-      baseBalance += editing.amount;
-    } else if (editing.type === "TRANSFER") {
-      if (srcId === entityId) baseBalance += editing.amount;
-      if (dstId === entityId) baseBalance -= editing.amount;
-    }
-  }
-  return baseBalance - (Number.isFinite(nextAmount) ? nextAmount : 0);
 }
 
 export interface TransaksiFormDialogProps {
@@ -95,16 +79,17 @@ export function TransaksiFormDialog({
   workPrograms,
 }: TransaksiFormDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-none data-[side=right]:md:max-w-2xl">
+        <SheetHeader className="border-b px-6 py-4 pr-12">
+          <SheetTitle>
             {editing ? `Edit Transaksi ${editing.txNumber}` : "Catat Transaksi Baru"}
-          </DialogTitle>
-          <DialogDescription>
-            Catat pemasukan, pengeluaran, atau mutasi antar akun/pos dana beserta bukti transaksi.
-          </DialogDescription>
-        </DialogHeader>
+          </SheetTitle>
+          <SheetDescription>
+            Catat penerimaan kas, pengeluaran kas, atau mutasi antar akun/pos dana beserta bukti
+            transaksi.
+          </SheetDescription>
+        </SheetHeader>
         <TransaksiFormBody
           key={`${open ? "open" : "closed"}-${editing?.id ?? "new"}`}
           slug={slug}
@@ -115,8 +100,8 @@ export function TransaksiFormDialog({
           workPrograms={workPrograms}
           onClose={() => onOpenChange(false)}
         />
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -129,7 +114,7 @@ function TransaksiFormBody({
   workPrograms,
   onClose,
 }: Omit<TransaksiFormDialogProps, "open" | "onOpenChange"> & { onClose: () => void }) {
-  const { busy, error, run } = useServerAction();
+  const { busy, run } = useServerAction();
   const [existingFileId, setExistingFileId] = useState<string | null>(
     editing?.attachmentFileId ?? null
   );
@@ -138,29 +123,59 @@ function TransaksiFormBody({
   );
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
-  const selectableAccounts = accounts.filter(
-    (a) => a.isActive || a.id === editing?.accountId || a.id === editing?.destinationAccountId
+  const selectableAccounts = useMemo(
+    () =>
+      accounts.filter(
+        (a) => a.isActive || a.id === editing?.accountId || a.id === editing?.destinationAccountId
+      ),
+    [accounts, editing?.accountId, editing?.destinationAccountId]
   );
-  const selectableFunds = funds.filter(
-    (f) => f.isActive || f.id === editing?.fundId || f.id === editing?.destinationFundId
+  const selectableFunds = useMemo(
+    () =>
+      funds.filter(
+        (f) => f.isActive || f.id === editing?.fundId || f.id === editing?.destinationFundId
+      ),
+    [funds, editing?.fundId, editing?.destinationFundId]
   );
 
-  const accountItems: Record<string, string> = Object.fromEntries(
-    selectableAccounts.map((a) => [a.id, `${a.name} (${formatRupiah(a.balance)})`])
+  const accountOptions = useMemo<TransaksiComboboxOption[]>(
+    () =>
+      selectableAccounts.map((a) => ({
+        value: a.id,
+        label: `${a.name} (${formatRupiah(a.balance)})`,
+      })),
+    [selectableAccounts]
   );
-  const fundItems: Record<string, string> = Object.fromEntries(
-    selectableFunds.map((f) => [
-      f.id,
-      `${f.name} - ${FUND_RESTRICTION_LABELS[f.restrictionType]} (${formatRupiah(f.balance)})`,
-    ])
+  const fundOptions = useMemo<TransaksiComboboxOption[]>(
+    () =>
+      selectableFunds.map((f) => ({
+        value: f.id,
+        label: `${f.name} - ${FUND_RESTRICTION_LABELS[f.restrictionType]} (${formatRupiah(f.balance)})`,
+      })),
+    [selectableFunds]
   );
-  const programItems: Record<string, string> = {
-    [NO_PROGRAM_VALUE]: "Tidak ditautkan",
-    ...Object.fromEntries(workPrograms.map((p) => [p.id, `${p.title} (${p.departmentName})`])),
-  };
-  if (editing?.workProgramId && !programItems[editing.workProgramId]) {
-    programItems[editing.workProgramId] = editing.workProgramTitle ?? "Program Kerja";
-  }
+  const programOptions = useMemo<TransaksiComboboxOption[]>(() => {
+    const base = workPrograms.map((p) => ({
+      value: p.id,
+      label: `${p.title} (${p.departmentName})`,
+    }));
+    if (editing?.workProgramId && !base.some((p) => p.value === editing.workProgramId)) {
+      base.push({
+        value: editing.workProgramId,
+        label: editing.workProgramTitle ?? "Program Kerja",
+      });
+    }
+    return base;
+  }, [workPrograms, editing]);
+
+  const fundRestrictionById = useMemo(
+    () => new Map(funds.map((f) => [f.id, f.restrictionType])),
+    [funds]
+  );
+  const formSchema = useMemo(
+    () => createTransactionFormSchema(fundRestrictionById),
+    [fundRestrictionById]
+  );
 
   const initialType: FinancialTxType = editing?.type ?? "INCOME";
   const initialCategoryId =
@@ -179,14 +194,14 @@ function TransaksiFormBody({
     categoryId: initialCategoryId,
     amount: editing?.amount ?? 0,
     description: editing?.description ?? "",
-    workProgramId: editing?.workProgramId ?? NO_PROGRAM_VALUE,
+    workProgramId: editing?.workProgramId ?? "",
     counterpartyName: editing?.counterpartyName ?? "",
     restrictionTransferReason: "",
   };
 
   const form = useForm({
     defaultValues,
-    validators: { onSubmit: transactionFormSchema },
+    validators: { onSubmit: formSchema },
     onSubmit: async ({ value }) => {
       const res = await run(
         async () => {
@@ -240,9 +255,7 @@ function TransaksiFormBody({
             amount: value.amount,
             description: value.description,
             workProgramId:
-              value.type !== "TRANSFER" && value.workProgramId !== NO_PROGRAM_VALUE
-                ? value.workProgramId
-                : null,
+              value.type !== "TRANSFER" && value.workProgramId ? value.workProgramId : null,
             counterpartyName: value.type === "TRANSFER" ? null : value.counterpartyName || null,
             restrictionTransferReason:
               value.type === "TRANSFER" ? value.restrictionTransferReason || null : null,
@@ -257,563 +270,442 @@ function TransaksiFormBody({
         },
         { fallbackError: "Gagal menyimpan transaksi." }
       );
-      if (res.ok) onClose();
+      if (res.ok) {
+        toast.add({
+          type: "success",
+          title: editing ? "Transaksi diperbarui" : "Transaksi dicatat",
+          description: editing
+            ? `Transaksi ${editing.txNumber} berhasil diperbarui.`
+            : `Transaksi "${value.description}" berhasil disimpan.`,
+        });
+        onClose();
+        return;
+      }
+
+      toast.add({
+        type: "error",
+        title: "Gagal menyimpan transaksi",
+        description: res.error,
+      });
     },
   });
 
   return (
     <form
       noValidate
-      className="flex flex-col gap-4"
+      className="flex min-h-0 flex-1 flex-col"
       onSubmit={(e) => {
         e.preventDefault();
         void form.handleSubmit();
       }}
     >
-      {error && <Alert variant="destructive">{error}</Alert>}
-      {editing?.verificationStatus === "NEEDS_CLARIFICATION" && (
-        <Alert>
-          <AlertTitle>Menunggu Klarifikasi</AlertTitle>
-          <AlertDescription>
-            Catatan pengawas: {editing.verificationNote || "-"}. Menyimpan perubahan akan
-            mengembalikan status menjadi Belum Diverifikasi.
-          </AlertDescription>
-        </Alert>
-      )}
+      <ScrollArea className="min-h-0 flex-1 overflow-hidden">
+        <div className="px-6 py-6">
+          <FieldSet className="min-w-0">
+            <FieldGroup>
+              {editing?.verificationStatus === "NEEDS_CLARIFICATION" && (
+                <Alert>
+                  <AlertTitle>Menunggu Klarifikasi</AlertTitle>
+                  <AlertDescription>
+                    Catatan pengawas: {editing.verificationNote || "-"}. Menyimpan perubahan akan
+                    mengembalikan status menjadi Belum Diverifikasi.
+                  </AlertDescription>
+                </Alert>
+              )}
 
-      <FieldGroup className="gap-4">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <form.Field name="type">
-            {(field) => {
-              const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-              return (
-                <Field data-invalid={isInvalid}>
-                  <FieldLabel htmlFor="tx-type">Jenis Transaksi</FieldLabel>
-                  <Select
-                    items={TX_TYPE_LABELS}
-                    value={field.state.value}
-                    onValueChange={(v) => {
-                      if (!v) return;
-                      const nextType = v as FinancialTxType;
-                      field.handleChange(nextType);
-                      if (nextType === "TRANSFER") {
-                        form.setFieldValue("categoryId", "");
-                        form.setFieldValue("workProgramId", NO_PROGRAM_VALUE);
-                        form.setFieldValue("counterpartyName", "");
-                      } else {
-                        const currentCat = categories.find(
-                          (c) => c.id === form.getFieldValue("categoryId")
-                        );
-                        if (!currentCat || currentCat.type !== nextType) {
-                          const firstMatching = categories.find(
-                            (c) => c.isActive && c.type === nextType
-                          );
-                          form.setFieldValue("categoryId", firstMatching?.id ?? "");
-                        }
-                        form.setFieldValue("destinationAccountId", "");
-                        form.setFieldValue("destinationFundId", "");
-                        form.setFieldValue("restrictionTransferReason", "");
-                      }
-                    }}
-                  >
-                    <SelectTrigger id="tx-type" className="w-full" aria-invalid={isInvalid}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectGroup>
-                        {TX_TYPES.map((t) => (
-                          <SelectItem key={t} value={t}>
-                            {TX_TYPE_LABELS[t]}
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                </Field>
-              );
-            }}
-          </form.Field>
-
-          <form.Field name="txDate">
-            {(field) => {
-              const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-              return (
-                <Field data-invalid={isInvalid}>
-                  <FieldLabel htmlFor="tx-date">Tanggal Transaksi</FieldLabel>
-                  <Input
-                    id="tx-date"
-                    type="date"
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    aria-invalid={isInvalid}
-                  />
-                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                </Field>
-              );
-            }}
-          </form.Field>
-
-          <form.Field name="amount">
-            {(field) => {
-              const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-              return (
-                <Field data-invalid={isInvalid}>
-                  <FieldLabel htmlFor="tx-amount">Nominal (Rp)</FieldLabel>
-                  <Input
-                    id="tx-amount"
-                    type="number"
-                    min={1}
-                    step={1}
-                    value={field.state.value || ""}
-                    onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(Number(e.target.value) || 0)}
-                    aria-invalid={isInvalid}
-                  />
-                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                </Field>
-              );
-            }}
-          </form.Field>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <form.Field name="accountId">
-            {(field) => {
-              const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-              return (
-                <Field data-invalid={isInvalid}>
-                  <FieldLabel htmlFor="tx-account">Akun Kas / Bank</FieldLabel>
-                  <Select
-                    items={accountItems}
-                    value={field.state.value}
-                    onValueChange={(v) => {
-                      if (v) field.handleChange(v);
-                    }}
-                  >
-                    <SelectTrigger id="tx-account" className="w-full" aria-invalid={isInvalid}>
-                      <SelectValue placeholder="Pilih akun" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectGroup>
-                        {selectableAccounts.map((a) => (
-                          <SelectItem key={a.id} value={a.id}>
-                            {a.name} ({formatRupiah(a.balance)})
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                </Field>
-              );
-            }}
-          </form.Field>
-
-          <form.Field name="fundId">
-            {(field) => {
-              const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-              return (
-                <Field data-invalid={isInvalid}>
-                  <FieldLabel htmlFor="tx-fund">Pos Dana (ISAK 35)</FieldLabel>
-                  <Select
-                    items={fundItems}
-                    value={field.state.value}
-                    onValueChange={(v) => {
-                      if (v) field.handleChange(v);
-                    }}
-                  >
-                    <SelectTrigger id="tx-fund" className="w-full" aria-invalid={isInvalid}>
-                      <SelectValue placeholder="Pilih pos dana" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectGroup>
-                        {selectableFunds.map((f) => (
-                          <SelectItem key={f.id} value={f.id}>
-                            {f.name} - {FUND_RESTRICTION_LABELS[f.restrictionType]} (
-                            {formatRupiah(f.balance)})
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                </Field>
-              );
-            }}
-          </form.Field>
-        </div>
-
-        <form.Subscribe
-          selector={(s) => ({
-            type: s.values.type,
-            accountId: s.values.accountId,
-            destinationAccountId: s.values.destinationAccountId,
-            fundId: s.values.fundId,
-            destinationFundId: s.values.destinationFundId,
-            amount: s.values.amount,
-          })}
-        >
-          {({ type, accountId, destinationAccountId, fundId, destinationFundId, amount }) => {
-            const warnings: string[] = [];
-            if ((type === "EXPENSE" || type === "TRANSFER") && amount > 0) {
-              if (type === "EXPENSE" || accountId !== destinationAccountId) {
-                const srcAcc = accounts.find((a) => a.id === accountId);
-                if (srcAcc) {
-                  const projected = getProjectedBalanceAfterTx(
-                    srcAcc.id,
-                    srcAcc.balance,
-                    amount,
-                    editing,
-                    true
-                  );
-                  if (projected < 0) {
-                    warnings.push(`saldo akun "${srcAcc.name}" menjadi ${formatRupiah(projected)}`);
-                  }
-                }
-              }
-              if (type === "EXPENSE" || fundId !== destinationFundId) {
-                const srcFund = funds.find((f) => f.id === fundId);
-                if (srcFund) {
-                  const projected = getProjectedBalanceAfterTx(
-                    srcFund.id,
-                    srcFund.balance,
-                    amount,
-                    editing,
-                    false
-                  );
-                  if (projected < 0) {
-                    warnings.push(
-                      `saldo pos dana "${srcFund.name}" menjadi ${formatRupiah(projected)}`
+              <div className="grid gap-6 sm:grid-cols-3">
+                <form.Field name="type">
+                  {(field) => {
+                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                    return (
+                      <Field data-invalid={isInvalid}>
+                        <FieldLabel htmlFor="tx-type">Jenis Transaksi</FieldLabel>
+                        <Select
+                          items={TX_TYPE_LABELS}
+                          value={field.state.value}
+                          onValueChange={(v) => {
+                            if (!v) return;
+                            const nextType = v as FinancialTxType;
+                            field.handleChange(nextType);
+                            if (nextType === "TRANSFER") {
+                              form.setFieldValue("categoryId", "");
+                              form.setFieldValue("workProgramId", "");
+                              form.setFieldValue("counterpartyName", "");
+                            } else {
+                              const currentCat = categories.find(
+                                (c) => c.id === form.getFieldValue("categoryId")
+                              );
+                              if (!currentCat || currentCat.type !== nextType) {
+                                const firstMatching = categories.find(
+                                  (c) => c.isActive && c.type === nextType
+                                );
+                                form.setFieldValue("categoryId", firstMatching?.id ?? "");
+                              }
+                              form.setFieldValue("destinationAccountId", "");
+                              form.setFieldValue("destinationFundId", "");
+                              form.setFieldValue("restrictionTransferReason", "");
+                            }
+                          }}
+                        >
+                          <SelectTrigger id="tx-type" className="w-full" aria-invalid={isInvalid}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectGroup>
+                              {TX_TYPES.map((t) => (
+                                <SelectItem key={t} value={t}>
+                                  <span className="max-w-full whitespace-normal">
+                                    {TX_TYPE_LABELS[t]}
+                                  </span>
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
+                          </SelectContent>
+                        </Select>
+                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                      </Field>
                     );
-                  }
-                }
-              }
-            }
-
-            const srcFund = funds.find((f) => f.id === fundId);
-            const dstFund = funds.find((f) => f.id === destinationFundId);
-            const isRestrictedToUnrestricted =
-              type === "TRANSFER" &&
-              srcFund?.restrictionType === "RESTRICTED" &&
-              dstFund?.restrictionType === "UNRESTRICTED";
-
-            const filteredCategories =
-              type === "TRANSFER"
-                ? []
-                : categories.filter(
-                    (c) => c.type === type && (c.isActive || c.id === editing?.categoryId)
-                  );
-            const categoryItems: Record<string, string> = Object.fromEntries(
-              filteredCategories.map((c) => [c.id, c.isActive ? c.name : `${c.name} (Nonaktif)`])
-            );
-
-            return (
-              <>
-                {warnings.length > 0 && (
-                  <Alert>
-                    <AlertTriangle />
-                    <AlertTitle>Peringatan Saldo Negatif</AlertTitle>
-                    <AlertDescription>
-                      Perhatian: Transaksi ini membuat {warnings.join(" dan ")}. Penyimpanan tetap
-                      diizinkan untuk pencatatan mundur / talangan.
-                    </AlertDescription>
-                  </Alert>
-                )}
-
-                {type === "TRANSFER" ? (
-                  <div className="flex flex-col gap-4">
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <form.Field name="destinationAccountId">
-                        {(field) => {
-                          const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                          return (
-                            <Field data-invalid={isInvalid}>
-                              <FieldLabel htmlFor="tx-dest-account">Akun Tujuan</FieldLabel>
-                              <Select
-                                items={accountItems}
-                                value={field.state.value}
-                                onValueChange={(v) => {
-                                  if (v) field.handleChange(v);
-                                }}
-                              >
-                                <SelectTrigger
-                                  id="tx-dest-account"
-                                  className="w-full"
-                                  aria-invalid={isInvalid}
-                                >
-                                  <SelectValue placeholder="Pilih akun tujuan" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectGroup>
-                                    {selectableAccounts.map((a) => (
-                                      <SelectItem key={a.id} value={a.id}>
-                                        {a.name} ({formatRupiah(a.balance)})
-                                      </SelectItem>
-                                    ))}
-                                  </SelectGroup>
-                                </SelectContent>
-                              </Select>
-                              {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                            </Field>
-                          );
-                        }}
-                      </form.Field>
-
-                      <form.Field name="destinationFundId">
-                        {(field) => {
-                          const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                          return (
-                            <Field data-invalid={isInvalid}>
-                              <FieldLabel htmlFor="tx-dest-fund">Pos Dana Tujuan</FieldLabel>
-                              <Select
-                                items={fundItems}
-                                value={field.state.value}
-                                onValueChange={(v) => {
-                                  if (v) field.handleChange(v);
-                                }}
-                              >
-                                <SelectTrigger
-                                  id="tx-dest-fund"
-                                  className="w-full"
-                                  aria-invalid={isInvalid}
-                                >
-                                  <SelectValue placeholder="Pilih pos dana tujuan" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectGroup>
-                                    {selectableFunds.map((f) => (
-                                      <SelectItem key={f.id} value={f.id}>
-                                        {f.name} - {FUND_RESTRICTION_LABELS[f.restrictionType]} (
-                                        {formatRupiah(f.balance)})
-                                      </SelectItem>
-                                    ))}
-                                  </SelectGroup>
-                                </SelectContent>
-                              </Select>
-                              {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                            </Field>
-                          );
-                        }}
-                      </form.Field>
-                    </div>
-
-                    {isRestrictedToUnrestricted && (
-                      <div className="flex flex-col gap-3">
-                        <Alert variant="destructive">
-                          <AlertTriangle />
-                          <AlertTitle>Pemindahan Dana Terikat ke Tidak Terikat</AlertTitle>
-                          <AlertDescription>
-                            Menurut ISAK 35, pemindahan dari Dana Terikat ke Dana Tidak Terikat
-                            wajib disertai alasan yang jelas dan akan dicatat pada jejak audit.
-                          </AlertDescription>
-                        </Alert>
-                        <form.Field name="restrictionTransferReason">
-                          {(field) => (
-                            <Field>
-                              <FieldLabel htmlFor="tx-transfer-reason">
-                                Alasan Pemindahan Dana Terikat (Wajib, min. 5 karakter)
-                              </FieldLabel>
-                              <Textarea
-                                id="tx-transfer-reason"
-                                rows={2}
-                                placeholder="Contoh: Pengembalian dana talangan operasional sesuai musyawarah DKM"
-                                value={field.state.value}
-                                onBlur={field.handleBlur}
-                                onChange={(e) => field.handleChange(e.target.value)}
-                              />
-                            </Field>
-                          )}
-                        </form.Field>
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-4">
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <form.Field name="categoryId">
-                        {(field) => {
-                          const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                          return (
-                            <Field data-invalid={isInvalid}>
-                              <FieldLabel htmlFor="tx-cat">Kategori</FieldLabel>
-                              <Select
-                                items={categoryItems}
-                                value={field.state.value}
-                                onValueChange={(v) => {
-                                  if (v) field.handleChange(v);
-                                }}
-                              >
-                                <SelectTrigger
-                                  id="tx-cat"
-                                  className="w-full"
-                                  aria-invalid={isInvalid}
-                                >
-                                  <SelectValue placeholder="Pilih kategori" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectGroup>
-                                    {filteredCategories.map((c) => (
-                                      <SelectItem key={c.id} value={c.id}>
-                                        {c.isActive ? c.name : `${c.name} (Nonaktif)`}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectGroup>
-                                </SelectContent>
-                              </Select>
-                              {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                            </Field>
-                          );
-                        }}
-                      </form.Field>
-
-                      <form.Field name="counterpartyName">
-                        {(field) => {
-                          const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-                          return (
-                            <Field data-invalid={isInvalid}>
-                              <FieldLabel htmlFor="tx-party">
-                                {type === "INCOME"
-                                  ? "Donatur / Sumber (Opsional)"
-                                  : "Penerima / Vendor (Opsional)"}
-                              </FieldLabel>
-                              <Input
-                                id="tx-party"
-                                placeholder={
-                                  type === "INCOME" ? "Hamba Allah" : "Toko Bangunan / PLN"
-                                }
-                                value={field.state.value}
-                                onBlur={field.handleBlur}
-                                onChange={(e) => field.handleChange(e.target.value)}
-                                aria-invalid={isInvalid}
-                              />
-                              {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                            </Field>
-                          );
-                        }}
-                      </form.Field>
-                    </div>
-
-                    <form.Field name="workProgramId">
-                      {(field) => (
-                        <Field>
-                          <FieldLabel htmlFor="tx-proker">
-                            Tautkan ke Program Kerja (Opsional)
-                          </FieldLabel>
-                          <Select
-                            items={programItems}
-                            value={field.state.value}
-                            onValueChange={(v) => {
-                              if (v) field.handleChange(v);
-                            }}
-                          >
-                            <SelectTrigger id="tx-proker" className="w-full">
-                              <SelectValue placeholder="Tidak ditautkan" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectGroup>
-                                <SelectItem value={NO_PROGRAM_VALUE}>Tidak ditautkan</SelectItem>
-                                {workPrograms.map((p) => (
-                                  <SelectItem key={p.id} value={p.id}>
-                                    {p.title} ({p.departmentName})
-                                  </SelectItem>
-                                ))}
-                                {editing?.workProgramId &&
-                                  !workPrograms.some((p) => p.id === editing.workProgramId) && (
-                                    <SelectItem value={editing.workProgramId}>
-                                      {editing.workProgramTitle ?? "Program Kerja"}
-                                    </SelectItem>
-                                  )}
-                              </SelectGroup>
-                            </SelectContent>
-                          </Select>
-                          <FieldDescription>
-                            Hanya program kerja berstatus Disetujui, Berjalan, atau Selesai yang
-                            dapat ditautkan.
-                          </FieldDescription>
-                        </Field>
-                      )}
-                    </form.Field>
-                  </div>
-                )}
-              </>
-            );
-          }}
-        </form.Subscribe>
-
-        <form.Field name="description">
-          {(field) => {
-            const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-            return (
-              <Field data-invalid={isInvalid}>
-                <FieldLabel htmlFor="tx-desc">Keterangan</FieldLabel>
-                <Textarea
-                  id="tx-desc"
-                  rows={2}
-                  placeholder="Rincian transaksi..."
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  aria-invalid={isInvalid}
-                />
-                {isInvalid && <FieldError errors={field.state.meta.errors} />}
-              </Field>
-            );
-          }}
-        </form.Field>
-
-        <Field>
-          <FieldLabel htmlFor="tx-file">Bukti / Kwitansi (Opsional)</FieldLabel>
-          <Input
-            id="tx-file"
-            type="file"
-            accept="image/jpeg,image/png,image/webp,application/pdf,.docx,.xlsx"
-            onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
-          />
-          {selectedFile ? (
-            <p className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Upload className="size-3 shrink-0" />
-              {selectedFile.name} ({formatFileSize(selectedFile.size)})
-            </p>
-          ) : (
-            existingFileId && (
-              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                <a
-                  href={`/api/files/${existingFileId}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-primary hover:underline"
-                >
-                  <ExternalLink className="size-3 shrink-0" />
-                  {existingFileName ?? "Lihat bukti terlampir"}
-                </a>
-                <Button
-                  type="button"
-                  variant="link"
-                  size="xs"
-                  className="h-auto p-0 text-destructive"
-                  onClick={() => {
-                    setExistingFileId(null);
-                    setExistingFileName(null);
                   }}
-                >
-                  Lepas berkas
-                </Button>
-              </div>
-            )
-          )}
-        </Field>
-      </FieldGroup>
+                </form.Field>
 
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onClose}>
+                <form.Field name="txDate">
+                  {(field) => {
+                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                    return (
+                      <Field data-invalid={isInvalid}>
+                        <FieldLabel htmlFor="tx-date">Tanggal Transaksi</FieldLabel>
+                        <Input
+                          id="tx-date"
+                          type="date"
+                          className="appearance-none max-w-full"
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onChange={(e) => field.handleChange(e.target.value)}
+                          aria-invalid={isInvalid}
+                        />
+                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+
+                <form.Field name="amount">
+                  {(field) => {
+                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                    return (
+                      <Field data-invalid={isInvalid}>
+                        <FieldLabel htmlFor="tx-amount">Nominal (Rp)</FieldLabel>
+                        <NumberInput
+                          id="tx-amount"
+                          min={0}
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onValueChange={field.handleChange}
+                          aria-invalid={isInvalid}
+                        />
+                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+              </div>
+
+              <div className="grid gap-6 sm:grid-cols-2">
+                <form.Field name="accountId">
+                  {(field) => (
+                    <TransaksiComboboxField
+                      id="tx-account"
+                      label="Akun Kas / Bank"
+                      placeholder="Cari atau pilih akun"
+                      emptyMessage="Akun tidak ditemukan."
+                      options={accountOptions}
+                      value={field.state.value}
+                      onChange={field.handleChange}
+                      onBlur={field.handleBlur}
+                      isInvalid={field.state.meta.isTouched && !field.state.meta.isValid}
+                      errors={field.state.meta.errors}
+                    />
+                  )}
+                </form.Field>
+
+                <form.Field name="fundId">
+                  {(field) => (
+                    <TransaksiComboboxField
+                      id="tx-fund"
+                      label="Pos Dana (ISAK 35)"
+                      placeholder="Cari atau pilih pos dana"
+                      emptyMessage="Pos dana tidak ditemukan."
+                      options={fundOptions}
+                      value={field.state.value}
+                      onChange={field.handleChange}
+                      onBlur={field.handleBlur}
+                      isInvalid={field.state.meta.isTouched && !field.state.meta.isValid}
+                      errors={field.state.meta.errors}
+                    />
+                  )}
+                </form.Field>
+              </div>
+
+              <form.Subscribe
+                selector={(s) => ({
+                  type: s.values.type,
+                  accountId: s.values.accountId,
+                  destinationAccountId: s.values.destinationAccountId,
+                  fundId: s.values.fundId,
+                  destinationFundId: s.values.destinationFundId,
+                  amount: s.values.amount,
+                })}
+              >
+                {({ type, accountId, destinationAccountId, fundId, destinationFundId, amount }) => {
+                  const isRestrictedToUnrestricted =
+                    type === "TRANSFER" &&
+                    fundRestrictionById.get(fundId) === "RESTRICTED" &&
+                    fundRestrictionById.get(destinationFundId) === "UNRESTRICTED";
+
+                  const filteredCategories =
+                    type === "TRANSFER"
+                      ? []
+                      : categories.filter(
+                          (c) => c.type === type && (c.isActive || c.id === editing?.categoryId)
+                        );
+                  const categoryItems: Record<string, string> = Object.fromEntries(
+                    filteredCategories.map((c) => [
+                      c.id,
+                      c.isActive ? c.name : `${c.name} (Nonaktif)`,
+                    ])
+                  );
+
+                  return (
+                    <>
+                      <TransaksiProjectedBalanceAlert
+                        type={type}
+                        accountId={accountId}
+                        destinationAccountId={destinationAccountId}
+                        fundId={fundId}
+                        destinationFundId={destinationFundId}
+                        amount={amount}
+                        accounts={accounts}
+                        funds={funds}
+                        editing={editing}
+                      />
+
+                      {type === "TRANSFER" ? (
+                        <div className="flex flex-col gap-6">
+                          <div className="grid gap-6 sm:grid-cols-2">
+                            <form.Field name="destinationAccountId">
+                              {(field) => (
+                                <TransaksiComboboxField
+                                  id="tx-dest-account"
+                                  label="Akun Tujuan"
+                                  placeholder="Cari atau pilih akun tujuan"
+                                  emptyMessage="Akun tidak ditemukan."
+                                  options={accountOptions}
+                                  value={field.state.value}
+                                  onChange={field.handleChange}
+                                  onBlur={field.handleBlur}
+                                  isInvalid={
+                                    field.state.meta.isTouched && !field.state.meta.isValid
+                                  }
+                                  errors={field.state.meta.errors}
+                                />
+                              )}
+                            </form.Field>
+
+                            <form.Field name="destinationFundId">
+                              {(field) => (
+                                <TransaksiComboboxField
+                                  id="tx-dest-fund"
+                                  label="Pos Dana Tujuan"
+                                  placeholder="Cari atau pilih pos dana tujuan"
+                                  emptyMessage="Pos dana tidak ditemukan."
+                                  options={fundOptions}
+                                  value={field.state.value}
+                                  onChange={field.handleChange}
+                                  onBlur={field.handleBlur}
+                                  isInvalid={
+                                    field.state.meta.isTouched && !field.state.meta.isValid
+                                  }
+                                  errors={field.state.meta.errors}
+                                />
+                              )}
+                            </form.Field>
+                          </div>
+
+                          {isRestrictedToUnrestricted && (
+                            <div className="flex flex-col gap-4">
+                              <Alert variant="destructive">
+                                <AlertTriangle />
+                                <AlertTitle>Pemindahan Dana Terikat ke Tidak Terikat</AlertTitle>
+                                <AlertDescription>
+                                  Menurut ISAK 35, pemindahan dari Dana Terikat ke Dana Tidak
+                                  Terikat wajib disertai alasan yang jelas dan akan dicatat pada
+                                  jejak audit.
+                                </AlertDescription>
+                              </Alert>
+                              <form.Field name="restrictionTransferReason">
+                                {(field) => {
+                                  const isInvalid =
+                                    field.state.meta.isTouched && !field.state.meta.isValid;
+                                  return (
+                                    <Field data-invalid={isInvalid}>
+                                      <FieldLabel htmlFor="tx-transfer-reason">
+                                        Alasan Pemindahan Dana Terikat (Wajib, min. 5 karakter)
+                                      </FieldLabel>
+                                      <Textarea
+                                        id="tx-transfer-reason"
+                                        rows={2}
+                                        placeholder="Contoh: Pengembalian dana talangan operasional sesuai musyawarah DKM"
+                                        value={field.state.value}
+                                        onBlur={field.handleBlur}
+                                        onChange={(e) => field.handleChange(e.target.value)}
+                                        aria-invalid={isInvalid}
+                                      />
+                                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                                    </Field>
+                                  );
+                                }}
+                              </form.Field>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="flex flex-col gap-6">
+                          <div className="grid gap-6 sm:grid-cols-2">
+                            <form.Field name="categoryId">
+                              {(field) => {
+                                const isInvalid =
+                                  field.state.meta.isTouched && !field.state.meta.isValid;
+                                return (
+                                  <Field data-invalid={isInvalid}>
+                                    <FieldLabel htmlFor="tx-cat">Kategori</FieldLabel>
+                                    <Select
+                                      items={categoryItems}
+                                      value={field.state.value}
+                                      onValueChange={(v) => {
+                                        if (v) field.handleChange(v);
+                                      }}
+                                    >
+                                      <SelectTrigger
+                                        id="tx-cat"
+                                        className="w-full"
+                                        aria-invalid={isInvalid}
+                                      >
+                                        <SelectValue placeholder="Pilih kategori" />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        <SelectGroup>
+                                          {filteredCategories.map((c) => (
+                                            <SelectItem key={c.id} value={c.id}>
+                                              <span className="max-w-full whitespace-normal">
+                                                {c.isActive ? c.name : `${c.name} (Nonaktif)`}
+                                              </span>
+                                            </SelectItem>
+                                          ))}
+                                        </SelectGroup>
+                                      </SelectContent>
+                                    </Select>
+                                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                                  </Field>
+                                );
+                              }}
+                            </form.Field>
+
+                            <form.Field name="counterpartyName">
+                              {(field) => {
+                                const isInvalid =
+                                  field.state.meta.isTouched && !field.state.meta.isValid;
+                                return (
+                                  <Field data-invalid={isInvalid}>
+                                    <FieldLabel htmlFor="tx-party">
+                                      {type === "INCOME"
+                                        ? "Donatur / Sumber (Opsional)"
+                                        : "Penerima / Vendor (Opsional)"}
+                                    </FieldLabel>
+                                    <Input
+                                      id="tx-party"
+                                      placeholder={
+                                        type === "INCOME" ? "Hamba Allah" : "Toko Bangunan / PLN"
+                                      }
+                                      value={field.state.value}
+                                      onBlur={field.handleBlur}
+                                      onChange={(e) => field.handleChange(e.target.value)}
+                                      aria-invalid={isInvalid}
+                                    />
+                                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                                  </Field>
+                                );
+                              }}
+                            </form.Field>
+                          </div>
+
+                          <form.Field name="workProgramId">
+                            {(field) => (
+                              <TransaksiComboboxField
+                                id="tx-proker"
+                                label="Tautkan ke Program Kerja (Opsional)"
+                                placeholder="Cari atau pilih program kerja"
+                                emptyMessage="Program kerja tidak ditemukan."
+                                description="Hanya program kerja berstatus Disetujui, Berjalan, atau Selesai yang dapat ditautkan."
+                                options={programOptions}
+                                value={field.state.value}
+                                onChange={field.handleChange}
+                                onBlur={field.handleBlur}
+                                showClear
+                              />
+                            )}
+                          </form.Field>
+                        </div>
+                      )}
+                    </>
+                  );
+                }}
+              </form.Subscribe>
+
+              <form.Field name="description">
+                {(field) => {
+                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                  return (
+                    <Field data-invalid={isInvalid}>
+                      <FieldLabel htmlFor="tx-desc">Keterangan</FieldLabel>
+                      <Textarea
+                        id="tx-desc"
+                        rows={2}
+                        placeholder="Rincian transaksi..."
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                        aria-invalid={isInvalid}
+                      />
+                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                    </Field>
+                  );
+                }}
+              </form.Field>
+
+              <TransaksiAttachmentField
+                selectedFile={selectedFile}
+                existingFileId={existingFileId}
+                existingFileName={existingFileName}
+                onSelectFile={setSelectedFile}
+                onDetachExisting={() => {
+                  setExistingFileId(null);
+                  setExistingFileName(null);
+                }}
+              />
+            </FieldGroup>
+          </FieldSet>
+        </div>
+      </ScrollArea>
+
+      <SheetFooter className="flex-col-reverse border-t px-6 py-4 sm:flex-row sm:justify-end">
+        <Button type="button" variant="outline" className="px-4" disabled={busy} onClick={onClose}>
           Batal
         </Button>
-        <Button type="submit" disabled={busy}>
-          {busy ? "Menyimpan..." : editing ? "Simpan Perubahan" : "Catat Transaksi"}
+        <Button type="submit" className="px-6" disabled={busy}>
+          {busy && <Spinner data-icon="inline-start" />}
+          <span>{busy ? "Menyimpan..." : editing ? "Simpan Perubahan" : "Catat Transaksi"}</span>
         </Button>
-      </div>
+      </SheetFooter>
     </form>
   );
 }

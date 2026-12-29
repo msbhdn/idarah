@@ -6,6 +6,11 @@ const rupiahFormatter = new Intl.NumberFormat("id-ID", {
   maximumFractionDigits: 0,
 });
 
+const numberFormatter = new Intl.NumberFormat("id-ID", {
+  style: "decimal",
+  maximumFractionDigits: 0,
+});
+
 export function formatDate(input: string | Date | null, fallback = "-"): string {
   if (!input) return fallback;
   if (typeof input === "string" && ISO_DATE_RE.test(input)) {
@@ -29,9 +34,20 @@ export function formatRupiah(amount: number): string {
   return rupiahFormatter.format(amount);
 }
 
+export function formatNumber(amount: number): string {
+  return numberFormatter.format(amount);
+}
+
 export function formatFileSize(bytes: number | null): string {
   if (!bytes) return "";
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function getTimeGreeting(hour: number): string {
+  if (hour >= 4 && hour < 11) return "Selamat Pagi";
+  if (hour >= 11 && hour < 15) return "Selamat Siang";
+  if (hour >= 15 && hour < 18) return "Selamat Sore";
+  return "Selamat Malam";
 }

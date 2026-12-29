@@ -1,12 +1,15 @@
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Spinner } from "@/components/ui/spinner";
+import { toast } from "@/components/ui/toast";
 import { useServerAction } from "@/hooks/use-server-action";
 import type { BoardPeriodItem } from "@/types/kelembagaan";
 import { transitionBoardPeriodFn } from "../server";
@@ -25,51 +28,11 @@ export function PeriodeTransitionDialog({
   slug?: string;
   onClose: () => void;
 }) {
-  return (
-    <Dialog
-      open={target !== null}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-    >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            {target?.toStatus === "ACTIVE"
-              ? "Aktifkan Periode Kepengurusan?"
-              : "Arsipkan Periode Kepengurusan?"}
-          </DialogTitle>
-          <DialogDescription>
-            {target?.toStatus === "ACTIVE"
-              ? `Periode "${target.period.name}" akan menjadi periode aktif tunggal masjid ini.`
-              : `Periode "${target?.period.name}" akan diarsipkan secara permanen dan tidak dapat diubah lagi.`}
-          </DialogDescription>
-        </DialogHeader>
-        {target && (
-          <PeriodeTransitionBody
-            key={`${target.period.id}-${target.toStatus}`}
-            target={target}
-            slug={slug}
-            onClose={onClose}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function PeriodeTransitionBody({
-  target,
-  slug,
-  onClose,
-}: {
-  target: PeriodeTransitionTarget;
-  slug?: string;
-  onClose: () => void;
-}) {
-  const { busy, error, run } = useServerAction();
+  const { busy, run } = useServerAction();
 
   async function handleConfirm() {
+    if (!target) return;
+
     const res = await run(
       () =>
         transitionBoardPeriodFn({
@@ -81,20 +44,66 @@ function PeriodeTransitionBody({
         }),
       { fallbackError: "Gagal mengubah status periode." }
     );
-    if (res.ok) onClose();
+
+    if (res.ok) {
+      toast.add({
+        type: "success",
+        title:
+          target.toStatus === "ACTIVE"
+            ? "Periode kepengurusan diaktifkan"
+            : "Periode kepengurusan diarsipkan",
+        description:
+          target.toStatus === "ACTIVE"
+            ? `Periode "${target.period.name}" sekarang menjadi periode aktif.`
+            : `Periode "${target.period.name}" telah diarsipkan.`,
+      });
+      onClose();
+      return;
+    }
+
+    toast.add({
+      type: "error",
+      title: "Gagal mengubah status periode",
+      description: res.error,
+    });
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onClose}>
-          Batal
-        </Button>
-        <Button disabled={busy} onClick={() => void handleConfirm()}>
-          {busy ? "Memproses..." : target.toStatus === "ACTIVE" ? "Ya, Aktifkan" : "Ya, Arsipkan"}
-        </Button>
-      </div>
-    </div>
+    <AlertDialog
+      open={target !== null}
+      onOpenChange={(open) => {
+        if (!open && !busy) onClose();
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {target?.toStatus === "ACTIVE"
+              ? "Aktifkan Periode Kepengurusan?"
+              : "Arsipkan Periode Kepengurusan?"}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {target?.toStatus === "ACTIVE"
+              ? `Periode "${target.period.name}" akan menjadi periode aktif tunggal masjid ini.`
+              : `Periode "${target?.period.name}" akan diarsipkan secara permanen dan tidak dapat diubah lagi.`}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={busy} className="px-4">
+            Batal
+          </AlertDialogCancel>
+          <AlertDialogAction disabled={busy} className="px-4" onClick={() => void handleConfirm()}>
+            {busy && <Spinner data-icon="inline-start" />}
+            <span>
+              {busy
+                ? "Memproses..."
+                : target?.toStatus === "ACTIVE"
+                  ? "Ya, Aktifkan"
+                  : "Ya, Arsipkan"}
+            </span>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

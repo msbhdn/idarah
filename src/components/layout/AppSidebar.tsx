@@ -34,7 +34,6 @@ import {
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarRail,
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
@@ -223,7 +222,7 @@ export function AppSidebar({ mode, mosque, role, memberships }: AppSidebarProps)
         ))}
       </SidebarContent>
 
-      <SidebarFooter>
+      <SidebarFooter className="border-t mt-auto">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
@@ -239,8 +238,6 @@ export function AppSidebar({ mode, mosque, role, memberships }: AppSidebarProps)
           <SidebarTrigger />
         </div>
       </SidebarFooter>
-
-      <SidebarRail />
     </Sidebar>
   );
 }

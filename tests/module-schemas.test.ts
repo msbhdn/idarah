@@ -28,6 +28,7 @@ import {
 import {
   createAccountFormSchema,
   createAccountSchema,
+  createTransactionFormSchema,
   createTransactionSchema,
   transactionFormSchema,
   unlockPeriodFormSchema,
@@ -467,6 +468,84 @@ describe("keuangan schemas", () => {
         destinationFundId: uuidB,
         amount: 100_000,
         description: "Setor kas ke bank",
+      }).success
+    ).toBe(true);
+  });
+
+  test("createTransactionFormSchema requires reason for RESTRICTED -> UNRESTRICTED transfers", () => {
+    const restrictedId = uuidB;
+    const restrictedId2 = uuidC;
+    const unrestrictedId = uuidD;
+    const restrictionMap = new Map<string, "UNRESTRICTED" | "RESTRICTED">([
+      [restrictedId, "RESTRICTED"],
+      [restrictedId2, "RESTRICTED"],
+      [unrestrictedId, "UNRESTRICTED"],
+    ]);
+    const schema = createTransactionFormSchema(restrictionMap);
+    const expectedMessage =
+      "Pemindahan dari Dana Terikat ke Dana Tidak Terikat wajib menyertakan alasan minimal 5 karakter.";
+
+    const baseTransfer = {
+      type: "TRANSFER" as const,
+      txDate: "2026-06-15",
+      accountId: uuidA,
+      destinationAccountId: uuidA,
+      categoryId: "",
+      amount: 150_000,
+      description: "Mutasi antar pos dana",
+      workProgramId: "",
+      counterpartyName: "",
+      restrictionTransferReason: "",
+    };
+
+    const emptyReason = schema.safeParse({
+      ...baseTransfer,
+      fundId: restrictedId,
+      destinationFundId: unrestrictedId,
+      restrictionTransferReason: "",
+    });
+    expect(emptyReason.success).toBe(false);
+    if (!emptyReason.success) {
+      expect(emptyReason.error.issues[0]?.path).toEqual(["restrictionTransferReason"]);
+      expect(emptyReason.error.issues[0]?.message).toBe(expectedMessage);
+    }
+
+    const shortReason = schema.safeParse({
+      ...baseTransfer,
+      fundId: restrictedId,
+      destinationFundId: unrestrictedId,
+      restrictionTransferReason: "  abcd ",
+    });
+    expect(shortReason.success).toBe(false);
+    if (!shortReason.success) {
+      expect(shortReason.error.issues[0]?.path).toEqual(["restrictionTransferReason"]);
+      expect(shortReason.error.issues[0]?.message).toBe(expectedMessage);
+    }
+
+    expect(
+      schema.safeParse({
+        ...baseTransfer,
+        fundId: restrictedId,
+        destinationFundId: unrestrictedId,
+        restrictionTransferReason: "Talangan operasional disetujui DKM",
+      }).success
+    ).toBe(true);
+
+    expect(
+      schema.safeParse({
+        ...baseTransfer,
+        fundId: unrestrictedId,
+        destinationFundId: restrictedId,
+        restrictionTransferReason: "",
+      }).success
+    ).toBe(true);
+
+    expect(
+      schema.safeParse({
+        ...baseTransfer,
+        fundId: restrictedId,
+        destinationFundId: restrictedId2,
+        restrictionTransferReason: "",
       }).success
     ).toBe(true);
   });

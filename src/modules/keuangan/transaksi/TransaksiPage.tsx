@@ -1,8 +1,16 @@
-import { Plus } from "lucide-react";
+import { Plus, RotateCcw, Search, X } from "lucide-react";
 import { useState } from "react";
+import { HeadingSmall } from "@/components/heading-small";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
   Select,
   SelectContent,
@@ -11,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatRupiah } from "@/lib/format";
+import { formatNumber, formatRupiah } from "@/lib/format";
 import type {
   FinancialAccountItem,
   FinancialTransactionItem,
@@ -52,6 +60,7 @@ export function TransaksiPage({
   categories: TransactionCategoryItem[];
   workPrograms: LinkableWorkProgramOption[];
 }) {
+  const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>(ALL_FILTER);
   const [fundFilter, setFundFilter] = useState<string>(ALL_FILTER);
   const [accountFilter, setAccountFilter] = useState<string>(ALL_FILTER);
@@ -84,6 +93,7 @@ export function TransaksiPage({
     ...TX_STATUS_LABELS,
   };
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
   const filtered = transactions.filter((tx) => {
     if (typeFilter !== ALL_FILTER && tx.type !== typeFilter) return false;
     if (
@@ -104,8 +114,42 @@ export function TransaksiPage({
       return false;
     }
     if (statusFilter !== ALL_FILTER && tx.status !== statusFilter) return false;
+    if (normalizedQuery) {
+      const haystack = [
+        tx.txNumber,
+        tx.description,
+        tx.counterpartyName,
+        tx.workProgramTitle,
+        tx.accountName,
+        tx.destinationAccountName,
+        tx.fundName,
+        tx.destinationFundName,
+        tx.categoryName,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      if (!haystack.includes(normalizedQuery)) return false;
+    }
     return true;
   });
+
+  const hasActiveFilters =
+    normalizedQuery.length > 0 ||
+    typeFilter !== ALL_FILTER ||
+    fundFilter !== ALL_FILTER ||
+    accountFilter !== ALL_FILTER ||
+    verificationFilter !== ALL_FILTER ||
+    statusFilter !== ALL_FILTER;
+
+  function resetFilters() {
+    setSearchQuery("");
+    setTypeFilter(ALL_FILTER);
+    setFundFilter(ALL_FILTER);
+    setAccountFilter(ALL_FILTER);
+    setVerificationFilter(ALL_FILTER);
+    setStatusFilter(ALL_FILTER);
+  }
 
   const totalCashBalance = accounts.reduce((sum, a) => sum + a.balance, 0);
   const postedFiltered = filtered.filter((tx) => tx.status === "POSTED");
@@ -115,8 +159,12 @@ export function TransaksiPage({
   const totalExpense = postedFiltered
     .filter((tx) => tx.type === "EXPENSE")
     .reduce((sum, tx) => sum + tx.amount, 0);
+  const verifiedCount = postedFiltered.filter((tx) => tx.verificationStatus === "VERIFIED").length;
   const unverifiedCount = postedFiltered.filter(
-    (tx) => tx.verificationStatus !== "VERIFIED"
+    (tx) => tx.verificationStatus === "UNVERIFIED"
+  ).length;
+  const clarificationCount = postedFiltered.filter(
+    (tx) => tx.verificationStatus === "NEEDS_CLARIFICATION"
   ).length;
 
   function openCreate() {
@@ -133,7 +181,7 @@ export function TransaksiPage({
     canCreate && accounts.some((a) => a.isActive) && funds.some((f) => f.isActive);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       {isDepartmentScoped && (
         <Alert>
           Tampilan terbatas untuk Koordinator Bidang: hanya transaksi yang ditautkan ke Program
@@ -141,53 +189,115 @@ export function TransaksiPage({
         </Alert>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-6 md:grid-cols-2">
         <Card>
-          <CardHeader className="pb-2">
+          <CardHeader>
             <CardDescription>Total Saldo Kas</CardDescription>
-            <CardTitle className={`text-xl ${totalCashBalance < 0 ? "text-destructive" : ""}`}>
+            <CardTitle
+              className={`text-xl tabular-nums ${totalCashBalance < 0 ? "text-destructive" : ""}`}
+            >
               {formatRupiah(totalCashBalance)}
             </CardTitle>
           </CardHeader>
+          <CardContent>
+            <div className="grid gap-2 border-t pt-3 text-xs">
+              <div className="flex items-center justify-between gap-0.5">
+                <span className="text-muted-foreground">Penerimaan Kas (Rp)</span>
+                <span className="text-sm font-semibold tabular-nums">
+                  {formatNumber(totalIncome)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-0.5">
+                <span className="text-muted-foreground">Pengeluaran Kas (Rp)</span>
+                <span className="text-sm font-semibold tabular-nums">
+                  {formatNumber(totalExpense)}
+                </span>
+              </div>
+            </div>
+          </CardContent>
         </Card>
+
         <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Pemasukan Tercatat</CardDescription>
-            <CardTitle className="text-xl">{formatRupiah(totalIncome)}</CardTitle>
+          <CardHeader>
+            <CardDescription>Transaksi Ditampilkan</CardDescription>
+            <CardTitle className="text-xl tabular-nums">{filtered.length} Transaksi</CardTitle>
           </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Pengeluaran Tercatat</CardDescription>
-            <CardTitle className="text-xl">{formatRupiah(totalExpense)}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Belum Diverifikasi</CardDescription>
-            <CardTitle className="text-2xl">{unverifiedCount}</CardTitle>
-          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-3 gap-2 border-t pt-3 text-xs">
+              <div className="flex flex-col gap-0.5">
+                <span className="text-muted-foreground">Terverifikasi</span>
+                <span className="text-sm font-semibold tabular-nums">{verifiedCount}</span>
+              </div>
+              <div className="col-span-2 grid gap-2">
+                <div className="flex items-center justify-between gap-0.5">
+                  <span className="text-muted-foreground">Belum Diverifikasi</span>
+                  <span className="text-sm font-semibold tabular-nums">{unverifiedCount}</span>
+                </div>
+                <div className="flex items-center justify-between gap-0.5">
+                  <span className="text-muted-foreground">Perlu Klarifikasi</span>
+                  <span className="text-sm font-semibold tabular-nums">{clarificationCount}</span>
+                </div>
+              </div>
+            </div>
+          </CardContent>
         </Card>
       </div>
 
-      <Card>
-        <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <CardTitle>Buku Kas &amp; Daftar Transaksi</CardTitle>
-            <CardDescription>
-              Pencatatan pemasukan, pengeluaran, mutasi antar akun/pos dana, dan verifikasi
-              pengawas.
-            </CardDescription>
-          </div>
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <HeadingSmall
+            title="Buku Kas & Daftar Transaksi"
+            description="Pencatatan penerimaan kas, pengeluaran kas, mutasi antar akun/pos dana, dan verifikasi pengawas."
+          />
           {canCreate && (
-            <Button size="sm" onClick={openCreate} disabled={!canCreateNow}>
+            <Button onClick={openCreate} disabled={!canCreateNow}>
               <Plus data-icon="inline-start" />
               <span>Catat Transaksi</span>
             </Button>
           )}
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-wrap gap-2">
+        </div>
+
+        {canCreate && !canCreateNow && (
+          <Alert>
+            Pastikan terdapat minimal 1 akun kas aktif dan 1 pos dana aktif sebelum mencatat
+            transaksi.
+          </Alert>
+        )}
+
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <InputGroup className="flex-1">
+              <InputGroupAddon align="inline-start">
+                <Search />
+              </InputGroupAddon>
+              <InputGroupInput
+                type="text"
+                placeholder="Cari nomor, keterangan, donatur, akun, pos dana, atau kategori..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Cari transaksi"
+              />
+              {searchQuery && (
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton
+                    size="icon-xs"
+                    aria-label="Hapus pencarian"
+                    onClick={() => setSearchQuery("")}
+                  >
+                    <X />
+                  </InputGroupButton>
+                </InputGroupAddon>
+              )}
+            </InputGroup>
+            {hasActiveFilters && (
+              <Button variant="outline" onClick={resetFilters}>
+                <RotateCcw data-icon="inline-start" />
+                <span>Reset Filter</span>
+              </Button>
+            )}
+          </div>
+
+          <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
             <Select
               items={typeFilterItems}
               value={typeFilter}
@@ -195,15 +305,23 @@ export function TransaksiPage({
                 if (v) setTypeFilter(v);
               }}
             >
-              <SelectTrigger size="sm" className="w-40">
+              <SelectTrigger className="w-full" aria-label="Filter jenis transaksi">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  <SelectItem value={ALL_FILTER}>Semua Jenis</SelectItem>
-                  <SelectItem value="INCOME">{TX_TYPE_LABELS.INCOME}</SelectItem>
-                  <SelectItem value="EXPENSE">{TX_TYPE_LABELS.EXPENSE}</SelectItem>
-                  <SelectItem value="TRANSFER">{TX_TYPE_LABELS.TRANSFER}</SelectItem>
+                  <SelectItem value={ALL_FILTER}>
+                    <span className="max-w-full whitespace-normal">Semua Jenis</span>
+                  </SelectItem>
+                  <SelectItem value="INCOME">
+                    <span className="max-w-full whitespace-normal">{TX_TYPE_LABELS.INCOME}</span>
+                  </SelectItem>
+                  <SelectItem value="EXPENSE">
+                    <span className="max-w-full whitespace-normal">{TX_TYPE_LABELS.EXPENSE}</span>
+                  </SelectItem>
+                  <SelectItem value="TRANSFER">
+                    <span className="max-w-full whitespace-normal">{TX_TYPE_LABELS.TRANSFER}</span>
+                  </SelectItem>
                 </SelectGroup>
               </SelectContent>
             </Select>
@@ -215,15 +333,17 @@ export function TransaksiPage({
                 if (v) setFundFilter(v);
               }}
             >
-              <SelectTrigger size="sm" className="w-44">
+              <SelectTrigger className="w-full" aria-label="Filter pos dana">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  <SelectItem value={ALL_FILTER}>Semua Pos Dana</SelectItem>
+                  <SelectItem value={ALL_FILTER}>
+                    <span className="max-w-full whitespace-normal">Semua Pos Dana</span>
+                  </SelectItem>
                   {funds.map((f) => (
                     <SelectItem key={f.id} value={f.id}>
-                      {f.name}
+                      <span className="max-w-full whitespace-normal">{f.name}</span>
                     </SelectItem>
                   ))}
                 </SelectGroup>
@@ -237,15 +357,17 @@ export function TransaksiPage({
                 if (v) setAccountFilter(v);
               }}
             >
-              <SelectTrigger size="sm" className="w-44">
+              <SelectTrigger className="w-full" aria-label="Filter akun kas">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  <SelectItem value={ALL_FILTER}>Semua Akun</SelectItem>
+                  <SelectItem value={ALL_FILTER}>
+                    <span className="max-w-full whitespace-normal">Semua Akun</span>
+                  </SelectItem>
                   {accounts.map((a) => (
                     <SelectItem key={a.id} value={a.id}>
-                      {a.name}
+                      <span className="max-w-full whitespace-normal">{a.name}</span>
                     </SelectItem>
                   ))}
                 </SelectGroup>
@@ -259,18 +381,28 @@ export function TransaksiPage({
                 if (v) setVerificationFilter(v);
               }}
             >
-              <SelectTrigger size="sm" className="w-44">
+              <SelectTrigger className="w-full" aria-label="Filter status verifikasi">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  <SelectItem value={ALL_FILTER}>Semua Verifikasi</SelectItem>
-                  <SelectItem value="UNVERIFIED">
-                    {VERIFICATION_STATUS_LABELS.UNVERIFIED}
+                  <SelectItem value={ALL_FILTER}>
+                    <span className="max-w-full whitespace-normal">Semua Verifikasi</span>
                   </SelectItem>
-                  <SelectItem value="VERIFIED">{VERIFICATION_STATUS_LABELS.VERIFIED}</SelectItem>
+                  <SelectItem value="UNVERIFIED">
+                    <span className="max-w-full whitespace-normal">
+                      {VERIFICATION_STATUS_LABELS.UNVERIFIED}
+                    </span>
+                  </SelectItem>
+                  <SelectItem value="VERIFIED">
+                    <span className="max-w-full whitespace-normal">
+                      {VERIFICATION_STATUS_LABELS.VERIFIED}
+                    </span>
+                  </SelectItem>
                   <SelectItem value="NEEDS_CLARIFICATION">
-                    {VERIFICATION_STATUS_LABELS.NEEDS_CLARIFICATION}
+                    <span className="max-w-full whitespace-normal">
+                      {VERIFICATION_STATUS_LABELS.NEEDS_CLARIFICATION}
+                    </span>
                   </SelectItem>
                 </SelectGroup>
               </SelectContent>
@@ -283,41 +415,56 @@ export function TransaksiPage({
                 if (v) setStatusFilter(v);
               }}
             >
-              <SelectTrigger size="sm" className="w-40">
+              <SelectTrigger className="w-full" aria-label="Filter status transaksi">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  <SelectItem value={ALL_FILTER}>Semua Status</SelectItem>
-                  <SelectItem value="POSTED">{TX_STATUS_LABELS.POSTED}</SelectItem>
-                  <SelectItem value="VOIDED">{TX_STATUS_LABELS.VOIDED}</SelectItem>
+                  <SelectItem value={ALL_FILTER}>
+                    <span className="max-w-full whitespace-normal">Semua Status</span>
+                  </SelectItem>
+                  <SelectItem value="POSTED">
+                    <span className="max-w-full whitespace-normal">{TX_STATUS_LABELS.POSTED}</span>
+                  </SelectItem>
+                  <SelectItem value="VOIDED">
+                    <span className="max-w-full whitespace-normal">{TX_STATUS_LABELS.VOIDED}</span>
+                  </SelectItem>
                 </SelectGroup>
               </SelectContent>
             </Select>
           </div>
+        </div>
 
-          {canCreate && !canCreateNow && (
-            <Alert>
-              Pastikan terdapat minimal 1 akun kas aktif dan 1 pos dana aktif sebelum mencatat
-              transaksi.
-            </Alert>
-          )}
-
-          {filtered.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Belum ada transaksi yang cocok.</p>
-          ) : (
-            <TransaksiTable
-              transactions={filtered}
-              canEdit={canEdit}
-              canVoid={canVoid}
-              canVerify={canVerify}
-              onEdit={openEdit}
-              onVoid={setVoidTarget}
-              onVerify={setVerifyTarget}
-            />
-          )}
-        </CardContent>
-      </Card>
+        <ScrollArea className="w-full rounded-xl border shadow-xs">
+          <div className="min-w-full w-max px-3 py-1.5 pb-2 **:data-[slot=table-container]:overflow-visible">
+            {filtered.length === 0 ? (
+              <div className="grid gap-0.5 px-8 pt-4 pb-3.5 text-center">
+                <p className="text-sm">
+                  {transactions.length === 0
+                    ? "Belum ada transaksi."
+                    : "Tidak ada transaksi yang cocok."}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {transactions.length === 0
+                    ? "Catat penerimaan kas, pengeluaran kas, atau mutasi dana pertama untuk memulai buku kas."
+                    : "Ubah kata kunci pencarian atau reset filter untuk melihat transaksi lain."}
+                </p>
+              </div>
+            ) : (
+              <TransaksiTable
+                transactions={filtered}
+                canEdit={canEdit}
+                canVoid={canVoid}
+                canVerify={canVerify}
+                onEdit={openEdit}
+                onVoid={setVoidTarget}
+                onVerify={setVerifyTarget}
+              />
+            )}
+          </div>
+          <ScrollBar orientation="horizontal" className="px-4" />
+        </ScrollArea>
+      </div>
 
       <TransaksiFormDialog
         open={formOpen}

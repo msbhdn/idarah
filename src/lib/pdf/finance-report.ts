@@ -266,7 +266,7 @@ function drawFundGroupTable(
     startY: tableStartY,
     margin: { left: MARGIN_X, right: MARGIN_X, bottom: CONTENT_BOTTOM_RESERVE },
     theme: "striped",
-    head: [["Pos Dana", "Saldo Awal", "Pemasukan", "Pengeluaran", "Mutasi Bersih", "Saldo Akhir"]],
+    head: [["Pos Dana", "Saldo Awal", "Penerimaan", "Pengeluaran", "Mutasi Bersih", "Saldo Akhir"]],
     body,
     headStyles: {
       fillColor: HEAD_FILL,
@@ -308,8 +308,8 @@ function sumFundRows(rows: FundPeriodRow[]) {
 function renderFridayReport(doc: jsPDF, startY: number, report: FridayReportData): void {
   let y = drawKpiTable(doc, startY, [
     ["Saldo Awal", formatRp(report.openingBalance)],
-    ["Total Pemasukan", formatRp(report.totalIncome)],
-    ["Total Pengeluaran", formatRp(report.totalExpense)],
+    ["Total Penerimaan Kas", formatRp(report.totalIncome)],
+    ["Total Pengeluaran Kas", formatRp(report.totalExpense)],
     ["Saldo Akhir", formatRp(report.closingBalance)],
     ["Saldo Akhir Dana Tidak Terikat", formatRp(report.unrestrictedClosing)],
     ["Saldo Akhir Dana Terikat", formatRp(report.restrictedClosing)],
@@ -334,13 +334,13 @@ function renderFridayReport(doc: jsPDF, startY: number, report: FridayReportData
     sumFundRows(restrictedRows)
   );
 
-  const txStartY = drawSectionTitle(doc, y, "Rincian Transaksi Pemasukan & Pengeluaran");
+  const txStartY = drawSectionTitle(doc, y, "Rincian Transaksi Penerimaan & Pengeluaran Kas");
   const txBody: RowInput[] =
     report.transactions.length === 0
       ? [
           [
             {
-              content: "Tidak ada transaksi pemasukan atau pengeluaran pada periode ini.",
+              content: "Tidak ada transaksi penerimaan kas atau pengeluaran kas pada periode ini.",
               colSpan: 7,
               styles: { halign: "center", textColor: TEXT_MUTED, fontStyle: "italic" },
             },
@@ -391,8 +391,8 @@ function renderFridayReport(doc: jsPDF, startY: number, report: FridayReportData
 function renderPeriodicReport(doc: jsPDF, startY: number, report: PeriodicReportData): void {
   let y = drawKpiTable(doc, startY, [
     ["Saldo Awal", formatRp(report.openingBalance)],
-    ["Total Pemasukan", formatRp(report.totalIncome)],
-    ["Total Pengeluaran", formatRp(report.totalExpense)],
+    ["Total Penerimaan Kas", formatRp(report.totalIncome)],
+    ["Total Pengeluaran Kas", formatRp(report.totalExpense)],
     ["Perubahan Bersih", formatRp(report.netChange)],
     ["Saldo Akhir", formatRp(report.closingBalance)],
   ]);
@@ -424,7 +424,7 @@ function renderPeriodicReport(doc: jsPDF, startY: number, report: PeriodicReport
     margin: { left: MARGIN_X, right: MARGIN_X, bottom: CONTENT_BOTTOM_RESERVE },
     theme: "striped",
     head: [
-      ["Akun", "Jenis", "Saldo Awal", "Pemasukan", "Pengeluaran", "Mutasi Bersih", "Saldo Akhir"],
+      ["Akun", "Jenis", "Saldo Awal", "Penerimaan", "Pengeluaran", "Mutasi Bersih", "Saldo Akhir"],
     ],
     body: accountBody,
     headStyles: {
@@ -480,7 +480,7 @@ function renderPeriodicReport(doc: jsPDF, startY: number, report: PeriodicReport
         "Pos Dana",
         "Sifat Dana",
         "Saldo Awal",
-        "Pemasukan",
+        "Penerimaan",
         "Pengeluaran",
         "Mutasi Bersih",
         "Saldo Akhir",
@@ -523,7 +523,7 @@ function renderPeriodicReport(doc: jsPDF, startY: number, report: PeriodicReport
         ]
       : report.categories.map((cat) => [
           cat.categoryName,
-          cat.type === "INCOME" ? "Pemasukan" : "Pengeluaran",
+          cat.type === "INCOME" ? "Penerimaan" : "Pengeluaran",
           String(cat.count),
           formatRp(cat.total),
         ]);
@@ -584,7 +584,7 @@ function renderProkerReport(doc: jsPDF, startY: number, report: ProkerRealizatio
   const y = drawKpiTable(doc, startY, [
     ["Total RAB", formatRp(report.totalBudget)],
     ["Total Realisasi", formatRp(report.totalRealizedExpense)],
-    ["Total Pemasukan Tertaut", formatRp(report.totalLinkedIncome)],
+    ["Total Penerimaan Tertaut", formatRp(report.totalLinkedIncome)],
   ]);
 
   const tableStartY = drawSectionTitle(doc, y, "Daftar Realisasi Program Kerja");

@@ -20,7 +20,7 @@ export const FUND_RESTRICTION_LABELS: Record<FundRestrictionType, string> = {
 };
 
 export const TX_TYPE_LABELS: Record<FinancialTxType, string> = {
-  INCOME: "Pemasukan",
+  INCOME: "Penerimaan",
   EXPENSE: "Pengeluaran",
   TRANSFER: "Transfer / Mutasi",
 };

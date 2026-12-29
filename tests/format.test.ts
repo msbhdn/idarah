@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { formatDate, formatFileSize, formatRupiah } from "@/lib/format";
+import { formatDate, formatFileSize, formatRupiah, getTimeGreeting } from "@/lib/format";
 
 describe("formatDate", () => {
   test("returns fallback for null and empty string", () => {
@@ -57,5 +57,20 @@ describe("formatFileSize", () => {
     expect(formatFileSize(1536)).toBe("1.5 KB");
     expect(formatFileSize(1024 * 1024)).toBe("1.0 MB");
     expect(formatFileSize(2.5 * 1024 * 1024)).toBe("2.5 MB");
+  });
+});
+
+describe("getTimeGreeting", () => {
+  test("returns the greeting for each time-of-day boundary", () => {
+    expect(getTimeGreeting(4)).toBe("Selamat Pagi");
+    expect(getTimeGreeting(10)).toBe("Selamat Pagi");
+    expect(getTimeGreeting(11)).toBe("Selamat Siang");
+    expect(getTimeGreeting(14)).toBe("Selamat Siang");
+    expect(getTimeGreeting(15)).toBe("Selamat Sore");
+    expect(getTimeGreeting(17)).toBe("Selamat Sore");
+    expect(getTimeGreeting(18)).toBe("Selamat Malam");
+    expect(getTimeGreeting(23)).toBe("Selamat Malam");
+    expect(getTimeGreeting(0)).toBe("Selamat Malam");
+    expect(getTimeGreeting(3)).toBe("Selamat Malam");
   });
 });

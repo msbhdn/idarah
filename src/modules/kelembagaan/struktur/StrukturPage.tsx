@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Separator } from "@/components/ui/separator";
 import type {
   ActiveMemberOption,
   CommitteePositionItem,
@@ -58,13 +59,15 @@ export function StrukturPage({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <DepartmentSection
         departments={departments}
         canEdit={canEdit}
         onCreate={openCreateDept}
         onEdit={openEditDept}
       />
+
+      <Separator />
 
       <PositionSection
         slug={slug}

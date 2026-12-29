@@ -1,8 +1,16 @@
-import { Plus } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
 import { useState } from "react";
+import { HeadingSmall } from "@/components/heading-small";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
   Select,
   SelectContent,
@@ -11,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { toast } from "@/components/ui/toast";
 import type { MosqueRole } from "@/db/schema/core";
 import type { BoardPeriodStatus, WorkProgramStatus } from "@/db/schema/kelembagaan";
 import { useServerAction } from "@/hooks/use-server-action";
@@ -59,8 +68,9 @@ export function ProkerPage({
   departments: Array<{ id: string; name: string; isActive: boolean }>;
   programs: WorkProgramItem[];
 }) {
-  const { busy, error, run } = useServerAction();
+  const { busy, run } = useServerAction();
 
+  const [searchQuery, setSearchQuery] = useState("");
   const [periodFilter, setPeriodFilter] = useState<string>(ALL_FILTER);
   const [deptFilter, setDeptFilter] = useState<string>(ALL_FILTER);
   const [statusFilter, setStatusFilter] = useState<string>(ALL_FILTER);
@@ -92,10 +102,18 @@ export function ProkerPage({
     canEditAny || (canEditOwn && memberDepartmentId === p.departmentId);
   const canStartOrComplete = role === "ADMIN_KETUA" || role === "KOORDINATOR_BIDANG";
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
   const filtered = programs.filter((p) => {
     if (periodFilter !== ALL_FILTER && p.boardPeriodId !== periodFilter) return false;
     if (deptFilter !== ALL_FILTER && p.departmentId !== deptFilter) return false;
     if (statusFilter !== ALL_FILTER && p.status !== statusFilter) return false;
+    if (normalizedQuery) {
+      const haystack = [p.title, p.description, p.targetOutput, p.departmentName, p.periodName]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      if (!haystack.includes(normalizedQuery)) return false;
+    }
     return true;
   });
 
@@ -106,6 +124,7 @@ export function ProkerPage({
     .filter((p) => p.status !== "CANCELLED")
     .reduce((acc, p) => acc + p.realizedAmount, 0);
   const isTotalOverBudget = totalBudget > 0 && totalRealized > totalBudget;
+  const draftCount = filtered.filter((p) => p.status === "DRAFT").length;
   const submittedCount = filtered.filter((p) => p.status === "SUBMITTED").length;
   const activeOrDoneCount = filtered.filter(
     (p) => p.status === "IN_PROGRESS" || p.status === "COMPLETED"
@@ -121,16 +140,29 @@ export function ProkerPage({
     setProkerOpen(true);
   }
 
-  function handleDirectTransition(p: WorkProgramItem, toStatus: WorkProgramStatus) {
-    void run(() => transitionWorkProgramFn({ data: { slug, id: p.id, toStatus } }), {
+  async function handleDirectTransition(p: WorkProgramItem, toStatus: WorkProgramStatus) {
+    const res = await run(() => transitionWorkProgramFn({ data: { slug, id: p.id, toStatus } }), {
       fallbackError: "Gagal mengubah status program kerja.",
+    });
+
+    if (res.ok) {
+      toast.add({
+        type: "success",
+        title: "Status program kerja diperbarui",
+        description: `Program "${p.title}" sekarang berstatus ${WORK_PROGRAM_STATUS_LABELS[toStatus]}.`,
+      });
+      return;
+    }
+
+    toast.add({
+      type: "error",
+      title: "Gagal mengubah status program kerja",
+      description: res.error,
     });
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      {error && <Alert variant="destructive">{error}</Alert>}
-
+    <div className="flex flex-col gap-6">
       {isDepartmentScoped && !memberDepartmentId && (
         <Alert>
           Akun Koordinator Bidang Anda belum ditugaskan ke bidang mana pun. Hubungi Admin/Ketua
@@ -138,57 +170,90 @@ export function ProkerPage({
         </Alert>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-6 md:grid-cols-2">
         <Card>
-          <CardHeader className="pb-2">
+          <CardHeader>
             <CardDescription>Total Program Kerja</CardDescription>
-            <CardTitle className="text-2xl">{filtered.length}</CardTitle>
+            <CardTitle className="text-xl tabular-nums">{filtered.length} Proker</CardTitle>
           </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-3 gap-2 border-t pt-3 text-xs">
+              <div className="flex flex-col gap-0.5">
+                <span className="text-muted-foreground">Draf</span>
+                <span className="text-sm font-semibold tabular-nums">{draftCount}</span>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-muted-foreground">Diajukan</span>
+                <span className="text-sm font-semibold tabular-nums">{submittedCount}</span>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-muted-foreground">Berjalan / Selesai</span>
+                <span className="text-sm font-semibold tabular-nums">{activeOrDoneCount}</span>
+              </div>
+            </div>
+          </CardContent>
         </Card>
+
         <Card>
-          <CardHeader className="pb-2">
+          <CardHeader>
             <CardDescription>Total Estimasi RAB</CardDescription>
-            <CardTitle className="text-xl">{formatRupiah(totalBudget)}</CardTitle>
-            <p
-              className={`text-xs ${
-                isTotalOverBudget ? "font-medium text-destructive" : "text-muted-foreground"
-              }`}
-            >
-              Realisasi: {formatRupiah(totalRealized)}
-            </p>
+            <CardTitle className="text-xl tabular-nums">{formatRupiah(totalBudget)}</CardTitle>
           </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Menunggu Persetujuan</CardDescription>
-            <CardTitle className="text-2xl">{submittedCount}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Berjalan / Selesai</CardDescription>
-            <CardTitle className="text-2xl">{activeOrDoneCount}</CardTitle>
-          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between gap-2 border-t pt-3 text-xs">
+              <span className="text-muted-foreground">Realisasi</span>
+              <span
+                className={`text-sm font-semibold tabular-nums ${
+                  isTotalOverBudget ? "text-destructive" : ""
+                }`}
+              >
+                {formatRupiah(totalRealized)}
+              </span>
+            </div>
+          </CardContent>
         </Card>
       </div>
 
-      <Card>
-        <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <CardTitle>Program Kerja (Proker) &amp; RAB</CardTitle>
-            <CardDescription>
-              Alur: Draf → Diajukan → Disetujui (Admin/Ketua) → Berjalan → Selesai.
-            </CardDescription>
-          </div>
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <HeadingSmall
+            title="Program Kerja (Proker) & RAB"
+            description="Alur: Draf → Diajukan → Disetujui (Admin/Ketua) → Berjalan → Selesai"
+          />
           {canCreate && activePeriods.length > 0 && activeDepartments.length > 0 && (
-            <Button size="sm" onClick={openCreate}>
+            <Button onClick={openCreate}>
               <Plus data-icon="inline-start" />
               <span>Tambah Proker</span>
             </Button>
           )}
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-wrap gap-2">
+        </div>
+
+        <div className="flex flex-col gap-2 @4xl:flex-row @4xl:items-center">
+          <InputGroup className="w-full @4xl:w-auto @4xl:flex-1">
+            <InputGroupAddon align="inline-start">
+              <Search />
+            </InputGroupAddon>
+            <InputGroupInput
+              type="text"
+              placeholder="Cari program kerja..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Cari program kerja"
+            />
+            {searchQuery && (
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton
+                  size="icon-xs"
+                  aria-label="Hapus pencarian"
+                  onClick={() => setSearchQuery("")}
+                >
+                  <X />
+                </InputGroupButton>
+              </InputGroupAddon>
+            )}
+          </InputGroup>
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center @4xl:shrink-0 @4xl:flex-nowrap">
             <Select
               items={periodFilterItems}
               value={periodFilter}
@@ -196,15 +261,17 @@ export function ProkerPage({
                 if (v) setPeriodFilter(v);
               }}
             >
-              <SelectTrigger size="sm" className="w-48">
+              <SelectTrigger className="w-full sm:w-53">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  <SelectItem value={ALL_FILTER}>Semua Periode</SelectItem>
+                  <SelectItem value={ALL_FILTER}>
+                    <span className="max-w-full sm:max-w-53 whitespace-normal">Semua Periode</span>
+                  </SelectItem>
                   {periods.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
-                      {p.name}
+                      <span className="max-w-full sm:max-w-53 whitespace-normal">{p.name}</span>
                     </SelectItem>
                   ))}
                 </SelectGroup>
@@ -218,15 +285,17 @@ export function ProkerPage({
                   if (v) setDeptFilter(v);
                 }}
               >
-                <SelectTrigger size="sm" className="w-48">
+                <SelectTrigger className="w-full sm:w-53">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    <SelectItem value={ALL_FILTER}>Semua Bidang</SelectItem>
+                    <SelectItem value={ALL_FILTER}>
+                      <span className="max-w-full sm:max-w-53 whitespace-normal">Semua Bidang</span>
+                    </SelectItem>
                     {departments.map((d) => (
                       <SelectItem key={d.id} value={d.id}>
-                        {d.name}
+                        <span className="max-w-full sm:max-w-53 whitespace-normal">{d.name}</span>
                       </SelectItem>
                     ))}
                   </SelectGroup>
@@ -240,45 +309,68 @@ export function ProkerPage({
                 if (v) setStatusFilter(v);
               }}
             >
-              <SelectTrigger size="sm" className="w-44">
+              <SelectTrigger className="w-full sm:w-44">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  <SelectItem value={ALL_FILTER}>Semua Status</SelectItem>
+                  <SelectItem value={ALL_FILTER}>
+                    <span className="max-w-full sm:max-w-44 whitespace-normal">Semua Status</span>
+                  </SelectItem>
                   {STATUS_LIST.map((s) => (
                     <SelectItem key={s} value={s}>
-                      {WORK_PROGRAM_STATUS_LABELS[s]}
+                      <span className="max-w-full sm:max-w-44 whitespace-normal">
+                        {WORK_PROGRAM_STATUS_LABELS[s]}
+                      </span>
                     </SelectItem>
                   ))}
                 </SelectGroup>
               </SelectContent>
             </Select>
           </div>
+        </div>
 
-          {activePeriods.length === 0 || activeDepartments.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Pastikan sudah ada minimal 1 periode kepengurusan (Draf/Aktif) dan 1 bidang aktif
-              sebelum membuat Program Kerja.
-            </p>
-          ) : filtered.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Belum ada program kerja yang cocok.</p>
-          ) : (
-            <ProkerTable
-              programs={filtered}
-              canApprove={canApprove}
-              canStartOrComplete={canStartOrComplete}
-              canManageProgram={canManageProgram}
-              busy={busy}
-              onOpenRab={(p) => setRabProgramId(p.id)}
-              onEdit={openEdit}
-              onOpenProgress={setProgressTarget}
-              onTransition={handleDirectTransition}
-              onOpenNote={(program, toStatus) => setNoteDialog({ program, toStatus })}
-            />
-          )}
-        </CardContent>
-      </Card>
+        <ScrollArea className="w-full rounded-xl border shadow-xs">
+          <div className="min-w-full w-max px-3 py-1.5 pb-2 **:data-[slot=table-container]:overflow-visible">
+            {activePeriods.length === 0 || activeDepartments.length === 0 ? (
+              <div className="grid gap-0.5 px-8 pt-4 pb-3.5 text-center">
+                <p className="text-sm">Belum siap membuat program kerja.</p>
+                <p className="text-xs text-muted-foreground">
+                  Pastikan sudah ada minimal 1 periode kepengurusan (Draf/Aktif) dan 1 bidang aktif
+                  sebelum membuat Program Kerja.
+                </p>
+              </div>
+            ) : filtered.length === 0 ? (
+              <div className="grid gap-0.5 px-8 pt-4 pb-3.5 text-center">
+                <p className="text-sm">
+                  {programs.length === 0
+                    ? "Belum ada program kerja."
+                    : "Tidak ada program kerja yang cocok."}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {programs.length === 0
+                    ? "Tambahkan program kerja pertama untuk mulai menyusun rencana kegiatan dan RAB."
+                    : "Ubah kata kunci pencarian atau filter periode, bidang, dan status untuk melihat program kerja lain."}
+                </p>
+              </div>
+            ) : (
+              <ProkerTable
+                programs={filtered}
+                canApprove={canApprove}
+                canStartOrComplete={canStartOrComplete}
+                canManageProgram={canManageProgram}
+                busy={busy}
+                onOpenRab={(p) => setRabProgramId(p.id)}
+                onEdit={openEdit}
+                onOpenProgress={setProgressTarget}
+                onTransition={(p, toStatus) => void handleDirectTransition(p, toStatus)}
+                onOpenNote={(program, toStatus) => setNoteDialog({ program, toStatus })}
+              />
+            )}
+          </div>
+          <ScrollBar orientation="horizontal" className="px-4" />
+        </ScrollArea>
+      </div>
 
       <ProkerFormDialog
         open={prokerOpen}

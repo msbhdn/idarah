@@ -1,6 +1,25 @@
-import { CheckCircle2, ListChecks, Pencil, Play, RotateCcw, Send, XCircle } from "lucide-react";
+import {
+  CheckCircle2,
+  Info,
+  ListChecks,
+  MoreHorizontal,
+  Pencil,
+  Play,
+  RotateCcw,
+  Send,
+  SlidersHorizontal,
+  XCircle,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -9,6 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { WorkProgramStatus } from "@/db/schema/kelembagaan";
 import { formatDate, formatRupiah } from "@/lib/format";
 import type { WorkProgramItem } from "@/types/kelembagaan";
@@ -54,20 +74,49 @@ export function ProkerTable({
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Program Kerja</TableHead>
-          <TableHead>Bidang &amp; Periode</TableHead>
-          <TableHead>Estimasi RAB</TableHead>
-          <TableHead>Progres</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead className="text-right">Aksi</TableHead>
+          <TableHead className="min-w-56">Program Kerja</TableHead>
+          <TableHead className="min-w-40">Bidang &amp; Periode</TableHead>
+          <TableHead className="min-w-48">Estimasi RAB</TableHead>
+          <TableHead className="min-w-34">
+            <div className="inline-flex items-center gap-1">
+              <span>Progres</span>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <button
+                      type="button"
+                      className="inline-flex rounded-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                      aria-label="Informasi kolom progres"
+                    />
+                  }
+                >
+                  <Info className="size-3.5" />
+                </TooltipTrigger>
+                <TooltipContent>
+                  Kemajuan pelaksanaan kegiatan (diisi manual, terpisah dari realisasi serapan
+                  anggaran RAB).
+                </TooltipContent>
+              </Tooltip>
+            </div>
+          </TableHead>
+          <TableHead className="w-20">Status</TableHead>
+          <TableHead className="w-16 text-right">Aksi</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {programs.map((p) => {
           const editable = canManageProgram(p);
+          const canEditDetails = editable && canEditWorkProgramDetails(p.status);
+          const canUpdateProgress = editable && canUpdateWorkProgramProgress(p.status);
+          const canSubmit = editable && canStartOrComplete && p.status === "DRAFT";
+          const canApproveSubmitted = canApprove && p.status === "SUBMITTED";
+          const canStart = editable && canStartOrComplete && p.status === "APPROVED";
+          const canComplete = editable && canStartOrComplete && p.status === "IN_PROGRESS";
+          const hasWorkflowActions = canSubmit || canApproveSubmitted || canStart || canComplete;
+          const canCancel = canApprove && p.status !== "COMPLETED" && p.status !== "CANCELLED";
           return (
             <TableRow key={p.id}>
-              <TableCell className="max-w-xs">
+              <TableCell className="max-w-xs whitespace-normal">
                 <div className="font-medium">{p.title}</div>
                 {(p.startDate || p.endDate) && (
                   <div className="text-xs text-muted-foreground">
@@ -76,18 +125,16 @@ export function ProkerTable({
                   </div>
                 )}
                 {p.revisionNote && (
-                  <div className="mt-1 whitespace-normal text-xs text-destructive">
-                    Catatan: {p.revisionNote}
-                  </div>
+                  <div className="mt-1 text-xs text-destructive">Catatan: {p.revisionNote}</div>
                 )}
               </TableCell>
-              <TableCell className="text-xs">
+              <TableCell className="max-w-40 whitespace-normal">
                 <div className="font-medium">{p.departmentName}</div>
-                <div className="text-muted-foreground">{p.periodName}</div>
+                <div className="text-xs text-muted-foreground">{p.periodName}</div>
               </TableCell>
-              <TableCell className="text-xs">
-                <div className="font-medium">{formatRupiah(p.budgetAmount)}</div>
-                <div className="text-muted-foreground">{p.budgetItems.length} item RAB</div>
+              <TableCell>
+                <div className="font-medium tabular-nums">{formatRupiah(p.budgetAmount)}</div>
+                <div className="text-xs text-muted-foreground">{p.budgetItems.length} item RAB</div>
                 {(() => {
                   const absorptionPct =
                     p.budgetAmount > 0
@@ -95,7 +142,7 @@ export function ProkerTable({
                       : null;
                   const isOverBudget = p.budgetAmount > 0 && p.realizedAmount > p.budgetAmount;
                   return (
-                    <div className="mt-1 flex flex-wrap items-center gap-1">
+                    <div className="mt-1 flex flex-wrap items-center gap-1 text-xs">
                       <span
                         className={
                           isOverBudget ? "font-medium text-destructive" : "text-muted-foreground"
@@ -113,7 +160,7 @@ export function ProkerTable({
                   );
                 })()}
               </TableCell>
-              <TableCell className="min-w-28">
+              <TableCell className="min-w-32">
                 <div className="flex items-center gap-2 text-xs">
                   <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
                     <div
@@ -133,90 +180,91 @@ export function ProkerTable({
                 </div>
               </TableCell>
               <TableCell className="text-right">
-                <div className="flex flex-wrap justify-end gap-1">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onOpenRab(p)}
-                    title="Rincian RAB"
-                  >
-                    <ListChecks data-icon="inline-start" />
-                    <span>RAB</span>
-                  </Button>
-                  {editable && canEditWorkProgramDetails(p.status) && (
-                    <Button
-                      variant="outline"
-                      size="icon-sm"
-                      disabled={busy}
-                      onClick={() => onEdit(p)}
-                      aria-label="Edit program kerja"
-                      title="Edit program kerja"
-                    >
-                      <Pencil />
-                    </Button>
-                  )}
-                  {editable && canUpdateWorkProgramProgress(p.status) && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={busy}
-                      onClick={() => onOpenProgress(p)}
-                    >
-                      Progres
-                    </Button>
-                  )}
-                  {editable && canStartOrComplete && p.status === "DRAFT" && (
-                    <Button size="sm" disabled={busy} onClick={() => onTransition(p, "SUBMITTED")}>
-                      <Send data-icon="inline-start" />
-                      <span>Ajukan</span>
-                    </Button>
-                  )}
-                  {canApprove && p.status === "SUBMITTED" && (
-                    <>
-                      <Button size="sm" disabled={busy} onClick={() => onTransition(p, "APPROVED")}>
-                        <CheckCircle2 data-icon="inline-start" />
-                        <span>Setujui</span>
-                      </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
                       <Button
-                        variant="outline"
-                        size="sm"
+                        variant="ghost"
+                        size="icon-sm"
                         disabled={busy}
-                        onClick={() => onOpenNote(p, "DRAFT")}
-                      >
-                        <RotateCcw data-icon="inline-start" />
-                        <span>Revisi</span>
-                      </Button>
-                    </>
-                  )}
-                  {editable && canStartOrComplete && p.status === "APPROVED" && (
-                    <Button
-                      size="sm"
-                      disabled={busy}
-                      onClick={() => onTransition(p, "IN_PROGRESS")}
-                    >
-                      <Play data-icon="inline-start" />
-                      <span>Mulai</span>
-                    </Button>
-                  )}
-                  {editable && canStartOrComplete && p.status === "IN_PROGRESS" && (
-                    <Button size="sm" disabled={busy} onClick={() => onTransition(p, "COMPLETED")}>
-                      <CheckCircle2 data-icon="inline-start" />
-                      <span>Selesai</span>
-                    </Button>
-                  )}
-                  {canApprove && p.status !== "COMPLETED" && p.status !== "CANCELLED" && (
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={busy}
-                      onClick={() => onOpenNote(p, "CANCELLED")}
-                      aria-label="Batalkan program kerja"
-                      title="Batalkan program kerja"
-                    >
-                      <XCircle className="text-destructive" />
-                    </Button>
-                  )}
-                </div>
+                        aria-label={`Aksi untuk ${p.title}`}
+                      />
+                    }
+                  >
+                    <MoreHorizontal />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48">
+                    <DropdownMenuGroup>
+                      <DropdownMenuItem onClick={() => onOpenRab(p)}>
+                        <ListChecks />
+                        <span>Rincian RAB</span>
+                      </DropdownMenuItem>
+                      {canEditDetails && (
+                        <DropdownMenuItem onClick={() => onEdit(p)}>
+                          <Pencil />
+                          <span>Edit Program</span>
+                        </DropdownMenuItem>
+                      )}
+                      {canUpdateProgress && (
+                        <DropdownMenuItem onClick={() => onOpenProgress(p)}>
+                          <SlidersHorizontal />
+                          <span>Perbarui Progres</span>
+                        </DropdownMenuItem>
+                      )}
+                    </DropdownMenuGroup>
+                    {hasWorkflowActions && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuGroup>
+                          {canSubmit && (
+                            <DropdownMenuItem onClick={() => onTransition(p, "SUBMITTED")}>
+                              <Send />
+                              <span>Ajukan</span>
+                            </DropdownMenuItem>
+                          )}
+                          {canApproveSubmitted && (
+                            <>
+                              <DropdownMenuItem onClick={() => onTransition(p, "APPROVED")}>
+                                <CheckCircle2 />
+                                <span>Setujui</span>
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => onOpenNote(p, "DRAFT")}>
+                                <RotateCcw />
+                                <span>Kembalikan Revisi</span>
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                          {canStart && (
+                            <DropdownMenuItem onClick={() => onTransition(p, "IN_PROGRESS")}>
+                              <Play />
+                              <span>Mulai Pelaksanaan</span>
+                            </DropdownMenuItem>
+                          )}
+                          {canComplete && (
+                            <DropdownMenuItem onClick={() => onTransition(p, "COMPLETED")}>
+                              <CheckCircle2 />
+                              <span>Tandai Selesai</span>
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuGroup>
+                      </>
+                    )}
+                    {canCancel && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuGroup>
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onClick={() => onOpenNote(p, "CANCELLED")}
+                          >
+                            <XCircle />
+                            <span>Batalkan Program</span>
+                          </DropdownMenuItem>
+                        </DropdownMenuGroup>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </TableCell>
             </TableRow>
           );
