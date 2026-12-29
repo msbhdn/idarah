@@ -20,6 +20,7 @@ import { seedNewMosqueDefaults } from "@/db/seed";
 import { auditService } from "@/lib/audit";
 import { hashToken } from "@/lib/auth/credentials";
 import { createPostgresRateLimitStore, createRateLimiter } from "@/lib/rate-limit";
+import { lockUserAndGetActiveMemberships } from "@/lib/tenant";
 
 const dbConfigured = Boolean(process.env.DATABASE_URL);
 
@@ -313,6 +314,59 @@ describe.skipIf(!dbConfigured)("PostgreSQL integration (Fase 0)", () => {
       expect(r4.remaining).toBe(1);
     } finally {
       await db.delete(rateLimits).where(eq(rateLimits.key, fullKey));
+      await closeDb();
+    }
+  });
+
+  test("lockUserAndGetActiveMemberships counts only active memberships in active mosques", async () => {
+    const db = getDb();
+    const suffix = crypto.randomUUID().slice(0, 8);
+    let userId: string | null = null;
+    const mosqueIds: string[] = [];
+
+    try {
+      const [user] = await db
+        .insert(users)
+        .values({
+          name: "Quota Tester",
+          email: `quota-${suffix}@idarah.local`,
+          emailVerified: true,
+        })
+        .returning();
+      userId = user!.id;
+
+      const [activeMosque] = await db
+        .insert(mosques)
+        .values({ slug: `q-act-${suffix}`, name: "Masjid Aktif", isActive: true })
+        .returning();
+      const [inactiveMemberMosque] = await db
+        .insert(mosques)
+        .values({ slug: `q-mem-${suffix}`, name: "Masjid Member Nonaktif", isActive: true })
+        .returning();
+      const [inactiveMosque] = await db
+        .insert(mosques)
+        .values({ slug: `q-off-${suffix}`, name: "Masjid Nonaktif", isActive: false })
+        .returning();
+      mosqueIds.push(activeMosque!.id, inactiveMemberMosque!.id, inactiveMosque!.id);
+
+      await db.insert(mosqueMembers).values([
+        { mosqueId: activeMosque!.id, userId, role: "ADMIN_KETUA", isActive: true },
+        { mosqueId: inactiveMemberMosque!.id, userId, role: "BENDAHARA", isActive: false },
+        { mosqueId: inactiveMosque!.id, userId, role: "ADMIN_KETUA", isActive: true },
+      ]);
+
+      const locked = await db.transaction(async (tx) =>
+        lockUserAndGetActiveMemberships(tx, userId!)
+      );
+      expect(locked.user?.id).toBe(userId);
+      expect(locked.user?.emailVerified).toBe(true);
+      expect(locked.activeMemberships.length).toBe(1);
+      expect(locked.activeMemberships[0]?.mosqueId).toBe(activeMosque!.id);
+    } finally {
+      for (const id of mosqueIds) {
+        await db.delete(mosques).where(eq(mosques.id, id));
+      }
+      if (userId) await db.delete(users).where(eq(users.id, userId));
       await closeDb();
     }
   });

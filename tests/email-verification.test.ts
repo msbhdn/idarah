@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { isDisposableEmail, parseBlockedDomainsEnv, verifyTurnstileToken } from "@/lib/anti-spam";
 import { signBetterAuthCookieValue } from "@/lib/auth/session";
 import { buildVerificationEmail } from "@/lib/email/templates";
+import { canUserCreateAdditionalMosque, MAX_ACTIVE_MOSQUES_PER_USER } from "@/lib/mosque-quota";
 
 describe("disposable email detection", () => {
   test("blocks known disposable domains and their subdomains", () => {
@@ -135,5 +136,23 @@ describe("signBetterAuthCookieValue", () => {
       new TextEncoder().encode(valuePart)
     );
     expect(valid).toBe(true);
+  });
+});
+
+describe("mosque quota and eligibility", () => {
+  test("MAX_ACTIVE_MOSQUES_PER_USER is 3", () => {
+    expect(MAX_ACTIVE_MOSQUES_PER_USER).toBe(3);
+  });
+
+  test("canUserCreateAdditionalMosque allows 0 mosques or any ADMIN_KETUA membership only", () => {
+    expect(canUserCreateAdditionalMosque([])).toBe(true);
+    expect(canUserCreateAdditionalMosque([{ role: "ADMIN_KETUA" }])).toBe(true);
+    expect(canUserCreateAdditionalMosque([{ role: "BENDAHARA" }])).toBe(false);
+    expect(canUserCreateAdditionalMosque([{ role: "SEKRETARIS" }, { role: "PENGAWAS" }])).toBe(
+      false
+    );
+    expect(canUserCreateAdditionalMosque([{ role: "BENDAHARA" }, { role: "ADMIN_KETUA" }])).toBe(
+      true
+    );
   });
 });
