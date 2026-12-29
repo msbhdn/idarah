@@ -65,4 +65,35 @@ describe("envSchema", () => {
     });
     expect(result.success).toBe(false);
   });
+
+  test("validates optional SAWERIA_URL", () => {
+    const omitted = envSchema.parse({
+      ...baseEnv,
+      STORAGE_LOCAL_PATH: "./storage",
+    });
+    expect(omitted.SAWERIA_URL).toBeUndefined();
+
+    const valid = envSchema.parse({
+      ...baseEnv,
+      STORAGE_LOCAL_PATH: "./storage",
+      SAWERIA_URL: "https://saweria.co/idarah",
+    });
+    expect(valid.SAWERIA_URL).toBe("https://saweria.co/idarah");
+
+    expect(
+      envSchema.safeParse({
+        ...baseEnv,
+        STORAGE_LOCAL_PATH: "./storage",
+        SAWERIA_URL: "not-a-url",
+      }).success
+    ).toBe(false);
+
+    expect(
+      envSchema.safeParse({
+        ...baseEnv,
+        STORAGE_LOCAL_PATH: "./storage",
+        SAWERIA_URL: "javascript:alert(1)",
+      }).success
+    ).toBe(false);
+  });
 });

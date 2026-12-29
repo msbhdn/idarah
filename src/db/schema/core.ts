@@ -214,3 +214,16 @@ export const mosqueInvitations = pgTable(
   },
   (table) => [index("mosque_invitations_mosque_expires_idx").on(table.mosqueId, table.expiresAt)]
 );
+
+export const supportComments = pgTable(
+  "support_comments",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    authorName: text("author_name").notNull(),
+    authorEmail: text("author_email"),
+    body: text("body").notNull(),
+    isVisible: boolean("is_visible").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("support_comments_visible_created_idx").on(table.isVisible, table.createdAt)]
+);

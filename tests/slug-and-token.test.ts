@@ -21,6 +21,8 @@ describe("slug validation and token hashing", () => {
     }
     expect(validateMosqueSlug("terms").ok).toBe(false);
     expect(validateMosqueSlug("privacy").ok).toBe(false);
+    expect(validateMosqueSlug("about").ok).toBe(false);
+    expect(validateMosqueSlug("donate").ok).toBe(false);
     expect(validateMosqueSlug("register").ok).toBe(false);
   });
 
