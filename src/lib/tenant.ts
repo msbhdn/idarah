@@ -15,6 +15,7 @@ export const RESERVED_SLUGS = new Set([
   "invite",
   "change-password",
   "register",
+  "verify-email",
   "terms",
   "privacy",
   "about",
