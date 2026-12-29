@@ -9,6 +9,7 @@ import {
   mosqueInvitations,
   mosqueMembers,
   mosques,
+  rateLimits,
   transactionCategories,
   users,
   workProgramBudgetItems,
@@ -18,6 +19,7 @@ import { auditLogs } from "@/db/schema/pengawasan";
 import { seedNewMosqueDefaults } from "@/db/seed";
 import { auditService } from "@/lib/audit";
 import { hashToken } from "@/lib/auth/credentials";
+import { createPostgresRateLimitStore, createRateLimiter } from "@/lib/rate-limit";
 
 const dbConfigured = Boolean(process.env.DATABASE_URL);
 
@@ -279,6 +281,38 @@ describe.skipIf(!dbConfigured)("PostgreSQL integration (Fase 0)", () => {
       if (mosqueIdA) await db.delete(mosques).where(eq(mosques.id, mosqueIdA));
       if (mosqueIdB) await db.delete(mosques).where(eq(mosques.id, mosqueIdB));
       if (userId) await db.delete(users).where(eq(users.id, userId));
+      await closeDb();
+    }
+  });
+
+  test("PostgreSQL rate_limits store enforces window, blocks overflow, and resets after expiry", async () => {
+    const db = getDb();
+    const prefix = `test-rl-${crypto.randomUUID().slice(0, 8)}`;
+    const identifier = "203.0.113.99";
+    const fullKey = `${prefix}:${identifier}`;
+    const limiter = createRateLimiter({
+      prefix,
+      windowMs: 1000,
+      maxRequests: 2,
+      store: createPostgresRateLimitStore(db),
+    });
+
+    try {
+      const r1 = await limiter.check(identifier, 1000);
+      const r2 = await limiter.check(identifier, 1100);
+      const r3 = await limiter.check(identifier, 1200);
+      const r4 = await limiter.check(identifier, 2000);
+
+      expect(r1.allowed).toBe(true);
+      expect(r1.remaining).toBe(1);
+      expect(r2.allowed).toBe(true);
+      expect(r2.remaining).toBe(0);
+      expect(r3.allowed).toBe(false);
+      expect(r3.remaining).toBe(0);
+      expect(r4.allowed).toBe(true);
+      expect(r4.remaining).toBe(1);
+    } finally {
+      await db.delete(rateLimits).where(eq(rateLimits.key, fullKey));
       await closeDb();
     }
   });
