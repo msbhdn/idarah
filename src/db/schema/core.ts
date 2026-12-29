@@ -2,6 +2,7 @@ import {
   bigint,
   boolean,
   index,
+  integer,
   jsonb,
   pgEnum,
   pgTable,
@@ -23,8 +24,30 @@ export const mosqueRoleEnum = pgEnum("mosque_role", [
 
 export const fileVisibilityEnum = pgEnum("file_visibility", ["PRIVATE", "PUBLIC"]);
 
+export const pendingRegistrationKindEnum = pgEnum("pending_registration_kind", [
+  "SAAS_REGISTER",
+  "INVITE_ACCEPT",
+]);
+
 export type MosqueRole = (typeof mosqueRoleEnum.enumValues)[number];
 export type FileVisibility = (typeof fileVisibilityEnum.enumValues)[number];
+export type PendingRegistrationKind = (typeof pendingRegistrationKindEnum.enumValues)[number];
+
+export interface PendingSaasRegisterPayload {
+  mosqueName: string;
+  slug: string;
+  mosqueAddress: string | null;
+  termsAcceptedAt: string;
+}
+
+export interface PendingInviteAcceptPayload {
+  invitationId: string;
+  mosqueId: string;
+  mosqueName: string;
+  role: MosqueRole;
+}
+
+export type PendingRegistrationPayload = PendingSaasRegisterPayload | PendingInviteAcceptPayload;
 
 export interface PublicSettings {
   show_fund_balances: boolean;
@@ -226,4 +249,33 @@ export const supportComments = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("support_comments_visible_created_idx").on(table.isVisible, table.createdAt)]
+);
+
+export const pendingRegistrations = pgTable(
+  "pending_registrations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    kind: pendingRegistrationKindEnum("kind").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    email: text("email").notNull().unique(),
+    name: text("name").notNull(),
+    passwordHash: text("password_hash").notNull(),
+    payload: jsonb("payload").$type<PendingRegistrationPayload>().notNull(),
+    resendCount: integer("resend_count").notNull().default(0),
+    lastSentAt: timestamp("last_sent_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("pending_registrations_expires_at_idx").on(table.expiresAt)]
+);
+
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    key: text("key").primaryKey(),
+    count: integer("count").notNull().default(1),
+    resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("rate_limits_reset_at_idx").on(table.resetAt)]
 );

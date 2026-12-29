@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+const EMAIL_FROM_REGEX = /^(?:[^<>]+<\s*)?[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+\s*>?$/;
+
 /** Skema validasi konfigurasi environment aplikasi. */
 export const envSchema = z
   .object({
@@ -16,6 +18,12 @@ export const envSchema = z
     S3_REGION: z.string().min(1).optional(),
     S3_ACCESS_KEY_ID: z.string().min(1).optional(),
     S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+    EMAIL_DRIVER: z.enum(["console", "resend"]).default("console"),
+    RESEND_API_KEY: z.string().min(1).optional(),
+    EMAIL_FROM: z.string().min(1).optional(),
+    TURNSTILE_SITE_KEY: z.string().min(1).optional(),
+    TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
+    BLOCKED_EMAIL_DOMAINS: z.string().optional(),
     SAWERIA_URL: z
       .url("SAWERIA_URL harus berupa URL valid")
       .refine(
@@ -51,6 +59,39 @@ export const envSchema = z
         }
       }
     }
+
+    if (val.EMAIL_DRIVER === "resend") {
+      if (!val.RESEND_API_KEY || val.RESEND_API_KEY.trim() === "") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["RESEND_API_KEY"],
+          message: "RESEND_API_KEY wajib diisi saat EMAIL_DRIVER=resend",
+        });
+      }
+      if (!val.EMAIL_FROM || val.EMAIL_FROM.trim() === "") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["EMAIL_FROM"],
+          message: "EMAIL_FROM wajib diisi saat EMAIL_DRIVER=resend",
+        });
+      } else if (!EMAIL_FROM_REGEX.test(val.EMAIL_FROM.trim())) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["EMAIL_FROM"],
+          message: "EMAIL_FROM harus berupa email atau format 'Nama <email@domain>'",
+        });
+      }
+    }
+
+    const hasSiteKey = Boolean(val.TURNSTILE_SITE_KEY?.trim());
+    const hasSecretKey = Boolean(val.TURNSTILE_SECRET_KEY?.trim());
+    if (hasSiteKey !== hasSecretKey) {
+      ctx.addIssue({
+        code: "custom",
+        path: [hasSiteKey ? "TURNSTILE_SECRET_KEY" : "TURNSTILE_SITE_KEY"],
+        message: "TURNSTILE_SITE_KEY dan TURNSTILE_SECRET_KEY harus diisi keduanya.",
+      });
+    }
   });
 
 /** Tipe konfigurasi environment yang telah tervalidasi. */
@@ -76,6 +117,12 @@ export function getEnv(): AppEnv {
     S3_REGION: process.env.S3_REGION || undefined,
     S3_ACCESS_KEY_ID: process.env.S3_ACCESS_KEY_ID || undefined,
     S3_SECRET_ACCESS_KEY: process.env.S3_SECRET_ACCESS_KEY || undefined,
+    EMAIL_DRIVER: process.env.EMAIL_DRIVER?.trim() || undefined,
+    RESEND_API_KEY: process.env.RESEND_API_KEY?.trim() || undefined,
+    EMAIL_FROM: process.env.EMAIL_FROM?.trim() || undefined,
+    TURNSTILE_SITE_KEY: process.env.TURNSTILE_SITE_KEY?.trim() || undefined,
+    TURNSTILE_SECRET_KEY: process.env.TURNSTILE_SECRET_KEY?.trim() || undefined,
+    BLOCKED_EMAIL_DOMAINS: process.env.BLOCKED_EMAIL_DOMAINS?.trim() || undefined,
     SAWERIA_URL: process.env.SAWERIA_URL?.trim() || undefined,
   });
 
@@ -95,4 +142,13 @@ export function isSelfHost(): boolean {
 /** Mengecek apakah aplikasi berjalan pada mode `saas`. */
 export function isSaas(): boolean {
   return getEnv().DEPLOYMENT_MODE === "saas";
+}
+
+/** Mengembalikan site key Cloudflare Turnstile hanya jika kedua key dikonfigurasi. */
+export function getTurnstileSiteKey(): string | null {
+  const env = getEnv();
+  if (env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY) {
+    return env.TURNSTILE_SITE_KEY;
+  }
+  return null;
 }
