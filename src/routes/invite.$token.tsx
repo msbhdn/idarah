@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useServerAction } from "@/hooks/use-server-action";
+import { authClient } from "@/lib/auth/client";
 import { ROLE_LABELS } from "@/lib/rbac";
 import { PendingVerificationNotice } from "@/modules/onboarding/PendingVerificationNotice";
 import type { PendingVerificationResponse } from "@/modules/onboarding/verification-service";
@@ -112,7 +113,14 @@ function InviteLoggedInForm({
   user,
 }: {
   token: string;
-  user: { name: string; email: string };
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    activeMosqueCount: number;
+    maxMosques: number;
+    quotaReached: boolean;
+  };
 }) {
   const router = useRouter();
   const { busy, error, run } = useServerAction();
@@ -122,6 +130,7 @@ function InviteLoggedInForm({
       className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
+        if (user.quotaReached) return;
         void run(
           async () => {
             const res = await acceptInvitationFn({ data: { token } });
@@ -138,13 +147,46 @@ function InviteLoggedInForm({
       }}
     >
       {error && <Alert variant="destructive">{error}</Alert>}
-      <Alert>
-        Anda sedang masuk sebagai <strong>{user.name}</strong> ({user.email}). Klik tombol di bawah
-        untuk menerima undangan.
-      </Alert>
-      <Button type="submit" className="h-11 w-full rounded-full" disabled={busy}>
+      {user.quotaReached ? (
+        <Alert variant="destructive">
+          Akun <strong>{user.email}</strong> sudah tergabung di{" "}
+          <strong>
+            {user.activeMosqueCount}/{user.maxMosques}
+          </strong>{" "}
+          masjid aktif sehingga tidak dapat menerima undangan masjid baru.
+        </Alert>
+      ) : (
+        <Alert>
+          Anda sedang masuk sebagai <strong>{user.name}</strong> ({user.email}). Klik tombol di
+          bawah untuk menerima undangan.
+        </Alert>
+      )}
+      <Button
+        type="submit"
+        className="h-11 w-full rounded-full"
+        disabled={busy || user.quotaReached}
+      >
         {busy ? "Memproses..." : "Terima Undangan & Masuk"}
       </Button>
+      {user.quotaReached && (
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11 w-full rounded-full"
+          disabled={busy}
+          onClick={() => {
+            void run(
+              async () => {
+                await authClient.signOut();
+                await router.invalidate();
+              },
+              { fallbackError: "Gagal keluar dari akun.", invalidate: false }
+            );
+          }}
+        >
+          Keluar &amp; Gunakan Akun Lain
+        </Button>
+      )}
     </form>
   );
 }

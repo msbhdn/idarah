@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { authClient } from "@/lib/auth/client";
+import { canUserCreateAdditionalMosque, MAX_ACTIVE_MOSQUES_PER_USER } from "@/lib/mosque-quota";
 import { ROLE_LABELS } from "@/lib/rbac";
 import { getDashboardOverviewFn } from "@/modules/kelembagaan/server";
 
@@ -86,6 +87,8 @@ function AppIndexPage() {
     );
   }
 
+  const canAddMosque = canUserCreateAdditionalMosque(boot.memberships);
+
   return (
     <div className="min-h-screen bg-muted/30 p-4 lg:p-8">
       <div className="max-w-3xl mx-auto space-y-6">
@@ -93,19 +96,25 @@ function AppIndexPage() {
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Pilih Masjid</h1>
             <p className="text-sm text-muted-foreground">
-              Masuk sebagai {boot.user!.name} ({boot.user!.email})
+              Masuk sebagai {boot.user!.name} ({boot.user!.email}) - {boot.memberships.length}/
+              {MAX_ACTIVE_MOSQUES_PER_USER} masjid aktif
             </p>
           </div>
           <div className="flex gap-2">
-            <Button
-              render={<Link to="/register" />}
-              nativeButton={false}
-              variant="outline"
-              size="sm"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Daftar Masjid Baru</span>
-            </Button>
+            {canAddMosque && (
+              <Button
+                render={<Link to="/register" />}
+                nativeButton={false}
+                variant="outline"
+                size="sm"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Daftar Masjid Baru</span>
+                <span className="text-xs text-muted-foreground">
+                  ({boot.memberships.length}/{MAX_ACTIVE_MOSQUES_PER_USER})
+                </span>
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="sm"
