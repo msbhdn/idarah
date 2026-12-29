@@ -7,6 +7,7 @@ import {
   FileText,
   Landmark,
   LayoutDashboard,
+  Settings,
   ShieldCheck,
   Users,
   Wallet,
@@ -46,13 +47,14 @@ const NAV_ITEM_ICONS: Record<string, LucideIcon> = {
   keuangan: Wallet,
   administrasi: FileText,
   pengawasan: ShieldCheck,
+  pengaturan_masjid: Settings,
   pengurus: Users,
 };
 
 const NAV_GROUPS: ReadonlyArray<{ label: string; keys: readonly string[] }> = [
   { label: "Utama", keys: ["dashboard"] },
   { label: "Modul DKM", keys: ["kelembagaan", "keuangan", "administrasi", "pengawasan"] },
-  { label: "Pengaturan", keys: ["pengurus"] },
+  { label: "Pengaturan", keys: ["pengaturan_masjid", "pengurus"] },
 ];
 
 export interface AppSidebarProps {
@@ -90,9 +92,19 @@ export function AppSidebar({ mode, mosque, role, memberships }: AppSidebarProps)
 
   const canSwitchMosque = mode === "saas" && memberships.length > 1;
 
-  function isItemActive(subPath: string): boolean {
-    const href = `${basePath}${subPath}`;
-    if (subPath === "") {
+  function isItemActive(item: NavItem): boolean {
+    if (item.key === "pengaturan_masjid") {
+      const profilHref = `${basePath}/pengaturan/profil`;
+      const publikasiHref = `${basePath}/pengaturan/publikasi`;
+      return (
+        pathname === profilHref ||
+        pathname.startsWith(`${profilHref}/`) ||
+        pathname === publikasiHref ||
+        pathname.startsWith(`${publikasiHref}/`)
+      );
+    }
+    const href = `${basePath}${item.subPath}`;
+    if (item.subPath === "") {
       return pathname === href || pathname === `${href}/`;
     }
     return pathname === href || pathname.startsWith(`${href}/`);
@@ -195,7 +207,7 @@ export function AppSidebar({ mode, mosque, role, memberships }: AppSidebarProps)
                   return (
                     <SidebarMenuItem key={item.key}>
                       <SidebarMenuButton
-                        isActive={isItemActive(item.subPath)}
+                        isActive={isItemActive(item)}
                         tooltip={item.label}
                         render={<Link to={href} onClick={() => setOpenMobile(false)} />}
                       >

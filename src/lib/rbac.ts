@@ -290,6 +290,13 @@ const ALL_NAV_ITEMS: readonly NavItem[] = [
     permission: "oversight_dashboard:read",
   },
   {
+    key: "pengaturan_masjid",
+    label: "Pengaturan Masjid",
+    subPath: "/pengaturan/profil",
+    phase: 2,
+    permission: "settings:read",
+  },
+  {
     key: "pengurus",
     label: "Pengurus & Undangan",
     subPath: "/pengaturan/pengurus",

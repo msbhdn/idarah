@@ -31,6 +31,7 @@ export interface PublicSettings {
   show_recent_transactions: boolean;
   anonymize_donors: boolean;
   show_verification_badge: boolean;
+  show_program_budget: boolean;
 }
 
 export interface LetterheadConfig {
@@ -44,7 +45,16 @@ export const DEFAULT_PUBLIC_SETTINGS: PublicSettings = {
   show_recent_transactions: false,
   anonymize_donors: true,
   show_verification_badge: true,
+  show_program_budget: false,
 };
+
+/** Menggabungkan pengaturan publik tersimpan dengan nilai bawaan agar kompatibel mundur. */
+export function normalizePublicSettings(raw?: Partial<PublicSettings> | null): PublicSettings {
+  return {
+    ...DEFAULT_PUBLIC_SETTINGS,
+    ...(raw ?? {}),
+  };
+}
 
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
