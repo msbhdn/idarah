@@ -1,6 +1,6 @@
-# Spesifikasi Produk & Fungsional - Idarah
+# Spesifikasi Produk & Fungsional - Idarah (v2)
 
-> Dokumen ini mendefinisikan **apa yang dibangun** pada aplikasi **Idarah**: tujuan produk, ruang lingkup v1, peran & hak akses, aturan bisnis serta spesifikasi fungsional 4 modul utama dan halaman publik, hingga roadmap implementasi bertahap.
+> Dokumen ini mendefinisikan **apa yang dibangun** pada aplikasi **Idarah** versi 2 (`v2`): tujuan produk, ruang lingkup v2, peran & hak akses, aturan bisnis serta spesifikasi fungsional 4 modul utama dan halaman publik, hingga roadmap implementasi bertahap.
 >
 > Untuk arsitektur teknis, isolasi multi-tenant, tech stack, skema database, struktur direktori, dan peta routing (yang terus dirawat seiring perkembangan sistem), lihat [ARCHITECTURE.md](./ARCHITECTURE.md).
 
@@ -26,46 +26,52 @@
 
 - **Amanah & Transparansi**: Setiap mutasi dana dan data penting tercatat di Audit Log yang tidak dapat diubah/dihapus; dana terikat (Zakat, Wakaf, Pembangunan, dll.) tidak tercampur dengan kas operasional umum.
 - **Pemisahan Wewenang (_Segregation of Duties_)**: Pencatatan, persetujuan program, dan verifikasi/audit dipisahkan melalui role preset yang jelas (misal: `BENDAHARA` mencatat transaksi, `PENGAWAS` memverifikasi dan menutup temuan).
-- **Ramah Operasional DKM di Indonesia**: Tidak mewajibkan server email/SMTP untuk menambah pengurus (dukungan link undangan WhatsApp & akun password sementara), serta antarmuka buku kas yang mudah dipahami bendahara awam namun patuh prinsip akuntansi nirlaba ISAK 35.
+- **Ramah Operasional DKM di Indonesia**: Pada mode **Self-Host**, pengurus tetap dapat menambah anggota tanpa server email/SMTP (tautan undangan WhatsApp & akun kata sandi sementara). Pada mode **SaaS**, tautan undangan dan akun sementara tetap tersedia dengan verifikasi email otomatis dan anti-spam untuk akun baru. Antarmuka buku kas dibuat mudah dipahami bendahara awam namun patuh prinsip akuntansi nirlaba ISAK 35.
 - **Satu Codebase Dual-Mode**: Mendukung mode **SaaS** (banyak masjid dalam satu platform) dan **Self-Host** (satu instalasi untuk satu masjid) agar pengelola masjid dapat memilih opsi sesuai kemampuan dan kebutuhan.
 
 ---
 
-## 2. Model Penggunaan & Ruang Lingkup v1
+## 2. Model Penggunaan & Ruang Lingkup v2
 
 ### 2.1 Mode Penggunaan (`Self-Host` vs `SaaS`)
 
-| Aspek Pengguna           | Mode `self-host`                                                                | Mode `saas`                                                  |
-| ------------------------ | ------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Jumlah Masjid            | 1 masjid default per instalasi                                                  | Banyak masjid dalam satu platform                            |
-| Inisialisasi Awal        | _First-boot setup wizard_ membuat 1 masjid default + akun `ADMIN_KETUA` pertama | Halaman landing & form registrasi masjid baru                |
-| Registrasi Masjid Baru   | Dinonaktifkan setelah setup awal selesai                                        | Aktif (pendaftar otomatis menjadi `ADMIN_KETUA` masjidnya)   |
-| Akses Halaman Publik     | Langsung di `/`                                                                 | Di `/[slug]` per masjid                                      |
-| Keanggotaan Multi-Masjid | Tidak relevan (1 masjid)                                                        | 1 akun user dapat bergabung di >1 masjid dengan role berbeda |
-| Billing & Langganan      | Tidak ada                                                                       | **Tidak termasuk pada v1**                                   |
+| Aspek Pengguna           | Mode `self-host`                                                                | Mode `saas`                                                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Jumlah Masjid            | 1 masjid default per instalasi                                                  | Banyak masjid dalam satu platform                                                                                            |
+| Inisialisasi Awal        | _First-boot setup wizard_ membuat 1 masjid default + akun `ADMIN_KETUA` pertama | Halaman landing `/` & form registrasi `/register`                                                                            |
+| Registrasi Masjid Baru   | Dinonaktifkan setelah setup awal selesai                                        | Aktif di `/register` (pengguna baru wajib verifikasi email; tambah masjid dari dalam app khusus `ADMIN_KETUA` atau 0 masjid) |
+| Akses Halaman Publik     | Langsung di `/`                                                                 | Di `/[slug]` per masjid (+ halaman platform `/terms`, `/privacy`, `/about`, `/donate`)                                       |
+| Keanggotaan Multi-Masjid | Tidak relevan (1 masjid)                                                        | Maks. **3 masjid aktif** per akun (gabungan buat sendiri & undangan, dengan role terpisah per masjid)                        |
+| Verifikasi Email & Spam  | Tanpa wajib SMTP (langsung aktif)                                               | Wajib verifikasi email 1 jam untuk akun baru, blokir _disposable email_, honeypot, rate limit DB, & Turnstile opsional       |
+| Billing & Langganan      | Tidak ada                                                                       | **Tidak termasuk pada v2**                                                                                                   |
 
-### 2.2 Di Luar Cakupan v1
+### 2.2 Di Luar Cakupan v2
 
-- Sistem paket, kuota, maupun _billing_/langganan SaaS.
+- Sistem paket berbayar maupun _billing_/langganan SaaS (kuota dasar gratis maksimal 3 masjid aktif per akun sudah termasuk pada v2).
 - Routing subdomain (`[slug].domain.id`) atau _custom domain_ per masjid.
 - Portal login khusus jamaah (riwayat donasi pribadi, pendaftaran kegiatan, atau kotak aspirasi).
-- Integrasi email/SMTP wajib untuk undangan maupun reset password.
+- Kewajiban SMTP pada mode `self-host` serta fitur _self-service_ lupa kata sandi melalui email.
 - Akuntansi _double-entry_ penuh (jurnal debit-kredit / buku besar / neraca).
 - Pembahasan infrastruktur _deployment_ (Docker, Compose, reverse proxy, CI/CD, backup, hosting) - dijadwalkan terpisah.
 
-### 2.3 Alur Onboarding Pengurus (Tanpa Wajib SMTP)
+### 2.3 Alur Onboarding Pengurus & Pendaftaran Masjid
 
-Karena masjid pada mode self-host belum tentu memiliki server email/SMTP, penambahan pengurus menyediakan dua alur resmi tanpa ketergantungan email keluar:
-
-1. **Link Undangan (_Invite Link_)**:
-   - `ADMIN_KETUA` memilih role (dan bidang bila `KOORDINATOR_BIDANG`), lalu sistem membuat link bertoken unik bertenggat waktu (default 7 hari, sekali pakai).
-   - Admin menyalin link undangan untuk dibagikan langsung melalui WhatsApp atau kanal komunikasi pengurus.
-   - Penerima membuka link, mengisi nama, email, dan password (atau langsung menerima undangan bila sudah memiliki akun di mode SaaS).
-2. **Pembuatan Akun Langsung**:
-   - `ADMIN_KETUA` membuat akun pengurus dengan email dan password sementara.
-   - Pengurus **wajib mengganti password** saat login pertama (`must_change_password = true`) sebelum dapat mengakses dashboard.
-3. **Reset Password (Tanpa SMTP)**:
-   - Pada v1 tanpa SMTP, `ADMIN_KETUA` dapat mereset password pengurus masjidnya melalui generasi password sementara (wajib diganti saat login berikutnya) dan tercatat di Audit Log.
+1. **Pendaftaran Masjid & Akun Baru (`/register` - Mode SaaS)**:
+   - Pengguna tamu mengisi data masjid, slug publik (dengan cek ketersediaan live debounce 500ms), data akun awal, dan wajib menyetujui Syarat & Ketentuan serta Kebijakan Privasi.
+   - Sistem menyaring spam (rate limit DB per IP/email, honeypot, blokir _disposable email_, dan Cloudflare Turnstile opsional), lalu menyimpan pendaftaran sementara selama **1 jam** tanpa mengunci slug.
+   - Tautan verifikasi email dikirim (dapat dikirim ulang maks. 3x dengan jeda 60 detik). Pada `/verify-email`, pengguna menekan tombol aktivasi; bila slug sudah terpakai saat menunggu, tersedia input ganti slug langsung (live check 500ms). Setelah aktif, pengguna langsung masuk ke dashboard.
+   - Pengguna yang sudah login (`emailVerified = true`) dapat menambahkan masjid baru melalui menu dropdown sidebar atau `/app` pada route `/register` yang sama apabila memiliki peran `ADMIN_KETUA` (atau belum memiliki masjid aktif) dan total masjid aktif `< 3`.
+2. **Tautan Undangan (_Invite Link_)**:
+   - `ADMIN_KETUA` memilih role (dan bidang bila `KOORDINATOR_BIDANG`), lalu sistem membuat tautan bertoken unik bertenggat waktu (default 7 hari, rentang 1-30 hari, sekali pakai).
+   - Admin menyalin tautan undangan untuk dibagikan melalui WhatsApp atau kanal komunikasi pengurus.
+   - Pada mode **Self-Host**, penerima tamu langsung aktif tanpa verifikasi email. Pada mode **SaaS**, penerima tamu baru melalui verifikasi email (token undangan tidak diklaim sebelum aktivasi dikonfirmasi), sedangkan pengguna yang sudah login dapat langsung menerima selama kuota masjid aktif `< 3` (dikecualikan bila sudah aktif di masjid tujuan).
+3. **Pembuatan Akun Langsung**:
+   - `ADMIN_KETUA` membuat akun pengurus dengan email dan kata sandi sementara (`emailVerified = true`).
+   - Pengurus **wajib mengganti kata sandi** saat masuk pertama (`/change-password`, `must_change_password = true`) sebelum dapat mengakses dashboard.
+4. **Reset Kata Sandi & Pemilih Masjid (`/app`)**:
+   - `ADMIN_KETUA` dapat mereset kata sandi pengurus masjidnya (yang tidak tergabung di masjid aktif lain pada mode SaaS) melalui generasi kata sandi sementara yang wajib diganti saat masuk berikutnya dan tercatat di Audit Log.
+   - Re-aktivasi pengurus nonaktif oleh admin pada mode SaaS tetap memeriksa batas maksimal 3 masjid aktif.
+   - Pada mode SaaS, `/app` menampilkan pemilih masjid berbasis dropdown (`Select`) dalam layout split autentikasi ketika pengguna memiliki `0` atau `>= 2` masjid aktif (pengguna dengan tepat `1` masjid langsung diarahkan ke `/app/[slug]`).
 
 ---
 
@@ -140,7 +146,7 @@ Keterangan: **C** = Create, **R** = Read, **U** = Update, **D/V** = Delete/Void 
 
 4. **Program Kerja (Proker) & RAB**
    - Terikat ke periode kepengurusan dan bidang.
-   - Mencakup judul, deskripsi, tujuan/output, jadwal pelaksanaan (mulai–selesai), estimasi anggaran/RAB (Rupiah penuh), rincian item RAB opsional, persentase progres (`0–100`), dan flag `is_public`.
+   - Mencakup judul, deskripsi, tujuan/output, jadwal pelaksanaan (mulai-selesai), estimasi anggaran/RAB (Rupiah penuh), rincian item RAB opsional, persentase progres (`0-100`), dan flag `is_public`.
    - **Alur Persetujuan (State Machine)**:
      - `DRAFT` → `SUBMITTED` (diajukan oleh `KOORDINATOR_BIDANG` / `ADMIN_KETUA`)
      - `SUBMITTED` → `APPROVED` atau dikembalikan ke `DRAFT` dengan catatan revisi (khusus `ADMIN_KETUA`)
@@ -266,8 +272,10 @@ Diakses tanpa login melalui `/` (mode `self-host`) atau `/[slug]` (mode `saas`):
   - `show_recent_transactions` (default: `false` / opsional) - menampilkan daftar ringkas mutasi terbaru.
   - `anonymize_donors` (default: `true`) - menampilkan nama donatur sebagai `"Hamba Allah"` atau inisial saja.
   - `show_verification_badge` (default: `true`) - menampilkan persentase transaksi yang sudah diverifikasi Pengawas.
+  - `show_program_budget` (default: `false` / opsional) - menampilkan anggaran (RAB) dan realisasi pada daftar Program Kerja publik.
 - **Program Kerja Publik**: daftar Proker berstatus `is_public = true` beserta progres dan ringkasan serapan anggaran (bila diaktifkan).
 - **Dokumentasi Kegiatan Publik**: galeri foto & ringkasan kegiatan dengan `is_public = true`.
+- **Halaman Publik Platform**: Syarat & Ketentuan (`/terms`), Kebijakan Privasi (`/privacy`), Tentang Kami (`/about`), dan Dukung Kami (`/donate`, dilengkapi komentar & doa publik dengan email opsional privat).
 - **Batasan Privasi Mutlak**: Data Jamaah, Surat-Menyurat, Dokumen Legalitas privat, Audit Log, dan Temuan Internal **tidak pernah** ditampilkan di halaman publik.
 
 ---
@@ -278,8 +286,8 @@ Diakses tanpa login melalui `/` (mode `self-host`) atau `/[slug]` (mode `saas`):
 
 - Inisialisasi proyek TanStack Start + Vite + Bun + TypeScript + Tailwind CSS + shadcn/ui.
 - Setup koneksi PostgreSQL + Drizzle ORM + `drizzle-kit` + validasi environment (`DEPLOYMENT_MODE`, `STORAGE_DRIVER`).
-- Implementasi Better Auth (Email + Password), `must_change_password`, _first-boot setup wizard_ (`self-host`), registrasi masjid (`saas`), serta mekanisme **Link Undangan** & pembuatan akun langsung.
-- Implementasi tenant resolver, RBAC guard 5 role preset, `auditService.record()`, `StorageAdapter` (`local` & `s3`), dan endpoint aman `/api/files/$id`.
+- Implementasi Better Auth (Email + Kata Sandi), `must_change_password`, _first-boot setup wizard_ (`self-host`), registrasi masjid (`/register`, `saas`) dengan verifikasi email & anti-spam (`pending_registrations`, `rate_limits`, blokir _disposable email_, Turnstile opsional, cek slug live 500ms), batas maksimal 3 masjid aktif per akun, serta **Tautan Undangan** & pembuatan akun langsung.
+- Implementasi tenant resolver, RBAC guard 5 role preset, `auditService.record()`, `StorageAdapter` (`local` & `s3`), `EmailAdapter` (`console` & `resend`), dan endpoint aman `/api/files/$id`.
 - Seeding default saat masjid baru dibuat (pos dana dasar ISAK 35, kategori transaksi standar, tag jamaah awal).
 
 ### Fase 1 - Modul 1 (Perencanaan & Kelembagaan)
@@ -295,7 +303,7 @@ Diakses tanpa login melalui `/` (mode `self-host`) atau `/[slug]` (mode `saas`):
 - Verifikasi pasca-pencatatan oleh `PENGAWAS` (`UNVERIFIED`/`VERIFIED`/`NEEDS_CLARIFICATION`).
 - Tutup Buku Bulanan (_Period Lock_) + snapshot saldo & unlock beralasan oleh `ADMIN_KETUA`.
 - Laporan Jumat, Bulanan, Tahunan, Ringkasan Pos Dana (ISAK 35), Realisasi RAB Proker + ekspor PDF & Excel `.xlsx`.
-- Halaman Publik Transparan awal (profil, struktur pengurus aktif, ringkasan kas sesuai `public_settings`, Proker publik).
+- Halaman Publik Transparan awal (profil, struktur pengurus aktif, ringkasan kas sesuai `public_settings`, Proker publik) serta halaman publik platform (`/terms`, `/privacy`, `/about`, `/donate`).
 
 ### Fase 3 - Modul 2 (Administrasi & Arsip)
 

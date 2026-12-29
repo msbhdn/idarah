@@ -18,13 +18,13 @@ Seluruh skema database dirancang **multi-tenant sejak hari pertama**:
 
 ### 1.2 Perilaku Teknis Berdasarkan `DEPLOYMENT_MODE`
 
-| Aspek Teknis             | `DEPLOYMENT_MODE=self-host`                                    | `DEPLOYMENT_MODE=saas`                                                     |
-| ------------------------ | -------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Resolusi Tenant          | 1 masjid default dari DB (`setup` wizard saat DB masih kosong) | Berdasarkan parameter `[slug]` pada URL                                    |
-| Route Registrasi Masjid  | Dinonaktifkan otomatis setelah setup awal selesai              | Aktif pada route `/`                                                       |
-| Route Halaman Publik     | `/`                                                            | `/[slug]`                                                                  |
-| Route Dashboard Pengurus | `/app/*`                                                       | `/app/[slug]/*`                                                            |
-| Keanggotaan User         | 1 masjid default                                               | Relasi many-to-many `mosque_members` (1 user dapat bergabung di >1 masjid) |
+| Aspek Teknis             | `DEPLOYMENT_MODE=self-host`                                    | `DEPLOYMENT_MODE=saas`                                                                                      |
+| ------------------------ | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Resolusi Tenant          | 1 masjid default dari DB (`setup` wizard saat DB masih kosong) | Berdasarkan parameter `[slug]` pada URL                                                                     |
+| Route Registrasi Masjid  | Dinonaktifkan otomatis setelah setup awal selesai              | Aktif pada route `/register` (`/` adalah landing SaaS)                                                      |
+| Route Halaman Publik     | `/`                                                            | `/[slug]`                                                                                                   |
+| Route Dashboard Pengurus | `/app/*`                                                       | `/app/[slug]/*` (`/app` menampilkan pemilih masjid saat 0 atau >=2 masjid)                                  |
+| Keanggotaan User         | 1 masjid default                                               | Many-to-many `mosque_members` (maks. 3 masjid aktif/akun; tambah masjid khusus `ADMIN_KETUA` atau 0 masjid) |
 
 > **Catatan Extensibility**: Resolusi tenant dipusatkan pada `src/lib/tenant.ts`. Routing subdomain atau _custom domain_ belum diterapkan pada v1, namun dapat ditambahkan pada layer resolver ini tanpa mengubah modul domain.
 
@@ -69,11 +69,17 @@ flowchart TD
 | Validasi Input       | **Zod**                                          | Validasi skema bersama di client dan Server Functions                                      |
 | Dokumen & Ekspor     | **Generator PDF & Excel `.xlsx` kompatibel Bun** | Lihat rincian strategi di bagian 2.3                                                       |
 
-### 2.1 Mekanisme Auth & Onboarding (Tanpa Kewajiban SMTP)
+### 2.1 Mekanisme Auth, Onboarding, Verifikasi Email & Anti-Spam
 
-- **Better Auth** mengelola `users`, `sessions`, `accounts`, dan `verifications` dengan _cookie session_ HTTP-only dan autentikasi Email + Password.
-- Kolom tambahan `users.must_change_password` (boolean): middleware/guard mengarahkan user ke `/change-password` sebelum dapat mengakses `/app/*` apabila bernilai `true` (digunakan pada pembuatan akun langsung dan reset password oleh admin).
-- **Link Undangan** disimpan pada `mosque_invitations` sebagai hash token (`token_hash`, bukan token mentah) dengan masa berlaku (`expires_at`) dan penanda sekali pakai (`used_at`, `used_by`).
+- **Better Auth** mengelola `users`, `sessions`, `accounts`, dan `verifications` dengan _cookie session_ HTTP-only dan autentikasi Email + Kata Sandi.
+- **Mode `self-host` (Tanpa Wajib SMTP)**: `/setup`, pembuatan akun langsung, dan penerimaan tautan undangan (`/invite/[token]`) langsung aktif dengan `email_verified = true` tanpa ketergantungan email keluar.
+- **Mode `saas` (Verifikasi Email & Staging `pending_registrations`)**:
+  - Pendaftaran tamu pada `/register` dan penerimaan undangan oleh pengguna baru pada `/invite/[token]` ditahan pada tabel `pending_registrations` (hash kata sandi + hash SHA-256 token, TTL 1 jam, kirim ulang maks. 3x dengan jeda 60 detik) sehingga tidak mengunci slug maupun token undangan sebelum dikonfirmasi.
+  - Halaman `/verify-email?token=...` bersifat _read-only_ (aman dari _email link scanner_); aktivasi memerlukan POST eksplisit, mendukung pemulihan konflik slug langsung dengan cek ketersediaan debounced 500ms, dan membuat sesi Better Auth via cookie bertanda tangan HMAC-SHA256 (`src/lib/auth/session.ts`).
+  - Pengiriman email menggunakan abstraksi `EmailAdapter` (`src/lib/email/`) dengan `EMAIL_DRIVER=console` (default dev/test) atau `resend` (Resend HTTP API via `fetch` native).
+  - Lapisan anti-spam: field honeypot (`website`), pemblokiran domain sekali pakai (`disposable-email-domains` + `BLOCKED_EMAIL_DOMAINS`, terisolasi di bundle SSR server), verifikasi Cloudflare Turnstile opsional (`TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY`), serta pembatasan laju permintaan berbasis PostgreSQL (`rate_limits`).
+- Kolom tambahan `users.must_change_password` (boolean): middleware/guard mengarahkan user ke `/change-password` sebelum dapat mengakses `/app/*` apabila bernilai `true` (digunakan pada pembuatan akun langsung dan reset kata sandi oleh admin).
+- **Tautan Undangan** disimpan pada `mosque_invitations` sebagai hash token (`token_hash`, bukan token mentah) dengan masa berlaku (`expires_at`) dan penanda sekali pakai (`used_at`, `used_by`).
 
 ### 2.2 Abstraksi Storage & Keamanan Berkas
 
@@ -107,6 +113,8 @@ Detail konfigurasi _deployment_ (Dockerfile, Compose, reverse proxy, CI/CD, back
   - Tidak ada endpoint `DELETE` pada `financial_transactions`; pembatalan hanya mengubah `status = 'VOIDED'` dengan `void_reason`, `voided_by`, dan `voided_at` wajib terisi.
   - Sebelum operasi tulis (`INCOME`/`EXPENSE`/`TRANSFER`/edit/`VOID`) pada `financial_transactions`, server wajib memeriksa `financial_period_locks` untuk bulan dari `tx_date` dan menolak mutasi bila berstatus `LOCKED`.
 - **Sanitasi Data Publik**: Query halaman publik berada di modul terpisah (`src/modules/publik/`) yang secara eksplisit hanya memilih kolom yang diizinkan oleh `mosques.public_settings` dan tidak pernah menyentuh tabel jamaah, surat, legalitas privat, `audit_logs`, maupun `audit_findings`.
+- **Kuota Maksimal 3 Masjid Aktif Atomik**: Helper `lockUserAndGetActiveMemberships` (`src/lib/tenant.ts`) mengunci baris `users` dengan `FOR UPDATE` sebelum memeriksa jumlah keanggotaan aktif (`MAX_ACTIVE_MOSQUES_PER_USER = 3`, disimpan di `src/lib/mosque-quota.ts` yang bebas DB) pada penambahan masjid, penerimaan undangan, dan re-aktivasi pengurus nonaktif.
+- **Rate Limiting Berbasis PostgreSQL**: `src/lib/rate-limit.ts` menyediakan kontrak `RateLimitStore` dengan implementasi bawaan `createPostgresRateLimitStore` (_fixed-window_ atomik via `INSERT ... ON CONFLICT DO UPDATE` pada tabel `rate_limits`) agar tahan restart/multi-instance dan mudah dipindahkan ke Redis nanti. Pembuatan limiter di file `createServerFn` wajib dilakukan di dalam handler agar driver `postgres` tidak masuk ke graf bundel klien.
 
 ---
 
@@ -160,14 +168,17 @@ erDiagram
 
 #### A. Inti Platform, Auth & Tenancy
 
-| Tabel                                   | Kolom Kunci                                                                                                                                                                                                                                                                                                  | Constraint / Indeks Kritis                                                     |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| `users`                                 | `id`, `name`, `email`, `email_verified`, `must_change_password`, `created_at`                                                                                                                                                                                                                                | `UNIQUE(email)` (dikelola Better Auth + kolom tambahan `must_change_password`) |
-| `sessions`, `accounts`, `verifications` | Standar skema Better Auth                                                                                                                                                                                                                                                                                    | Indeks pada `user_id` dan `token`                                              |
-| `mosques`                               | `id`, `slug`, `name`, `address`, `phone`, `email`, `logo_file_id`, `letterhead_config` (jsonb), `correspondence_format` (text), `public_settings` (jsonb: `show_fund_balances`, `show_recent_transactions`, `anonymize_donors`, `show_verification_badge`, `show_program_budget`), `is_active`, `created_at` | `UNIQUE(slug)`                                                                 |
-| `mosque_members`                        | `id`, `mosque_id`, `user_id`, `role` (enum 5 role), `department_id` (nullable, khusus `KOORDINATOR_BIDANG`), `is_active`, `joined_at`                                                                                                                                                                        | `UNIQUE(mosque_id, user_id)`, indeks `(mosque_id, role)`                       |
-| `mosque_invitations`                    | `id`, `mosque_id`, `token_hash`, `role`, `department_id`, `email` (nullable), `invited_by`, `expires_at`, `used_at`, `used_by`                                                                                                                                                                               | `UNIQUE(token_hash)`, indeks `(mosque_id, expires_at)`                         |
-| `files`                                 | `id`, `mosque_id`, `storage_driver`, `storage_key`, `original_name`, `mime_type`, `size_bytes`, `visibility` (`PRIVATE`/`PUBLIC`), `uploaded_by`, `created_at`                                                                                                                                               | Indeks `(mosque_id, visibility)`                                               |
+| Tabel                                   | Kolom Kunci                                                                                                                                                                                                                                                                                                                       | Constraint / Indeks Kritis                                                                          |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `users`                                 | `id`, `name`, `email`, `email_verified`, `must_change_password`, `terms_accepted_at`, `created_at`                                                                                                                                                                                                                                | `UNIQUE(email)` (dikelola Better Auth + kolom tambahan `must_change_password`, `terms_accepted_at`) |
+| `sessions`, `accounts`, `verifications` | Standar skema Better Auth                                                                                                                                                                                                                                                                                                         | Indeks pada `user_id` dan `token`                                                                   |
+| `pending_registrations`                 | `id`, `kind` (`SAAS_REGISTER`/`INVITE_ACCEPT`), `token_hash`, `email`, `name`, `password_hash`, `payload` (jsonb), `resend_count`, `last_sent_at`, `expires_at`, `created_at`, `updated_at`                                                                                                                                       | `UNIQUE(token_hash)`, `UNIQUE(email)`, indeks `(expires_at)`                                        |
+| `rate_limits`                           | `key`, `count`, `reset_at`                                                                                                                                                                                                                                                                                                        | `PRIMARY KEY (key)`, indeks `(reset_at)`                                                            |
+| `support_comments`                      | `id`, `author_name`, `author_email` (nullable, privat), `body`, `is_visible`, `created_at`                                                                                                                                                                                                                                        | Indeks `(is_visible, created_at)`                                                                   |
+| `mosques`                               | `id`, `slug`, `name`, `address`, `phone`, `email`, `logo_file_id`, `letterhead_config` (jsonb), `correspondence_format` (text), `public_settings` (jsonb: `show_fund_balances`, `show_recent_transactions`, `anonymize_donors`, `show_verification_badge`, `show_program_budget`), `is_active`, `terms_accepted_at`, `created_at` | `UNIQUE(slug)`                                                                                      |
+| `mosque_members`                        | `id`, `mosque_id`, `user_id`, `role` (enum 5 role), `department_id` (nullable, khusus `KOORDINATOR_BIDANG`), `is_active`, `joined_at`                                                                                                                                                                                             | `UNIQUE(mosque_id, user_id)`, indeks `(mosque_id, role)`                                            |
+| `mosque_invitations`                    | `id`, `mosque_id`, `token_hash`, `role`, `department_id`, `email` (nullable), `invited_by`, `expires_at`, `used_at`, `used_by`                                                                                                                                                                                                    | `UNIQUE(token_hash)`, indeks `(mosque_id, expires_at)`                                              |
+| `files`                                 | `id`, `mosque_id`, `storage_driver`, `storage_key`, `original_name`, `mime_type`, `size_bytes`, `visibility` (`PRIVATE`/`PUBLIC`), `uploaded_by`, `created_at`                                                                                                                                                                    | Indeks `(mosque_id, visibility)`                                                                    |
 
 #### B. Modul 1 - Perencanaan & Kelembagaan
 
@@ -232,10 +243,14 @@ idarah/
 │   │   ├── schema/                # Skema per domain (core, kelembagaan, administrasi, keuangan, pengawasan)
 │   │   └── seed.ts                # Preset awal kategori, pos dana ISAK 35, & tag jamaah
 │   ├── lib/
-│   │   ├── env.ts                 # Validasi env (DEPLOYMENT_MODE, STORAGE_DRIVER, DATABASE_URL, dll.)
-│   │   ├── tenant.ts              # Resolusi tenant dual-mode & helper requireMosqueAccess
+│   │   ├── env.ts                 # Validasi env (DEPLOYMENT_MODE, STORAGE_DRIVER, EMAIL_DRIVER, TURNSTILE_*, DATABASE_URL, dll.)
+│   │   ├── tenant.ts              # Resolusi tenant dual-mode, requireMosqueAccess, & lockUserAndGetActiveMemberships
+│   │   ├── mosque-quota.ts        # Konstanta & helper kuota masjid bebas DB (aman diimpor klien)
+│   │   ├── rate-limit.ts          # RateLimitStore (PostgreSQL + memory) & extractClientIp
+│   │   ├── anti-spam.ts           # Deteksi disposable email & verifikasi Cloudflare Turnstile
 │   │   ├── rbac.ts                # Matriks permission & scope guard department_id
-│   │   ├── auth/                  # Konfigurasi Better Auth & alur undangan/temp password
+│   │   ├── auth/                  # Better Auth, kredensial/hash, & session cookie signer HMAC-SHA256
+│   │   ├── email/                 # Interface EmailAdapter (console & Resend HTTP API) + template verifikasi
 │   │   ├── storage/               # Interface StorageAdapter + implementasi local & s3
 │   │   ├── audit.ts               # Helper append-only auditService.record()
 │   │   ├── format.ts              # Helper formatDate, formatRupiah, formatFileSize
@@ -246,26 +261,32 @@ idarah/
 │   │   ├── use-mobile.ts          # Hook breakpoint mobile untuk shadcn Sidebar
 │   │   └── use-server-action.ts   # Hook state busy, error, dan router.invalidate()
 │   ├── modules/
-│   │   ├── onboarding/            # Registrasi masjid SaaS (SaasRegisterForm.tsx, schemas.ts, server.ts)
+│   │   ├── onboarding/            # Registrasi SaaS, verifikasi email, use-slug-availability, & verification-service
 │   │   ├── pengurus/              # Manajemen pengurus & undangan (komponen modular, schemas.ts, server.ts)
 │   │   ├── kelembagaan/           # Modul 1: schemas.ts, server.ts, rules.ts, & subfolder proker/, struktur/, legalitas/, periode/
 │   │   ├── administrasi/          # Modul 2 (subfolder per sub-fitur, schemas.ts, server.ts)
 │   │   ├── keuangan/              # Modul 3 (subfolder per sub-fitur, schemas.ts, server.ts)
 │   │   ├── pengawasan/            # Modul 4 (subfolder per sub-fitur, schemas.ts, server.ts)
 │   │   ├── pengaturan/            # Profil masjid, preferensi publikasi & privasi (schemas.ts, server.ts)
-│   │   └── publik/                # Query aman (sanitized) & komponen Halaman Publik
+│   │   └── publik/                # Halaman Publik masjid, landing/, legal/, tentang/, & editorial/
 │   ├── components/
+│   │   ├── turnstile-widget.tsx   # Widget Cloudflare Turnstile opsional
 │   │   ├── ui/                    # Komponen shadcn/ui (base-vega / @base-ui/react, termasuk field, separator, checkbox, sidebar, dropdown-menu)
-│   │   └── layout/                # DashboardShell, AppSidebar (shadcn Sidebar RBAC-aware), header & NavUser
-│   ├── types/                     # Definisi interface per modul (kelembagaan, pengurus, dll.)
+│   │   └── layout/                # DashboardShell, AppSidebar (shadcn Sidebar RBAC-aware), PublicChrome
+│   ├── types/                     # Definisi interface per modul (kelembagaan, pengurus, disposable-email-domains)
 │   ├── routes/                    # File-based routing TanStack Start
 │   │   ├── __root.tsx
-│   │   ├── index.tsx              # Public Masjid (self-host) atau Landing/Register (saas)
+│   │   ├── index.tsx              # Public Masjid (self-host) atau Landing SaaS (saas)
+│   │   ├── register.tsx           # Daftar masjid tamu & tambah masjid pengguna login (khusus saas)
+│   │   ├── verify-email.tsx       # Konfirmasi verifikasi email & ganti slug bila bentrok (khusus saas)
+│   │   ├── terms.tsx, privacy.tsx # Dokumen legal platform
+│   │   ├── about.tsx, donate.tsx  # Halaman tentang, dukungan, & komentar publik
 │   │   ├── setup.tsx              # First-boot wizard (khusus self-host belum diinisialisasi)
-│   │   ├── login.tsx              # Login Email + Password & ganti password pertama
-│   │   ├── invite.$token.tsx      # Penerimaan link undangan pengurus
+│   │   ├── login.tsx              # Masuk Email + Kata Sandi
+│   │   ├── change-password.tsx    # Ganti kata sandi sementara wajib
+│   │   ├── invite.$token.tsx      # Penerimaan tautan undangan pengurus
 │   │   ├── $slug.tsx              # Halaman Publik Transparan per masjid (saas)
-│   │   ├── app/                   # Workspace pengurus (resolved sesuai DEPLOYMENT_MODE)
+│   │   ├── app/                   # Pemilih masjid (/app, saas) & workspace pengurus
 │   │   └── api/                   # Better Auth handler, proxy berkas (/api/files/$id), & ekspor keuangan (/api/keuangan/export)
 │   ├── router.tsx
 │   └── styles/globals.css
@@ -277,19 +298,20 @@ idarah/
 
 ### 5.2 Peta URL Utama
 
-| Fungsi                       | Mode `self-host`                                               | Mode `saas`                                                       |
-| ---------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Landing / Setup Awal         | `/setup` (hanya saat belum ada masjid)                         | `/` (landing & daftar masjid baru)                                |
-| Halaman Publik Masjid        | `/`                                                            | `/[slug]`                                                         |
-| Login & Ganti Password Wajib | `/login`, `/change-password`                                   | `/login`, `/change-password`                                      |
-| Terima Undangan Pengurus     | `/invite/[token]`                                              | `/invite/[token]`                                                 |
-| Dashboard Utama Pengurus     | `/app`                                                         | `/app/[slug]`                                                     |
-| Modul 1 - Kelembagaan        | `/app/kelembagaan/{periode,struktur,legalitas,proker}`         | `/app/[slug]/kelembagaan/{periode,struktur,legalitas,proker}`     |
-| Modul 2 - Administrasi       | `/app/administrasi/{surat,template-surat,jamaah,kegiatan}`     | `/app/[slug]/administrasi/{surat,template-surat,jamaah,kegiatan}` |
-| Modul 3 - Keuangan           | `/app/keuangan/{transaksi,akun,dana,tutup-buku,laporan}`       | `/app/[slug]/keuangan/{transaksi,akun,dana,tutup-buku,laporan}`   |
-| Modul 4 - Pengawasan         | `/app/pengawasan/{dashboard,evaluasi,temuan,audit-log}`        | `/app/[slug]/pengawasan/{dashboard,evaluasi,temuan,audit-log}`    |
-| Pengaturan & Pengurus        | `/app/pengaturan/{profil,publikasi,pengurus}`                  | `/app/[slug]/pengaturan/{profil,publikasi,pengurus}`              |
-| Berkas & Ekspor              | `/api/files/[id]`, `/api/files/upload`, `/api/keuangan/export` | `/api/files/[id]`, `/api/files/upload`, `/api/keuangan/export`    |
+| Fungsi                   | Mode `self-host`                                               | Mode `saas`                                                             |
+| ------------------------ | -------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Landing / Setup Awal     | `/setup` (hanya saat belum ada masjid)                         | `/` (landing SaaS), `/register` (daftar/tambah masjid), `/verify-email` |
+| Halaman Platform Publik  | `/terms`, `/privacy`, `/about`, `/donate`                      | `/terms`, `/privacy`, `/about`, `/donate`                               |
+| Halaman Publik Masjid    | `/`                                                            | `/[slug]`                                                               |
+| Masuk & Ganti Kata Sandi | `/login`, `/change-password`                                   | `/login`, `/change-password`                                            |
+| Terima Undangan Pengurus | `/invite/[token]`                                              | `/invite/[token]`                                                       |
+| Dashboard Utama Pengurus | `/app`                                                         | `/app` (pemilih masjid dropdown), `/app/[slug]`                         |
+| Modul 1 - Kelembagaan    | `/app/kelembagaan/{periode,struktur,legalitas,proker}`         | `/app/[slug]/kelembagaan/{periode,struktur,legalitas,proker}`           |
+| Modul 2 - Administrasi   | `/app/administrasi/{surat,template-surat,jamaah,kegiatan}`     | `/app/[slug]/administrasi/{surat,template-surat,jamaah,kegiatan}`       |
+| Modul 3 - Keuangan       | `/app/keuangan/{transaksi,akun,dana,tutup-buku,laporan}`       | `/app/[slug]/keuangan/{transaksi,akun,dana,tutup-buku,laporan}`         |
+| Modul 4 - Pengawasan     | `/app/pengawasan/{dashboard,evaluasi,temuan,audit-log}`        | `/app/[slug]/pengawasan/{dashboard,evaluasi,temuan,audit-log}`          |
+| Pengaturan & Pengurus    | `/app/pengaturan/{profil,publikasi,pengurus}`                  | `/app/[slug]/pengaturan/{profil,publikasi,pengurus}`                    |
+| Berkas & Ekspor          | `/api/files/[id]`, `/api/files/upload`, `/api/keuangan/export` | `/api/files/[id]`, `/api/files/upload`, `/api/keuangan/export`          |
 
 > **Catatan Implementasi Routing**: Agar komponen UI dashboard tidak diduplikasi antara `/app/*` dan `/app/[slug]/*`, seluruh halaman modul diimplementasikan sebagai komponen reusable di `src/modules/*` dan dirender oleh route wrapper tipis sesuai mode aktif.
 
