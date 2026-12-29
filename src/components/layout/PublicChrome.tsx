@@ -67,8 +67,8 @@ const FOOTER_PRODUCT_AND_PLATFORM_GROUPS: readonly FooterLinkGroup[] = [
 ];
 
 const FOOTER_ABOUT_ITEMS = [
-  { label: "About Us", href: "#" },
-  { label: "Donate Us", href: "#" },
+  { label: "Tentang Kami", to: "/about" as const },
+  { label: "Dukung Kami", to: "/donate" as const },
 ] as const;
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -134,13 +134,13 @@ export function PublicFooter({
                 <span className="block font-medium text-foreground">Tentang</span>
                 <div className="flex flex-wrap gap-4 sm:flex-col">
                   {FOOTER_ABOUT_ITEMS.map((item) => (
-                    <a
+                    <Link
                       key={item.label}
-                      href={item.href}
+                      to={item.to}
                       className="block text-muted-foreground transition-colors duration-150 hover:text-foreground"
                     >
                       {item.label}
-                    </a>
+                    </Link>
                   ))}
                 </div>
               </div>
