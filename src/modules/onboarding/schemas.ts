@@ -45,6 +45,8 @@ export const registerSaasFormSchema = z.object({
   adminEmail: z.string(),
   adminPassword: z.string(),
   acceptTerms: acceptTermsSchema,
+  website: z.string().max(200).optional(),
+  turnstileToken: z.string().max(4096).optional(),
 });
 
 export function createRegisterSaasFormSchema(isLoggedIn: boolean) {
@@ -86,6 +88,26 @@ export const registerSaasSchema = z.object({
   adminEmail: emailSchema.optional(),
   adminPassword: passwordSchema.optional(),
   acceptTerms: acceptTermsSchema,
+  website: z.string().max(200).optional(),
+  turnstileToken: z.string().max(4096).optional(),
+});
+
+export const resendVerificationSchema = z.object({
+  email: emailSchema,
+});
+
+export const verifyEmailPreviewSchema = z.object({
+  token: z.string().min(1),
+});
+
+export const checkSlugAvailabilitySchema = z.object({
+  token: z.string().min(16),
+  slug: z.string().trim().max(80),
+});
+
+export const completeEmailVerificationSchema = z.object({
+  token: z.string().min(16),
+  slugOverride: z.string().trim().max(64).optional(),
 });
 
 const completeFirstPasswordBaseFields = {

@@ -20,9 +20,13 @@ import {
   updateCredentialPasswordAndRevokeSessions,
 } from "@/lib/auth/credentials";
 import { getAuth } from "@/lib/auth/index";
-import { getEnv, isSaas } from "@/lib/env";
-import { hasPermission } from "@/lib/rbac";
+import { getEnv, getTurnstileSiteKey, isSaas } from "@/lib/env";
+import { hasPermission, ROLE_LABELS } from "@/lib/rbac";
 import { getOptionalSession, requireMosqueAccess } from "@/lib/tenant";
+import {
+  buildSilentPendingResponse,
+  createPendingRegistrationAndSendEmail,
+} from "@/modules/onboarding/verification-service";
 import {
   acceptInvitationSchema,
   createDirectAccountSchema,
@@ -278,6 +282,7 @@ export const getInvitationPreviewFn = createServerFn({ method: "GET" })
       lockedEmail: row.email,
       expiresAt: row.expiresAt.toISOString(),
       mode: getEnv().DEPLOYMENT_MODE,
+      turnstileSiteKey: isSaas() ? getTurnstileSiteKey() : null,
       loggedInUser: session
         ? { id: session.user.id, name: session.user.name, email: session.user.email }
         : null,
@@ -295,6 +300,75 @@ export const acceptInvitationFn = createServerFn({ method: "POST" })
     const headers = new Headers(getRequestHeaders());
     const existingSession = await getOptionalSession(headers);
     const db = getDb();
+
+    if (!existingSession && isSaas()) {
+      if (data.website && data.website.trim().length > 0) {
+        return buildSilentPendingResponse(data.email ?? "", "Idarah");
+      }
+
+      const [invite] = await db
+        .select({
+          id: mosqueInvitations.id,
+          mosqueId: mosqueInvitations.mosqueId,
+          role: mosqueInvitations.role,
+          email: mosqueInvitations.email,
+          mosqueName: mosques.name,
+        })
+        .from(mosqueInvitations)
+        .innerJoin(mosques, eq(mosqueInvitations.mosqueId, mosques.id))
+        .where(
+          and(
+            eq(mosqueInvitations.tokenHash, tokenHash),
+            isNull(mosqueInvitations.usedAt),
+            gt(mosqueInvitations.expiresAt, sql`NOW()`)
+          )
+        )
+        .limit(1);
+
+      if (!invite) {
+        throw new Error("Link undangan tidak valid, sudah dipakai, atau kedaluwarsa.");
+      }
+      if (!data.name || data.name.trim().length < 2) {
+        throw new Error("Nama lengkap wajib diisi.");
+      }
+      const effectiveEmail = invite.email
+        ? normalizeEmail(invite.email)
+        : data.email
+          ? normalizeEmail(data.email)
+          : null;
+      if (!effectiveEmail) throw new Error("Email wajib diisi.");
+      if (!data.password || data.password.length < 8) {
+        throw new Error("Password minimal 8 karakter.");
+      }
+
+      const [dup] = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.email, effectiveEmail))
+        .limit(1);
+      if (dup) {
+        throw new Error(
+          "Email sudah terdaftar. Silakan login terlebih dahulu lalu buka kembali link undangan."
+        );
+      }
+
+      return createPendingRegistrationAndSendEmail({
+        headers,
+        kind: "INVITE_ACCEPT",
+        email: effectiveEmail,
+        name: data.name,
+        password: data.password,
+        mosqueName: invite.mosqueName,
+        roleLabel: ROLE_LABELS[invite.role],
+        turnstileToken: data.turnstileToken,
+        payload: {
+          invitationId: invite.id,
+          mosqueId: invite.mosqueId,
+          mosqueName: invite.mosqueName,
+          role: invite.role,
+        },
+      });
+    }
 
     let createdEmail: string | null = null;
     let createdPassword: string | null = null;
@@ -364,6 +438,7 @@ export const acceptInvitationFn = createServerFn({ method: "POST" })
           name: data.name,
           email: effectiveEmail,
           password: data.password,
+          emailVerified: true,
           mustChangePassword: false,
         });
         targetUserId = newUser.id;
@@ -413,7 +488,10 @@ export const acceptInvitationFn = createServerFn({ method: "POST" })
       });
     }
 
-    return outcome;
+    return {
+      status: "COMPLETED" as const,
+      ...outcome,
+    };
   });
 
 export const createMemberAccountDirectFn = createServerFn({ method: "POST" })
@@ -454,6 +532,7 @@ export const createMemberAccountDirectFn = createServerFn({ method: "POST" })
         name: data.name,
         email,
         password: tempPassword,
+        emailVerified: true,
         mustChangePassword: true,
       });
 
