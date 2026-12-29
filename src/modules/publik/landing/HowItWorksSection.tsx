@@ -86,7 +86,8 @@ export function HowItWorksSection() {
                   Buat Ruang Kerja Masjid
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  Pilih slug publik /[slug] dan aktifkan profil DKM dalam hitungan menit.
+                  Pilih slug publik /[slug], selesaikan verifikasi email, dan aktifkan ruang kerja
+                  DKM dalam hitungan menit.
                 </p>
               </div>
             </div>
@@ -118,18 +119,19 @@ export function HowItWorksSection() {
                     </div>
                     <div className="flex items-center gap-2 text-xs font-medium text-foreground">
                       <span className="font-mono text-[11px] text-muted-foreground">02</span>
-                      <span>Aktif via WhatsApp · Tanpa SMTP</span>
+                      <span>Tautan WhatsApp · Self-Host Tanpa SMTP</span>
                     </div>
                   </div>
                 </div>
               </div>
               <div>
                 <h3 className="font-semibold tracking-tight text-foreground">
-                  Undang Pengurus Tanpa SMTP
+                  Undang Pengurus via Tautan
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  Bagikan tautan undangan lewat WhatsApp atau buat akun sementara sesuai 5 peran
-                  DKM.
+                  Bagikan tautan undangan lewat WhatsApp (dengan verifikasi email untuk akun baru di
+                  SaaS, atau tanpa wajib SMTP di Self-Host) maupun lewat akun kata sandi sementara
+                  sesuai 5 peran DKM.
                 </p>
               </div>
             </div>

@@ -13,7 +13,7 @@ import { completeFirstPasswordChangeFn, getAppBootStateFn } from "@/modules/onbo
 
 export const Route = createFileRoute("/change-password")({
   head: () => ({
-    meta: [{ title: "Ganti Password - Idarah" }],
+    meta: [{ title: "Ganti Kata Sandi - Idarah" }],
   }),
   loader: async () => {
     const boot = await getAppBootStateFn();
@@ -60,7 +60,7 @@ function ChangePasswordPage() {
             await router.navigate({ to: "/app" });
           }
         },
-        { fallbackError: "Gagal mengganti password.", invalidate: false }
+        { fallbackError: "Gagal mengganti kata sandi.", invalidate: false }
       );
     },
   });
@@ -73,11 +73,11 @@ function ChangePasswordPage() {
         </div>
         <div className="space-y-1.5">
           <h1 className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">
-            Wajib Ganti Password
+            Wajib Ganti Kata Sandi
           </h1>
           <p className="text-sm text-muted-foreground">
-            Demi keamanan akun <strong>{email}</strong>, ganti password sementara sebelum mengakses
-            dashboard.
+            Demi keamanan akun <strong>{email}</strong>, ganti kata sandi sementara sebelum
+            mengakses dashboard.
           </p>
         </div>
       </div>
@@ -97,11 +97,11 @@ function ChangePasswordPage() {
               const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
               return (
                 <Field className="gap-2" data-invalid={isInvalid}>
-                  <FieldLabel htmlFor="cp-current">Password Sementara Saat Ini</FieldLabel>
+                  <FieldLabel htmlFor="cp-current">Kata Sandi Sementara Saat Ini</FieldLabel>
                   <Input
                     id="cp-current"
                     type="password"
-                    placeholder="Masukkan password sementara dari Admin"
+                    placeholder="Masukkan kata sandi sementara dari Admin"
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}
@@ -117,7 +117,7 @@ function ChangePasswordPage() {
               const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
               return (
                 <Field className="gap-2" data-invalid={isInvalid}>
-                  <FieldLabel htmlFor="cp-new">Password Baru (min. 8 karakter)</FieldLabel>
+                  <FieldLabel htmlFor="cp-new">Kata Sandi Baru (min. 8 karakter)</FieldLabel>
                   <Input
                     id="cp-new"
                     type="password"
@@ -137,11 +137,11 @@ function ChangePasswordPage() {
               const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
               return (
                 <Field className="gap-2" data-invalid={isInvalid}>
-                  <FieldLabel htmlFor="cp-confirm">Ulangi Password Baru</FieldLabel>
+                  <FieldLabel htmlFor="cp-confirm">Ulangi Kata Sandi Baru</FieldLabel>
                   <Input
                     id="cp-confirm"
                     type="password"
-                    placeholder="Ketik ulang password baru"
+                    placeholder="Ketik ulang kata sandi baru"
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}
@@ -154,7 +154,7 @@ function ChangePasswordPage() {
           </form.Field>
         </FieldGroup>
         <Button type="submit" className="h-11 w-full rounded-full" disabled={busy}>
-          {busy ? "Menyimpan..." : "Simpan Password & Masuk"}
+          {busy ? "Menyimpan..." : "Simpan Kata Sandi & Masuk"}
         </Button>
       </form>
     </AuthEditorialShell>

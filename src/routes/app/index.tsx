@@ -162,7 +162,7 @@ function SaasMosquePicker({ userName, userEmail, memberships }: SaasMosquePicker
           <div className="rounded-xl border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
             <p className="font-medium text-foreground">Belum Tergabung ke Masjid</p>
             <p className="mt-1 leading-relaxed">
-              Daftarkan masjid baru atau buka link undangan dari Admin/Ketua masjid Anda.
+              Daftarkan masjid baru atau buka tautan undangan dari Admin/Ketua masjid Anda.
             </p>
           </div>
           <Button

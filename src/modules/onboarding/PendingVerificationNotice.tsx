@@ -103,7 +103,7 @@ export function PendingVerificationNotice({
           variant="outline"
           className="h-11 w-full rounded-full"
         >
-          Ke Halaman Login
+          Ke Halaman Masuk
         </Button>
       </div>
     </div>

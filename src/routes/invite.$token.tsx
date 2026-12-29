@@ -44,10 +44,10 @@ function InviteAcceptPage() {
   if (preview.status !== "VALID") {
     const message =
       preview.status === "USED"
-        ? "Link undangan ini sudah pernah digunakan."
+        ? "Tautan undangan ini sudah pernah digunakan."
         : preview.status === "EXPIRED"
-          ? "Link undangan ini sudah kedaluwarsa. Minta Admin/Ketua membuat link baru."
-          : "Link undangan tidak ditemukan atau tidak valid.";
+          ? "Tautan undangan ini sudah kedaluwarsa. Minta Admin/Ketua membuat tautan baru."
+          : "Tautan undangan tidak ditemukan atau tidak valid.";
     return (
       <AuthEditorialShell maxWidth="md">
         <div className="flex flex-col items-center gap-4 text-center">
@@ -66,7 +66,7 @@ function InviteAcceptPage() {
             variant="outline"
             className="mt-2 h-11 w-full rounded-full"
           >
-            Ke Halaman Login
+            Ke Halaman Masuk
           </Button>
         </div>
       </AuthEditorialShell>
@@ -312,11 +312,11 @@ function InviteGuestForm({
             const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
             return (
               <Field className="gap-2" data-invalid={isInvalid}>
-                <FieldLabel htmlFor="iv-pw">Password Baru (min. 8 karakter)</FieldLabel>
+                <FieldLabel htmlFor="iv-pw">Kata Sandi Baru (min. 8 karakter)</FieldLabel>
                 <Input
                   id="iv-pw"
                   type="password"
-                  placeholder="Buat password minimal 8 karakter"
+                  placeholder="Buat kata sandi minimal 8 karakter"
                   value={field.state.value}
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}

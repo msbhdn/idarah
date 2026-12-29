@@ -41,7 +41,7 @@ const FAQ_ITEMS = [
   {
     question: "Apakah wajib menyiapkan server email (SMTP)?",
     answer:
-      "Tidak. Pengurus dapat mengundang anggota DKM lain melalui tautan undangan WhatsApp atau membuat akun sementara secara langsung tanpa konfigurasi SMTP.",
+      "Tidak untuk mode Self-Host: pengurus dapat mengundang anggota lewat tautan WhatsApp atau akun kata sandi sementara tanpa konfigurasi SMTP. Pada mode SaaS, tautan undangan dan akun sementara tetap tersedia, sedangkan pendaftaran akun baru dilengkapi verifikasi email otomatis dari platform untuk mencegah spam.",
   },
   {
     question: "Bagaimana pemisahan dana Zakat/Wakaf dengan kas operasional?",
@@ -56,7 +56,7 @@ const FAQ_ITEMS = [
   {
     question: "Bisakah satu pengurus mengelola lebih dari satu masjid?",
     answer:
-      "Bisa. Pada mode SaaS, satu akun dapat tergabung di beberapa ruang kerja masjid dengan isolasi data dan peran yang terpisah di setiap masjid.",
+      "Bisa. Pada mode SaaS, satu akun dapat tergabung hingga maksimal 3 masjid aktif (gabungan masjid yang didaftarkan sendiri maupun lewat undangan) dengan isolasi data dan peran terpisah. Penambahan masjid baru dilakukan dari dalam dashboard oleh akun Admin/Ketua.",
   },
   {
     question: "Apa perbedaan mode SaaS dan Self-Host?",
@@ -105,24 +105,14 @@ export function SaasLandingPage({ user }: { user: { email: string } | null }) {
 
                 <div className="flex flex-wrap items-center gap-3">
                   {user ? (
-                    <>
-                      <Button
-                        render={<Link to="/app" />}
-                        nativeButton={false}
-                        className="h-11 rounded-full px-6"
-                      >
-                        Buka Dashboard
-                        <ArrowRight className="size-4" aria-hidden="true" />
-                      </Button>
-                      <Button
-                        render={<Link to="/register" />}
-                        nativeButton={false}
-                        variant="outline"
-                        className="h-11 rounded-full px-6"
-                      >
-                        Daftar Masjid Baru
-                      </Button>
-                    </>
+                    <Button
+                      render={<Link to="/app" />}
+                      nativeButton={false}
+                      className="h-11 rounded-full px-6"
+                    >
+                      Buka Dashboard
+                      <ArrowRight className="size-4" aria-hidden="true" />
+                    </Button>
                   ) : (
                     <>
                       <Button
@@ -159,7 +149,7 @@ export function SaasLandingPage({ user }: { user: { email: string } | null }) {
                         className="size-4 text-primary dark:text-secondary"
                         aria-hidden="true"
                       />
-                      Undang Pengurus Tanpa SMTP
+                      Verifikasi Email &amp; Tautan Undangan
                     </span>
                     <span className="inline-flex items-center gap-2">
                       <Globe
@@ -196,7 +186,7 @@ export function SaasLandingPage({ user }: { user: { email: string } | null }) {
 
         <HowItWorksSection />
 
-        <ModuleShowcaseSection />
+        <ModuleShowcaseSection isLoggedIn={Boolean(user)} />
 
         <section id="keunggulan" className="border-t border-border py-16 sm:py-24">
           <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[0.82fr_1.18fr] lg:gap-12 lg:px-8">

@@ -36,25 +36,14 @@ export function LandingNavbar({ user }: { user: { email: string } | null }) {
 
           <div className="hidden items-center gap-2 sm:flex">
             {user ? (
-              <>
-                <Button
-                  render={<Link to="/register" />}
-                  nativeButton={false}
-                  variant="ghost"
-                  size="sm"
-                  className="rounded-full"
-                >
-                  Daftar Masjid
-                </Button>
-                <Button
-                  render={<Link to="/app" />}
-                  nativeButton={false}
-                  size="sm"
-                  className="rounded-full px-4"
-                >
-                  Dashboard Saya
-                </Button>
-              </>
+              <Button
+                render={<Link to="/app" />}
+                nativeButton={false}
+                size="sm"
+                className="rounded-full px-4"
+              >
+                Dashboard Saya
+              </Button>
             ) : (
               <>
                 <Button
@@ -116,25 +105,14 @@ export function LandingNavbar({ user }: { user: { email: string } | null }) {
 
             <div className="mt-3 flex flex-col gap-2 border-t border-border pt-3 sm:hidden">
               {user ? (
-                <>
-                  <Button
-                    render={<Link to="/app" />}
-                    nativeButton={false}
-                    className="w-full rounded-full"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    Dashboard Saya
-                  </Button>
-                  <Button
-                    render={<Link to="/register" />}
-                    nativeButton={false}
-                    variant="secondary"
-                    className="w-full rounded-full"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    Daftar Masjid
-                  </Button>
-                </>
+                <Button
+                  render={<Link to="/app" />}
+                  nativeButton={false}
+                  className="w-full rounded-full"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Dashboard Saya
+                </Button>
               ) : (
                 <>
                   <Button

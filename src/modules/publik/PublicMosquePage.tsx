@@ -31,7 +31,7 @@ export function PublicMosquePage({
   ];
 
   const authTo = isLoggedIn ? "/app" : "/login";
-  const authLabel = isLoggedIn ? "Buka Dashboard" : "Login Pengurus";
+  const authLabel = isLoggedIn ? "Buka Dashboard" : "Masuk Pengurus";
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
