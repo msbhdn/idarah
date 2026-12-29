@@ -110,3 +110,147 @@ export interface MonthVerificationSummary {
   monthlyExpense: number;
   lockStatus: PeriodLockStatus | "OPEN";
 }
+
+export interface ReportVerificationSummary {
+  totalPosted: number;
+  verified: number;
+  unverified: number;
+  needsClarification: number;
+}
+
+export interface FridayReportLine {
+  id: string;
+  txNumber: string;
+  txDate: string;
+  type: "INCOME" | "EXPENSE";
+  fundName: string;
+  fundRestrictionType: FundRestrictionType;
+  categoryName: string | null;
+  description: string;
+  counterpartyName: string | null;
+  amount: number;
+  verificationStatus: VerificationStatus;
+}
+
+export interface FundPeriodRow {
+  fundId: string;
+  fundName: string;
+  restrictionType: FundRestrictionType;
+  openingBalance: number;
+  inflows: number;
+  outflows: number;
+  transferIn: number;
+  transferOut: number;
+  transferNet: number;
+  closingBalance: number;
+}
+
+export interface AccountPeriodRow {
+  accountId: string;
+  accountName: string;
+  accountType: FinancialAccountType;
+  openingBalance: number;
+  inflows: number;
+  outflows: number;
+  transferIn: number;
+  transferOut: number;
+  transferNet: number;
+  closingBalance: number;
+}
+
+export interface CategoryPeriodRow {
+  categoryId: string | null;
+  categoryName: string;
+  type: "INCOME" | "EXPENSE";
+  total: number;
+  count: number;
+}
+
+export interface FridayReportData {
+  reportType: "friday";
+  fromDate: string;
+  toDate: string;
+  fridayDate: string;
+  openingBalance: number;
+  totalIncome: number;
+  totalExpense: number;
+  totalTransferCount: number;
+  closingBalance: number;
+  unrestrictedClosing: number;
+  restrictedClosing: number;
+  funds: FundPeriodRow[];
+  transactions: FridayReportLine[];
+  verification: ReportVerificationSummary;
+}
+
+export interface PeriodicReportData {
+  reportType: "monthly" | "annual";
+  fromDate: string;
+  toDate: string;
+  label: string;
+  year: number;
+  month: number | null;
+  openingBalance: number;
+  totalIncome: number;
+  totalExpense: number;
+  netChange: number;
+  closingBalance: number;
+  accounts: AccountPeriodRow[];
+  funds: FundPeriodRow[];
+  categories: CategoryPeriodRow[];
+  verification: ReportVerificationSummary;
+}
+
+export interface Isak35ReportGroup {
+  rows: FundPeriodRow[];
+  openingBalance: number;
+  inflows: number;
+  outflows: number;
+  transferNet: number;
+  closingBalance: number;
+}
+
+export interface Isak35ReportData {
+  reportType: "isak35";
+  fromDate: string;
+  toDate: string;
+  unrestricted: Isak35ReportGroup;
+  restricted: Isak35ReportGroup;
+  grandTotalOpening: number;
+  grandTotalClosing: number;
+  verification: ReportVerificationSummary;
+}
+
+export interface ProkerRealizationRow {
+  workProgramId: string;
+  title: string;
+  departmentId: string;
+  departmentName: string;
+  periodId: string;
+  periodName: string;
+  status: WorkProgramStatus;
+  budgetAmount: number;
+  realizedExpense: number;
+  linkedIncome: number;
+  remainingBudget: number;
+  absorptionPct: number | null;
+  isOverBudget: boolean;
+}
+
+export interface ProkerRealizationReportData {
+  reportType: "proker";
+  boardPeriodId: string | null;
+  periodLabel: string;
+  totalBudget: number;
+  totalRealizedExpense: number;
+  totalLinkedIncome: number;
+  rows: ProkerRealizationRow[];
+}
+
+export type FinanceReportType = "friday" | "monthly" | "annual" | "isak35" | "proker";
+
+export type FinanceReportData =
+  | FridayReportData
+  | PeriodicReportData
+  | Isak35ReportData
+  | ProkerRealizationReportData;

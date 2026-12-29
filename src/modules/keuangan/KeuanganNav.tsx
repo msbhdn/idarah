@@ -8,6 +8,7 @@ const TABS = [
   { key: "akun", label: "Akun Kas" },
   { key: "dana", label: "Pos Dana & Kategori" },
   { key: "tutup-buku", label: "Tutup Buku" },
+  { key: "laporan", label: "Laporan" },
 ] as const;
 
 type KeuanganTabKey = (typeof TABS)[number]["key"];
@@ -18,11 +19,13 @@ const SELF_HOST_TO: Record<
   | "/app/keuangan/akun"
   | "/app/keuangan/dana"
   | "/app/keuangan/tutup-buku"
+  | "/app/keuangan/laporan"
 > = {
   transaksi: "/app/keuangan/transaksi",
   akun: "/app/keuangan/akun",
   dana: "/app/keuangan/dana",
   "tutup-buku": "/app/keuangan/tutup-buku",
+  laporan: "/app/keuangan/laporan",
 };
 
 const SAAS_TO: Record<
@@ -31,11 +34,13 @@ const SAAS_TO: Record<
   | "/app/$slug/keuangan/akun"
   | "/app/$slug/keuangan/dana"
   | "/app/$slug/keuangan/tutup-buku"
+  | "/app/$slug/keuangan/laporan"
 > = {
   transaksi: "/app/$slug/keuangan/transaksi",
   akun: "/app/$slug/keuangan/akun",
   dana: "/app/$slug/keuangan/dana",
   "tutup-buku": "/app/$slug/keuangan/tutup-buku",
+  laporan: "/app/$slug/keuangan/laporan",
 };
 
 const TAB_CLASS =
@@ -50,7 +55,14 @@ function isTabVisible(key: KeuanganTabKey, role: MosqueRole): boolean {
   if (key === "akun" || key === "dana") {
     return hasPermission(role, "finance_master:read");
   }
-  return hasPermission(role, "period_lock:read");
+  if (key === "tutup-buku") {
+    return hasPermission(role, "period_lock:read");
+  }
+  return (
+    hasPermission(role, "finance_report:read") ||
+    hasPermission(role, "finance_report:read_summary") ||
+    hasPermission(role, "finance_report:read_own_program")
+  );
 }
 
 export function KeuanganNav({
