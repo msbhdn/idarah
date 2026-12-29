@@ -7,6 +7,9 @@ const adminNameSchema = z.string().trim().min(2, "Nama admin minimal 2 karakter"
 const guestAdminNameSchema = z.string().trim().min(2, "Nama pengurus minimal 2 karakter").max(100);
 const emailSchema = z.email("Email tidak valid");
 const passwordSchema = z.string().min(8, "Password minimal 8 karakter").max(128);
+const acceptTermsSchema = z.boolean().refine((v) => v === true, {
+  message: "Anda wajib menyetujui Syarat & Ketentuan serta Kebijakan Privasi.",
+});
 
 export const loginFormSchema = z.object({
   email: emailSchema,
@@ -41,6 +44,7 @@ export const registerSaasFormSchema = z.object({
   adminName: z.string().trim().max(100),
   adminEmail: z.string(),
   adminPassword: z.string(),
+  acceptTerms: acceptTermsSchema,
 });
 
 export function createRegisterSaasFormSchema(isLoggedIn: boolean) {
@@ -81,6 +85,7 @@ export const registerSaasSchema = z.object({
   adminName: z.string().trim().max(100).optional(),
   adminEmail: emailSchema.optional(),
   adminPassword: passwordSchema.optional(),
+  acceptTerms: acceptTermsSchema,
 });
 
 const completeFirstPasswordBaseFields = {

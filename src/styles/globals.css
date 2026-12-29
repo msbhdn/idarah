@@ -12,7 +12,7 @@
   --card-foreground: oklch(0.148 0.004 228.8);
   --primary: oklch(0.514 0.222 16.935);
   --primary-foreground: oklch(0.969 0.015 12.422);
-  --secondary: oklch(0.967 0.001 286.375);
+  --secondary: oklch(0.837 0.128 66.29);
   --secondary-foreground: oklch(0.21 0.006 285.885);
   --muted: oklch(0.963 0.002 197.1);
   --muted-foreground: oklch(0.56 0.021 213.5);
@@ -98,6 +98,53 @@
   html {
     @apply font-sans;
     scrollbar-gutter: stable;
+    scroll-padding-top: 4.25rem;
+  }
+}
+
+.bg-dot-grid {
+  background-image: radial-gradient(
+    color-mix(in oklch, var(--foreground) 12%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 18px 18px;
+}
+
+@keyframes word-rotate-slide {
+  0% {
+    transform: translateY(110%);
+    opacity: 0;
+  }
+  6.67%,
+  33.33% {
+    transform: translateY(0%);
+    opacity: 1;
+  }
+  40% {
+    transform: translateY(-110%);
+    opacity: 0;
+  }
+  40.01%,
+  100% {
+    transform: translateY(110%);
+    opacity: 0;
+  }
+}
+
+.animate-word-rotate {
+  animation: word-rotate-slide 7.5s cubic-bezier(0.22, 1, 0.36, 1) infinite backwards;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-word-rotate {
+    animation: none;
+    display: none;
+  }
+  .animate-word-rotate[data-initial="true"] {
+    display: inline;
+    transform: translateY(0);
+    opacity: 1;
   }
 }
 
@@ -110,8 +157,8 @@
   --popover-foreground: oklch(0.987 0.002 197.1);
   --primary: oklch(0.455 0.188 13.697);
   --primary-foreground: oklch(0.969 0.015 12.422);
-  --secondary: oklch(0.274 0.006 286.033);
-  --secondary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.837 0.128 66.29);
+  --secondary-foreground: oklch(0.21 0.006 285.885);
   --muted: oklch(0.275 0.011 216.9);
   --muted-foreground: oklch(0.723 0.014 214.4);
   --accent: oklch(0.275 0.011 216.9);
