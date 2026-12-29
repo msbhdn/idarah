@@ -64,6 +64,7 @@ export interface WorkProgramItem {
   startDate: string | null;
   endDate: string | null;
   budgetAmount: number;
+  realizedAmount: number;
   progressPct: number;
   status: WorkProgramStatus;
   revisionNote: string | null;

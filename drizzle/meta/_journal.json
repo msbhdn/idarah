@@ -15,6 +15,13 @@
       "when": 1797762743550,
       "tag": "0001_late_arachne",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797995635596,
+      "tag": "0002_nifty_sharon_ventura",
+      "breakpoints": true
     }
   ]
 }

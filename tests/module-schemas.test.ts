@@ -18,6 +18,15 @@ import {
   createDirectAccountFormSchema,
   createInvitationFormSchema,
 } from "@/modules/pengurus/schemas";
+import {
+  createAccountFormSchema,
+  createAccountSchema,
+  createTransactionSchema,
+  transactionFormSchema,
+  unlockPeriodFormSchema,
+  verifyTransactionFormSchema,
+  voidTransactionFormSchema,
+} from "@/modules/keuangan/schemas";
 
 describe("kelembagaan schemas", () => {
   test("boardPeriodFormSchema validates date range and name", () => {
@@ -298,6 +307,192 @@ describe("onboarding schemas", () => {
         adminEmail: "baru@masjid.id",
         adminPassword: "password123",
       }).success
+    ).toBe(true);
+  });
+});
+
+describe("keuangan schemas", () => {
+  const uuidA = "11111111-1111-4111-8111-111111111111";
+  const uuidB = "22222222-2222-4222-8222-222222222222";
+  const uuidC = "33333333-3333-4333-8333-333333333333";
+  const uuidD = "44444444-4444-4444-8444-444444444444";
+
+  test("createAccountFormSchema & createAccountSchema validate opening balance rules", () => {
+    expect(
+      createAccountFormSchema.safeParse({
+        name: "Kas Tunai",
+        accountType: "CASH",
+        accountNumber: "",
+        accountHolder: "",
+        openingBalance: 0,
+        openingFundId: "",
+        openingDate: "",
+      }).success
+    ).toBe(true);
+
+    const missingFundAndDate = createAccountFormSchema.safeParse({
+      name: "Bank BSI",
+      accountType: "BANK",
+      accountNumber: "700123456",
+      accountHolder: "DKM Al-Ikhlas",
+      openingBalance: 1_000_000,
+      openingFundId: "",
+      openingDate: "",
+    });
+    expect(missingFundAndDate.success).toBe(false);
+    if (!missingFundAndDate.success) {
+      const paths = missingFundAndDate.error.issues.map((i) => i.path[0]);
+      expect(paths).toContain("openingFundId");
+      expect(paths).toContain("openingDate");
+    }
+
+    expect(
+      createAccountSchema.safeParse({
+        name: "Bank BSI",
+        accountType: "BANK",
+        openingBalance: 500_000,
+        openingFundId: "not-a-uuid",
+        openingDate: "2026-01-01",
+      }).success
+    ).toBe(false);
+
+    expect(
+      createAccountSchema.safeParse({
+        name: "Bank BSI",
+        accountType: "BANK",
+        openingBalance: 500_000,
+        openingFundId: uuidA,
+        openingDate: "2026-01-01",
+      }).success
+    ).toBe(true);
+  });
+
+  test("transactionFormSchema & createTransactionSchema enforce INCOME, EXPENSE, and TRANSFER rules", () => {
+    const formBase = {
+      type: "INCOME" as const,
+      txDate: "2026-06-15",
+      accountId: uuidA,
+      destinationAccountId: "",
+      fundId: uuidB,
+      destinationFundId: "",
+      categoryId: uuidC,
+      amount: 250_000,
+      description: "Infaq Jumat",
+      workProgramId: "",
+      counterpartyName: "Jamaah",
+      restrictionTransferReason: "",
+    };
+
+    expect(transactionFormSchema.safeParse(formBase).success).toBe(true);
+    expect(transactionFormSchema.safeParse({ ...formBase, categoryId: "" }).success).toBe(false);
+    expect(
+      transactionFormSchema.safeParse({ ...formBase, type: "EXPENSE", categoryId: uuidC }).success
+    ).toBe(true);
+
+    expect(
+      transactionFormSchema.safeParse({
+        ...formBase,
+        type: "TRANSFER",
+        categoryId: "",
+        destinationAccountId: uuidA,
+        destinationFundId: uuidB,
+      }).success
+    ).toBe(false);
+
+    expect(
+      transactionFormSchema.safeParse({
+        ...formBase,
+        type: "TRANSFER",
+        categoryId: "",
+        destinationAccountId: uuidD,
+        destinationFundId: uuidB,
+      }).success
+    ).toBe(true);
+
+    expect(
+      createTransactionSchema.safeParse({
+        type: "INCOME",
+        txDate: "2026-06-15",
+        accountId: uuidA,
+        destinationAccountId: uuidD,
+        fundId: uuidB,
+        categoryId: uuidC,
+        amount: 100_000,
+        description: "Infaq",
+      }).success
+    ).toBe(false);
+
+    expect(
+      createTransactionSchema.safeParse({
+        type: "TRANSFER",
+        txDate: "2026-06-15",
+        accountId: uuidA,
+        destinationAccountId: uuidD,
+        fundId: uuidB,
+        destinationFundId: uuidB,
+        categoryId: uuidC,
+        amount: 100_000,
+        description: "Setor kas",
+      }).success
+    ).toBe(false);
+
+    expect(
+      createTransactionSchema.safeParse({
+        type: "TRANSFER",
+        txDate: "2026-06-15",
+        accountId: uuidA,
+        destinationAccountId: uuidD,
+        fundId: uuidB,
+        destinationFundId: uuidB,
+        workProgramId: uuidC,
+        amount: 100_000,
+        description: "Setor kas",
+      }).success
+    ).toBe(false);
+
+    expect(
+      createTransactionSchema.safeParse({
+        type: "TRANSFER",
+        txDate: "2026-06-15",
+        accountId: uuidA,
+        destinationAccountId: uuidD,
+        fundId: uuidB,
+        destinationFundId: uuidB,
+        amount: 100_000,
+        description: "Setor kas ke bank",
+      }).success
+    ).toBe(true);
+  });
+
+  test("voidTransactionFormSchema, verifyTransactionFormSchema, and unlockPeriodFormSchema", () => {
+    expect(voidTransactionFormSchema.safeParse({ reason: " ab " }).success).toBe(false);
+    expect(voidTransactionFormSchema.safeParse({ reason: "Salah input nominal" }).success).toBe(
+      true
+    );
+
+    expect(
+      verifyTransactionFormSchema.safeParse({ verificationStatus: "VERIFIED", note: "" }).success
+    ).toBe(true);
+
+    const needsClarification = verifyTransactionFormSchema.safeParse({
+      verificationStatus: "NEEDS_CLARIFICATION",
+      note: "ok",
+    });
+    expect(needsClarification.success).toBe(false);
+    if (!needsClarification.success) {
+      expect(needsClarification.error.issues[0]?.path).toEqual(["note"]);
+    }
+
+    expect(
+      verifyTransactionFormSchema.safeParse({
+        verificationStatus: "NEEDS_CLARIFICATION",
+        note: "Lampiran nota kurang jelas",
+      }).success
+    ).toBe(true);
+
+    expect(unlockPeriodFormSchema.safeParse({ reason: "1234" }).success).toBe(false);
+    expect(
+      unlockPeriodFormSchema.safeParse({ reason: "Ada koreksi transaksi akhir bulan" }).success
     ).toBe(true);
   });
 });

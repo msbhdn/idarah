@@ -102,6 +102,10 @@ export function ProkerPage({
   const totalBudget = filtered
     .filter((p) => p.status !== "CANCELLED")
     .reduce((acc, p) => acc + p.budgetAmount, 0);
+  const totalRealized = filtered
+    .filter((p) => p.status !== "CANCELLED")
+    .reduce((acc, p) => acc + p.realizedAmount, 0);
+  const isTotalOverBudget = totalBudget > 0 && totalRealized > totalBudget;
   const submittedCount = filtered.filter((p) => p.status === "SUBMITTED").length;
   const activeOrDoneCount = filtered.filter(
     (p) => p.status === "IN_PROGRESS" || p.status === "COMPLETED"
@@ -145,6 +149,13 @@ export function ProkerPage({
           <CardHeader className="pb-2">
             <CardDescription>Total Estimasi RAB</CardDescription>
             <CardTitle className="text-xl">{formatRupiah(totalBudget)}</CardTitle>
+            <p
+              className={`text-xs ${
+                isTotalOverBudget ? "font-medium text-destructive" : "text-muted-foreground"
+              }`}
+            >
+              Realisasi: {formatRupiah(totalRealized)}
+            </p>
           </CardHeader>
         </Card>
         <Card>
