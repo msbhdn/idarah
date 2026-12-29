@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Globe, MessageSquare, Plus, ShieldCheck } from "lucide-react";
 import ctaBackgroundImage from "@/assets/rafael-peier-bjrTidJ7C0g-unsplash.webp";
+import { BismillahCalligraphy } from "@/components/bismillah-calligraphy";
 import { PublicFooter } from "@/components/layout/PublicChrome";
 import { Button } from "@/components/ui/button";
 import { PublicMosquePreviewCard } from "@/modules/onboarding/AuthShowcasePanels";
@@ -75,7 +76,10 @@ export function SaasLandingPage({ user }: { user: { email: string } | null }) {
           <div className="relative py-8 sm:py-20 lg:py-28">
             <div className="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
               <div className="lg:w-1/2 lg:pr-10">
-                <h1 className="mt-5 max-w-xl text-4xl font-bold leading-[1.08] tracking-tight text-balance sm:text-5xl lg:text-[3.35rem]">
+                <div className="mt-2 inline-flex items-center text-secondary">
+                  <BismillahCalligraphy className="h-9 max-w-full w-auto sm:h-11" />
+                </div>
+                <h1 className="mt-4 max-w-xl text-4xl font-bold leading-[1.08] tracking-tight text-balance sm:text-5xl lg:text-[3.35rem]">
                   Tata kelola masjid yang{" "}
                   <span className="sr-only">tertib, amanah, dan transparan.</span>
                   <span
