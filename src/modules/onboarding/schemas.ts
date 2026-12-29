@@ -101,7 +101,7 @@ export const verifyEmailPreviewSchema = z.object({
 });
 
 export const checkSlugAvailabilitySchema = z.object({
-  token: z.string().min(16),
+  token: z.string().min(16).optional(),
   slug: z.string().trim().max(80),
 });
 

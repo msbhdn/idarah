@@ -42,6 +42,30 @@ export const slugCheckIpLimiter = createRateLimiter({
   maxRequests: 30,
 });
 
+export const publicSlugCheckIpLimiter = createRateLimiter({
+  prefix: "register-slug-check:ip",
+  windowMs: 60 * 1000,
+  maxRequests: 20,
+});
+
+export const authSlugCheckUserLimiter = createRateLimiter({
+  prefix: "register-slug-check:user",
+  windowMs: 60 * 1000,
+  maxRequests: 30,
+});
+
+export const addMosqueUserLimiter = createRateLimiter({
+  prefix: "add-mosque:user",
+  windowMs: 60 * 60 * 1000,
+  maxRequests: 5,
+});
+
+export const addMosqueIpLimiter = createRateLimiter({
+  prefix: "add-mosque:ip",
+  windowMs: 60 * 60 * 1000,
+  maxRequests: 10,
+});
+
 /** Respons standar setelah pendaftaran tamu masuk antrean verifikasi email. */
 export interface PendingVerificationResponse {
   status: "PENDING_VERIFICATION";
