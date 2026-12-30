@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import type { z } from "zod";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { TurnstileWidget } from "@/components/turnstile-widget";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { toast } from "@/components/ui/toast";
 import { useServerAction } from "@/hooks/use-server-action";
 import { formatDate } from "@/lib/format";
 import {
@@ -20,6 +21,7 @@ export interface DonateCommentsSectionProps {
   initialComments: PublicSupportComment[];
   initialHasMore: boolean;
   initialTotalCount: number;
+  turnstileSiteKey?: string | null;
 }
 
 /** Form kirim dan daftar komentar/doa publik pada halaman /donate. */
@@ -27,14 +29,15 @@ export function DonateCommentsSection({
   initialComments,
   initialHasMore,
   initialTotalCount,
+  turnstileSiteKey = null,
 }: DonateCommentsSectionProps) {
   const [comments, setComments] = useState<PublicSupportComment[]>(initialComments);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [totalCount, setTotalCount] = useState(initialTotalCount);
-  const [submittedNotice, setSubmittedNotice] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
-  const { busy, error, run } = useServerAction();
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const { busy, run } = useServerAction();
 
   const defaultValues: z.input<typeof supportCommentFormSchema> = {
     authorName: "",
@@ -49,14 +52,19 @@ export function DonateCommentsSection({
       onSubmit: supportCommentFormSchema,
     },
     onSubmit: async ({ value }) => {
-      setSubmittedNotice(false);
       const res = await run(
         () =>
           createSupportCommentFn({
-            data: value,
+            data: {
+              ...value,
+              turnstileToken: turnstileToken || undefined,
+            },
           }),
         { fallbackError: "Gagal mengirim komentar. Silakan coba lagi.", invalidate: false }
       );
+      if (turnstileSiteKey) {
+        setTurnstileResetKey((prev) => prev + 1);
+      }
       if (res.ok) {
         const created = res.data.comment;
         if (created) {
@@ -64,13 +72,23 @@ export function DonateCommentsSection({
           setTotalCount((prev) => prev + 1);
         }
         form.reset();
-        setSubmittedNotice(true);
+        toast.add({
+          type: "success",
+          title: "Komentar terkirim",
+          description: "Terima kasih, komentar dan doa Anda telah ditampilkan.",
+        });
+        return;
       }
+
+      toast.add({
+        type: "error",
+        title: "Gagal mengirim komentar",
+        description: res.error,
+      });
     },
   });
 
   async function handleLoadMore() {
-    setLoadMoreError(null);
     setLoadingMore(true);
     try {
       const next = await listSupportCommentsFn({
@@ -86,9 +104,12 @@ export function DonateCommentsSection({
       });
       setHasMore(next.hasMore);
     } catch (err) {
-      setLoadMoreError(
-        err instanceof Error && err.message ? err.message : "Gagal memuat komentar berikutnya."
-      );
+      toast.add({
+        type: "error",
+        title: "Gagal memuat komentar",
+        description:
+          err instanceof Error && err.message ? err.message : "Gagal memuat komentar berikutnya.",
+      });
     } finally {
       setLoadingMore(false);
     }
@@ -112,20 +133,6 @@ export function DonateCommentsSection({
         }}
         className="space-y-4"
       >
-        {error && (
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-
-        {submittedNotice && (
-          <Alert>
-            <AlertDescription>
-              Terima kasih, komentar dan doa Anda telah ditampilkan.
-            </AlertDescription>
-          </Alert>
-        )}
-
         <FieldGroup className="gap-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <form.Field name="authorName">
@@ -218,10 +225,23 @@ export function DonateCommentsSection({
               </div>
             )}
           </form.Field>
+
+          {turnstileSiteKey && (
+            <TurnstileWidget
+              siteKey={turnstileSiteKey}
+              resetKey={turnstileResetKey}
+              onTokenChange={setTurnstileToken}
+              className="justify-start"
+            />
+          )}
         </FieldGroup>
 
         <div>
-          <Button type="submit" disabled={busy} className="rounded-full px-6">
+          <Button
+            type="submit"
+            disabled={busy || (Boolean(turnstileSiteKey) && !turnstileToken)}
+            className="rounded-full px-6"
+          >
             {busy ? "Mengirim..." : "Kirim Komentar"}
           </Button>
         </div>
@@ -254,12 +274,6 @@ export function DonateCommentsSection({
               </li>
             ))}
           </ul>
-        )}
-
-        {loadMoreError && (
-          <Alert variant="destructive">
-            <AlertDescription>{loadMoreError}</AlertDescription>
-          </Alert>
         )}
 
         {hasMore && (

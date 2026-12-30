@@ -1,7 +1,9 @@
 import { useForm } from "@tanstack/react-form";
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
+import { useState } from "react";
 import type { z } from "zod";
 import { AuthSplitLayout } from "@/components/layout/PublicChrome";
+import { TurnstileWidget } from "@/components/turnstile-widget";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -10,14 +12,14 @@ import { useServerAction } from "@/hooks/use-server-action";
 import { authClient } from "@/lib/auth/client";
 import { LoginShowcasePanel } from "@/modules/onboarding/AuthShowcasePanels";
 import { loginFormSchema } from "@/modules/onboarding/schemas";
-import { getAppBootStateFn } from "@/modules/onboarding/server";
+import { getAppBootStateFn, getPublicAuthConfigFn } from "@/modules/onboarding/server";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [{ title: "Masuk Pengurus - Idarah" }],
   }),
   loader: async () => {
-    const boot = await getAppBootStateFn();
+    const [boot, authConfig] = await Promise.all([getAppBootStateFn(), getPublicAuthConfigFn()]);
     if (boot.mode === "self-host" && !boot.initialized) {
       throw redirect({ to: "/setup" });
     }
@@ -36,15 +38,17 @@ export const Route = createFileRoute("/login")({
       }
       throw redirect({ to: "/app" });
     }
-    return { mode: boot.mode };
+    return { mode: boot.mode, turnstileSiteKey: authConfig.turnstileSiteKey };
   },
   component: LoginPage,
 });
 
 function LoginPage() {
-  const { mode } = Route.useLoaderData();
+  const { mode, turnstileSiteKey } = Route.useLoaderData();
   const router = useRouter();
   const { busy, error, run } = useServerAction();
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   const defaultValues: z.input<typeof loginFormSchema> = {
     email: "",
@@ -57,11 +61,14 @@ function LoginPage() {
       onSubmit: loginFormSchema,
     },
     onSubmit: async ({ value }) => {
-      await run(
+      const outcome = await run(
         async () => {
           const res = await authClient.signIn.email({
             email: value.email.trim().toLowerCase(),
             password: value.password,
+            fetchOptions: turnstileToken
+              ? { headers: { "x-captcha-response": turnstileToken } }
+              : undefined,
           });
           if (res.error) {
             throw new Error(res.error.message || "Email atau kata sandi salah.");
@@ -80,6 +87,9 @@ function LoginPage() {
         },
         { fallbackError: "Gagal masuk.", invalidate: false }
       );
+      if (!outcome.ok && turnstileSiteKey) {
+        setTurnstileResetKey((prev) => prev + 1);
+      }
     },
   });
 
@@ -144,8 +154,19 @@ function LoginPage() {
               );
             }}
           </form.Field>
+          {turnstileSiteKey && (
+            <TurnstileWidget
+              siteKey={turnstileSiteKey}
+              resetKey={turnstileResetKey}
+              onTokenChange={setTurnstileToken}
+            />
+          )}
         </FieldGroup>
-        <Button type="submit" className="h-11 w-full rounded-full" disabled={busy}>
+        <Button
+          type="submit"
+          className="h-11 w-full rounded-full"
+          disabled={busy || (Boolean(turnstileSiteKey) && !turnstileToken)}
+        >
           {busy ? "Memeriksa..." : "Masuk"}
         </Button>
       </form>

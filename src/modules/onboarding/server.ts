@@ -96,7 +96,7 @@ function isUniqueConstraintError(err: unknown, targetHint?: string): boolean {
 
 export const getPublicAuthConfigFn = createServerFn({ method: "GET" }).handler(async () => {
   return {
-    turnstileSiteKey: isSaas() ? getTurnstileSiteKey() : null,
+    turnstileSiteKey: getTurnstileSiteKey(),
   };
 });
 

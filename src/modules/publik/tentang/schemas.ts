@@ -19,6 +19,7 @@ export const supportCommentFormSchema = z.object({
     .min(5, "Komentar minimal 5 karakter.")
     .max(1000, "Komentar maksimal 1000 karakter."),
   website: z.string().max(200),
+  turnstileToken: z.string().max(4096).optional(),
 });
 
 export const listSupportCommentsInputSchema = z.object({

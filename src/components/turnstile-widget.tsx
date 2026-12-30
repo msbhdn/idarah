@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { cn } from "@/lib/utils";
 
 interface TurnstileApi {
   render(
@@ -65,12 +66,18 @@ export interface TurnstileWidgetProps {
   siteKey: string | null;
   resetKey?: number;
   onTokenChange: (token: string) => void;
+  className?: string;
 }
 
 /**
  * Widget Cloudflare Turnstile opsional. Tidak merender apa pun bila `siteKey` kosong.
  */
-export function TurnstileWidget({ siteKey, resetKey = 0, onTokenChange }: TurnstileWidgetProps) {
+export function TurnstileWidget({
+  siteKey,
+  resetKey = 0,
+  onTokenChange,
+  className,
+}: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<string | null>(null);
   const onTokenChangeRef = useRef(onTokenChange);
@@ -119,5 +126,5 @@ export function TurnstileWidget({ siteKey, resetKey = 0, onTokenChange }: Turnst
   }, [siteKey, resetKey]);
 
   if (!siteKey) return null;
-  return <div ref={containerRef} className="flex min-h-[65px] justify-center" />;
+  return <div ref={containerRef} className={cn("flex min-h-16.25 justify-center", className)} />;
 }

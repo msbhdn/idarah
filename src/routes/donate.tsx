@@ -29,7 +29,7 @@ export const Route = createFileRoute("/donate")({
 });
 
 function DonatePage() {
-  const { saweriaUrl, comments, hasMore, totalCount } = Route.useLoaderData();
+  const { saweriaUrl, comments, hasMore, totalCount, turnstileSiteKey } = Route.useLoaderData();
 
   return (
     <PublicEditorialLayout
@@ -71,6 +71,7 @@ function DonatePage() {
         initialComments={comments}
         initialHasMore={hasMore}
         initialTotalCount={totalCount}
+        turnstileSiteKey={turnstileSiteKey}
       />
     </PublicEditorialLayout>
   );

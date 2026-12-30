@@ -19,8 +19,21 @@ describe("supportCommentFormSchema", () => {
         authorEmail: "ahmad@example.com",
         body: "Sangat membantu pengurus DKM kami.",
         website: "",
+        turnstileToken: "cf-token-123",
       }).success
     ).toBe(true);
+  });
+
+  test("rejects overly long turnstileToken", () => {
+    expect(
+      supportCommentFormSchema.safeParse({
+        authorName: "Ahmad",
+        authorEmail: "",
+        body: "Semoga berkah selalu.",
+        website: "",
+        turnstileToken: "t".repeat(4097),
+      }).success
+    ).toBe(false);
   });
 
   test("rejects invalid email, too-short name/body, and overly long body", () => {

@@ -3,7 +3,8 @@ import { getRequestHeaders } from "@tanstack/react-start/server";
 import { count, desc, eq } from "drizzle-orm";
 import { getDb } from "@/db/index";
 import { supportComments } from "@/db/schema/core";
-import { getEnv } from "@/lib/env";
+import { verifyTurnstileToken } from "@/lib/anti-spam";
+import { getEnv, getTurnstileSiteKey } from "@/lib/env";
 import { createRateLimiter, extractClientIp } from "@/lib/rate-limit";
 import {
   listSupportCommentsInputSchema,
@@ -64,6 +65,7 @@ export const getDonatePageDataFn = createServerFn({ method: "GET" }).handler(asy
     comments: initial.comments,
     hasMore: initial.hasMore,
     totalCount: Number(countRows[0]?.value ?? 0),
+    turnstileSiteKey: getTurnstileSiteKey(),
   };
 });
 
@@ -85,6 +87,11 @@ export const createSupportCommentFn = createServerFn({ method: "POST" })
       throw new Error(
         "Terlalu banyak kiriman dalam waktu singkat. Silakan coba beberapa saat lagi."
       );
+    }
+
+    const turnstile = await verifyTurnstileToken(data.turnstileToken, clientIp);
+    if (!turnstile.ok) {
+      throw new Error(turnstile.message ?? "Verifikasi keamanan gagal.");
     }
 
     const db = getDb();

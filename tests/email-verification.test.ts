@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { isDisposableEmail, parseBlockedDomainsEnv, verifyTurnstileToken } from "@/lib/anti-spam";
+import {
+  isDisposableEmail,
+  parseBlockedDomainsEnv,
+  verifyLoginTurnstileRequest,
+  verifyTurnstileToken,
+} from "@/lib/anti-spam";
 import { signBetterAuthCookieValue } from "@/lib/auth/session";
 import { buildVerificationEmail } from "@/lib/email/templates";
 import { canUserCreateAdditionalMosque, MAX_ACTIVE_MOSQUES_PER_USER } from "@/lib/mosque-quota";
@@ -102,6 +107,82 @@ describe("verifyTurnstileToken", () => {
       fetchImpl: failFetch,
     });
     expect(failRes.ok).toBe(false);
+  });
+});
+
+describe("verifyLoginTurnstileRequest", () => {
+  test("skips non-login POST endpoints even when Turnstile is configured", async () => {
+    const req = new Request("https://idarah.id/api/auth/sign-out", { method: "POST" });
+    const res = await verifyLoginTurnstileRequest(req, {
+      siteKey: "site",
+      secretKey: "secret",
+    });
+    expect(res).toBeNull();
+  });
+
+  test("bypasses login verification when Turnstile keys are not configured", async () => {
+    const req = new Request("https://idarah.id/api/auth/sign-in/email", { method: "POST" });
+    const res = await verifyLoginTurnstileRequest(req, {
+      siteKey: undefined,
+      secretKey: undefined,
+    });
+    expect(res).toBeNull();
+  });
+
+  test("returns 400 JSON when header is missing or rejected", async () => {
+    const missingReq = new Request("https://idarah.id/api/auth/sign-in/email", { method: "POST" });
+    const missingRes = await verifyLoginTurnstileRequest(missingReq, {
+      siteKey: "site",
+      secretKey: "secret",
+    });
+    expect(missingRes?.status).toBe(400);
+    expect(await missingRes?.json()).toMatchObject({
+      code: "CAPTCHA_VERIFICATION_FAILED",
+      message: expect.any(String),
+    });
+
+    const failFetch = (async () =>
+      new Response(JSON.stringify({ success: false }), {
+        status: 200,
+      })) as unknown as typeof fetch;
+    const badReq = new Request("https://idarah.id/api/auth/sign-in/email", {
+      method: "POST",
+      headers: { "x-captcha-response": "bad-token" },
+    });
+    const badRes = await verifyLoginTurnstileRequest(badReq, {
+      siteKey: "site",
+      secretKey: "secret",
+      fetchImpl: failFetch,
+    });
+    expect(badRes?.status).toBe(400);
+    expect(await badRes?.json()).toMatchObject({
+      code: "CAPTCHA_VERIFICATION_FAILED",
+      message: expect.any(String),
+    });
+  });
+
+  test("returns null and forwards client IP when token is valid", async () => {
+    let capturedBody = "";
+    const okFetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+      capturedBody = String(init?.body ?? "");
+      return new Response(JSON.stringify({ success: true }), { status: 200 });
+    }) as unknown as typeof fetch;
+
+    const req = new Request("https://idarah.id/api/auth/sign-in/email", {
+      method: "POST",
+      headers: {
+        "x-captcha-response": "valid-token",
+        "x-forwarded-for": "203.0.113.10, 10.0.0.1",
+      },
+    });
+    const res = await verifyLoginTurnstileRequest(req, {
+      siteKey: "site",
+      secretKey: "secret",
+      fetchImpl: okFetch,
+    });
+    expect(res).toBeNull();
+    expect(capturedBody).toContain("response=valid-token");
+    expect(capturedBody).toContain("remoteip=203.0.113.10");
   });
 });
 
