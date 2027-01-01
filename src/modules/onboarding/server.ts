@@ -1,13 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
-import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db/index";
 import {
   mosqueInvitations,
   mosqueMembers,
   mosques,
+  pendingEmailChanges,
   pendingRegistrations,
+  sessions,
   users,
   type PendingDirectCreatePayload,
   type PendingInviteAcceptPayload,
@@ -129,6 +131,7 @@ export const getAppBootStateFn = createServerFn({ method: "GET" }).handler(async
           id: session.user.id,
           name: session.user.name,
           email: session.user.email,
+          image: session.user.image ?? null,
           emailVerified: Boolean(session.user.emailVerified),
           mustChangePassword,
         }
@@ -515,7 +518,43 @@ export const getEmailVerificationPreviewFn = createServerFn({ method: "GET" })
       .limit(1);
 
     if (!pending) {
-      return { status: "INVALID" as const };
+      const [emailChange] = await db
+        .select({
+          userId: pendingEmailChanges.userId,
+          newEmail: pendingEmailChanges.newEmail,
+          expiresAt: pendingEmailChanges.expiresAt,
+          userName: users.name,
+          currentEmail: users.email,
+        })
+        .from(pendingEmailChanges)
+        .innerJoin(users, eq(pendingEmailChanges.userId, users.id))
+        .where(eq(pendingEmailChanges.tokenHash, tokenHash))
+        .limit(1);
+
+      if (!emailChange) {
+        return { status: "INVALID" as const };
+      }
+      if (emailChange.expiresAt.getTime() <= Date.now()) {
+        return { status: "EXPIRED" as const, kind: "EMAIL_CHANGE" as const };
+      }
+
+      const [taken] = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(and(eq(users.email, emailChange.newEmail), ne(users.id, emailChange.userId)))
+        .limit(1);
+      if (taken) {
+        return { status: "EMAIL_TAKEN" as const, newEmail: emailChange.newEmail };
+      }
+
+      return {
+        status: "VALID" as const,
+        kind: "EMAIL_CHANGE" as const,
+        name: emailChange.userName,
+        currentEmail: emailChange.currentEmail,
+        newEmail: emailChange.newEmail,
+        expiresAt: emailChange.expiresAt.toISOString(),
+      };
     }
     if (pending.expiresAt.getTime() <= Date.now()) {
       return { status: "EXPIRED" as const, kind: pending.kind };
@@ -711,16 +750,24 @@ export const completeEmailVerificationFn = createServerFn({ method: "POST" })
 
     const tokenHash = await hashToken(data.token);
     const headers = new Headers(getRequestHeaders());
+    const currentSession = await getOptionalSession(headers);
     const db = getDb();
 
     type Outcome =
-      | { ok: true; userId: string; mosqueSlug: string }
+      | { ok: true; kind: "REGISTRATION"; userId: string; mosqueSlug: string }
+      | {
+          ok: true;
+          kind: "EMAIL_CHANGE";
+          isLoggedInSameUser: boolean;
+          redirectSlug: string | null;
+        }
       | {
           ok: false;
           code:
             | "INVALID"
             | "EXPIRED"
             | "ALREADY_REGISTERED"
+            | "EMAIL_TAKEN"
             | "INVITE_UNAVAILABLE"
             | "INVALID_SLUG"
             | "SLUG_TAKEN"
@@ -728,6 +775,7 @@ export const completeEmailVerificationFn = createServerFn({ method: "POST" })
           message: string;
         };
 
+    let attemptedEmailChange = false;
     let outcome: Outcome;
     try {
       outcome = await db.transaction(async (tx): Promise<Outcome> => {
@@ -739,10 +787,107 @@ export const completeEmailVerificationFn = createServerFn({ method: "POST" })
           .limit(1);
 
         if (!pending) {
+          const [emailChange] = await tx
+            .select()
+            .from(pendingEmailChanges)
+            .where(eq(pendingEmailChanges.tokenHash, tokenHash))
+            .for("update")
+            .limit(1);
+
+          if (!emailChange) {
+            return {
+              ok: false,
+              code: "INVALID",
+              message: "Tautan verifikasi tidak ditemukan atau sudah digunakan.",
+            };
+          }
+
+          attemptedEmailChange = true;
+
+          if (emailChange.expiresAt.getTime() <= Date.now()) {
+            await tx.delete(pendingEmailChanges).where(eq(pendingEmailChanges.id, emailChange.id));
+            return {
+              ok: false,
+              code: "EXPIRED",
+              message:
+                "Tautan verifikasi perubahan email sudah kedaluwarsa. Silakan ajukan ulang dari halaman Profil Saya.",
+            };
+          }
+
+          const [lockedUser] = await tx
+            .select({ id: users.id, email: users.email })
+            .from(users)
+            .where(eq(users.id, emailChange.userId))
+            .for("update")
+            .limit(1);
+
+          if (!lockedUser) {
+            await tx.delete(pendingEmailChanges).where(eq(pendingEmailChanges.id, emailChange.id));
+            return {
+              ok: false,
+              code: "INVALID",
+              message: "Akun pengguna tidak ditemukan.",
+            };
+          }
+
+          const [taken] = await tx
+            .select({ id: users.id })
+            .from(users)
+            .where(and(eq(users.email, emailChange.newEmail), ne(users.id, emailChange.userId)))
+            .limit(1);
+
+          if (taken) {
+            await tx.delete(pendingEmailChanges).where(eq(pendingEmailChanges.id, emailChange.id));
+            return {
+              ok: false,
+              code: "EMAIL_TAKEN",
+              message: "Alamat email baru sudah digunakan oleh akun lain.",
+            };
+          }
+
+          const now = new Date();
+          await tx
+            .update(users)
+            .set({
+              email: emailChange.newEmail,
+              emailVerified: true,
+              updatedAt: now,
+            })
+            .where(eq(users.id, emailChange.userId));
+
+          const isLoggedInSameUser = currentSession?.user.id === emailChange.userId;
+          if (isLoggedInSameUser) {
+            await tx
+              .delete(sessions)
+              .where(
+                and(
+                  eq(sessions.userId, emailChange.userId),
+                  ne(sessions.id, currentSession.session.id)
+                )
+              );
+          } else {
+            await tx.delete(sessions).where(eq(sessions.userId, emailChange.userId));
+          }
+
+          const activeMemberships = await getUserActiveMemberships(emailChange.userId, tx);
+          for (const m of activeMemberships) {
+            await auditService.record(tx, {
+              mosqueId: m.mosqueId,
+              actorUserId: emailChange.userId,
+              action: "EMAIL_CHANGED",
+              entityType: "USER",
+              entityId: emailChange.userId,
+              beforeData: { email: lockedUser.email },
+              afterData: { email: emailChange.newEmail },
+            });
+          }
+
+          await tx.delete(pendingEmailChanges).where(eq(pendingEmailChanges.id, emailChange.id));
           return {
-            ok: false,
-            code: "INVALID",
-            message: "Tautan verifikasi tidak ditemukan atau sudah digunakan.",
+            ok: true,
+            kind: "EMAIL_CHANGE",
+            isLoggedInSameUser,
+            redirectSlug: activeMemberships[0]?.mosqueSlug ?? null,
           };
         }
 
@@ -857,7 +1002,7 @@ export const completeEmailVerificationFn = createServerFn({ method: "POST" })
           });
 
           await tx.delete(pendingRegistrations).where(eq(pendingRegistrations.id, pending.id));
-          return { ok: true, userId: user.id, mosqueSlug: mosque.slug };
+          return { ok: true, kind: "REGISTRATION", userId: user.id, mosqueSlug: mosque.slug };
         } else if (pending.kind === "INVITE_ACCEPT") {
           if (!pending.passwordHash) {
             return {
@@ -946,7 +1091,7 @@ export const completeEmailVerificationFn = createServerFn({ method: "POST" })
           });
 
           await tx.delete(pendingRegistrations).where(eq(pendingRegistrations.id, pending.id));
-          return { ok: true, userId: newUser.id, mosqueSlug: mosque.slug };
+          return { ok: true, kind: "REGISTRATION", userId: newUser.id, mosqueSlug: mosque.slug };
         } else if (pending.kind === "DIRECT_CREATE") {
           const password = data.password ?? "";
           if (password.length < 8 || password.length > 128) {
@@ -1021,7 +1166,7 @@ export const completeEmailVerificationFn = createServerFn({ method: "POST" })
           });
 
           await tx.delete(pendingRegistrations).where(eq(pendingRegistrations.id, pending.id));
-          return { ok: true, userId: newUser.id, mosqueSlug: mosque.slug };
+          return { ok: true, kind: "REGISTRATION", userId: newUser.id, mosqueSlug: mosque.slug };
         }
 
         return {
@@ -1039,6 +1184,13 @@ export const completeEmailVerificationFn = createServerFn({ method: "POST" })
         };
       }
       if (isUniqueConstraintError(err, "users_email")) {
+        if (attemptedEmailChange) {
+          return {
+            ok: false as const,
+            code: "EMAIL_TAKEN" as const,
+            message: "Alamat email baru sudah digunakan oleh akun lain.",
+          };
+        }
         return {
           ok: false as const,
           code: "ALREADY_REGISTERED" as const,
@@ -1052,9 +1204,19 @@ export const completeEmailVerificationFn = createServerFn({ method: "POST" })
       return outcome;
     }
 
+    if (outcome.kind === "EMAIL_CHANGE") {
+      return {
+        ok: true as const,
+        kind: "EMAIL_CHANGE" as const,
+        isLoggedInSameUser: outcome.isLoggedInSameUser,
+        redirectSlug: outcome.redirectSlug,
+      };
+    }
+
     await createAuthenticatedSessionCookie(outcome.userId, headers);
     return {
       ok: true as const,
+      kind: "REGISTRATION" as const,
       mosqueSlug: outcome.mosqueSlug,
     };
   });
