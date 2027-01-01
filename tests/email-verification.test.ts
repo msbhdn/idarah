@@ -62,6 +62,29 @@ describe("buildVerificationEmail", () => {
     expect(email.text).toContain("Bendahara");
     expect(email.html).toContain("<strong>Bendahara</strong>");
   });
+
+  test("builds escaped Indonesian email for DIRECT_CREATE with role label and 1 jam expiry", () => {
+    const email = buildVerificationEmail({
+      recipientName: "Budi",
+      verifyUrl: "https://idarah.id/verify-email?token=direct123",
+      kind: "DIRECT_CREATE",
+      mosqueName: "Masjid Al-Ikhlas & Co",
+      roleLabel: "Sekretaris <Admin>",
+      expiresInMinutes: 60,
+    });
+
+    expect(email.subject).toBe("Verifikasi Email - Akun Pengurus Masjid Al-Ikhlas & Co");
+    expect(email.text).toContain("Admin Masjid Al-Ikhlas & Co");
+    expect(email.text).toContain("Sekretaris <Admin>");
+    expect(email.text).toContain("mengatur kata sandi akun Anda");
+    expect(email.text).toContain("1 jam");
+    expect(email.html).toContain("<strong>Masjid Al-Ikhlas &amp; Co</strong>");
+    expect(email.html).toContain("<strong>Sekretaris &lt;Admin&gt;</strong>");
+    expect(email.html).not.toContain("<Admin>");
+    expect(email.subject).not.toContain("\u2014");
+    expect(email.html).not.toContain("\u2014");
+    expect(email.text).not.toContain("\u2014");
+  });
 });
 
 describe("verifyTurnstileToken", () => {

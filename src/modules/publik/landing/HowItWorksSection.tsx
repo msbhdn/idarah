@@ -56,10 +56,8 @@ export function HowItWorksSection() {
                       <div className="flex gap-2 rounded-md border border-border bg-background p-2 shadow-xs">
                         <div className="w-1 shrink-0 rounded-full bg-primary" />
                         <div className="min-w-0">
-                          <p className="font-medium text-foreground">Mode</p>
-                          <p className="truncate text-[11px] text-muted-foreground">
-                            SaaS Multi-Masjid
-                          </p>
+                          <p className="font-medium text-foreground">Isolasi</p>
+                          <p className="truncate text-[11px] text-muted-foreground">Per Masjid</p>
                         </div>
                       </div>
                       <div className="flex gap-2 rounded-md border border-border bg-background p-2 shadow-xs">
@@ -119,7 +117,7 @@ export function HowItWorksSection() {
                     </div>
                     <div className="flex items-center gap-2 text-xs font-medium text-foreground">
                       <span className="font-mono text-[11px] text-muted-foreground">02</span>
-                      <span>Tautan WhatsApp · Self-Host Tanpa SMTP</span>
+                      <span>Verifikasi Email · Akun Tervalidasi</span>
                     </div>
                   </div>
                 </div>
@@ -129,9 +127,8 @@ export function HowItWorksSection() {
                   Undang Pengurus via Tautan
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  Bagikan tautan undangan lewat WhatsApp (dengan verifikasi email untuk akun baru di
-                  SaaS, atau tanpa wajib SMTP di Self-Host) maupun lewat akun kata sandi sementara
-                  sesuai 5 peran DKM.
+                  Bagikan tautan undangan lewat WhatsApp atau buatkan akun langsung sesuai 5 peran
+                  DKM, lengkap dengan verifikasi email otomatis.
                 </p>
               </div>
             </div>

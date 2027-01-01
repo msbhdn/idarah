@@ -213,12 +213,12 @@ export function DashboardHome({
             <CardDescription>Manajemen Pengurus</CardDescription>
             <CardTitle className="flex items-center gap-2 text-base">
               <Users className="size-4 text-primary dark:text-secondary" aria-hidden="true" />
-              <span>Tanpa Wajib SMTP</span>
+              <span>Pengurus &amp; Akses</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-xs text-muted-foreground">
-              Tambah pengurus lewat Link Undangan WhatsApp atau akun password sementara.
+              Tambah pengurus lewat tautan undangan atau pembuatan akun langsung.
             </p>
             {canReadUsers ? (
               <Button
@@ -239,9 +239,7 @@ export function DashboardHome({
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Roadmap Modul</CardTitle>
-          <CardDescription>
-            Status implementasi modul pada Idarah ({mode === "saas" ? "SaaS" : "Self-Host"}).
-          </CardDescription>
+          <CardDescription>Status implementasi modul pada Idarah.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
           {[

@@ -17,52 +17,52 @@ const HERO_ROTATING_WORDS = [
 
 const PRINCIPLES = [
   {
-    title: "Kepatuhan Dana Terikat ISAK 35",
+    title: "Amanah Dana Terikat ISAK 35",
     description:
-      "Kas operasional (tidak terikat) dipisahkan secara tegas dari amanah zakat, infak khusus, wakaf, dan pembangunan.",
+      "Kas operasional (tidak terikat) dipisahkan secara tegas dari amanah zakat, infak khusus, wakaf, dan pembangunan agar laporan keuangan selalu akurat dan dapat dipertanggungjawabkan.",
   },
   {
-    title: "Pemisahan Wewenang 5 Peran",
+    title: "Pemisahan Wewenang 5 Peran DKM",
     description:
-      "Bendahara mencatat transaksi, Admin/Ketua menyetujui Proker, dan Pengawas memverifikasi serta mengawasi jejak audit.",
+      "Bendahara mencatat transaksi, Admin/Ketua menyetujui program kerja, Sekretaris mengelola kelembagaan, dan Pengawas memverifikasi transaksi serta meninjau jejak audit.",
   },
   {
     title: "Privasi Data Jamaah Internal-Only",
     description:
-      "Data KK, individu jamaah, arsip surat, dan temuan internal tidak pernah ditampilkan di halaman publik masjid.",
+      "Data kartu keluarga, individu jamaah, arsip surat, dan catatan pengawasan internal hanya dapat diakses pengurus berwenang dan tidak pernah tampil di halaman publik masjid.",
   },
   {
-    title: "Satu Codebase SaaS & Self-Host",
+    title: "Akses Pengurus & Verifikasi Akun Aman",
     description:
-      "Gunakan langsung di mode SaaS multi-masjid atau pasang mandiri (self-host) untuk satu masjid Anda.",
+      "Penambahan pengurus melalui tautan undangan maupun pembuatan akun langsung dilengkapi verifikasi email otomatis sehingga setiap akun benar-benar tervalidasi sebelum aktif.",
   },
 ] as const;
 
 const FAQ_ITEMS = [
   {
-    question: "Apakah wajib menyiapkan server email (SMTP)?",
+    question: "Apakah Idarah gratis digunakan dan bebas iklan?",
     answer:
-      "Tidak untuk mode Self-Host: pengurus dapat mengundang anggota lewat tautan WhatsApp atau akun kata sandi sementara tanpa konfigurasi SMTP. Pada mode SaaS, tautan undangan dan akun sementara tetap tersedia, sedangkan pendaftaran akun baru dilengkapi verifikasi email otomatis dari platform untuk mencegah spam.",
+      "Ya. Idarah gratis digunakan oleh pengurus DKM tanpa biaya langganan wajib serta bebas iklan maupun pop-up komersial agar pengurus dapat bekerja dengan khusyuk.",
   },
   {
-    question: "Bagaimana pemisahan dana Zakat/Wakaf dengan kas operasional?",
+    question: "Bagaimana cara menambahkan pengurus baru ke ruang kerja masjid?",
+    answer:
+      "Admin/Ketua dapat membagikan tautan undangan sekali pakai lewat WhatsApp atau membuatkan akun langsung dari menu Pengurus. Setiap akun baru wajib menyelesaikan verifikasi email dan mengatur kata sandi sendiri sebelum aktif.",
+  },
+  {
+    question: "Bagaimana pemisahan dana Zakat dan Wakaf dengan kas operasional?",
     answer:
       "Setiap transaksi dicatat pada pos dana sesuai klasifikasi ISAK 35. Dana tidak terikat untuk operasional dipisahkan secara tegas dari dana terikat seperti zakat, infak khusus, wakaf, dan pembangunan.",
   },
   {
     question: "Apakah data jamaah tampil di halaman publik masjid?",
     answer:
-      "Tidak. Data KK, profil individu jamaah, arsip surat, serta temuan pengawasan bersifat internal. Halaman publik /[slug] hanya menampilkan informasi yang memang Anda izinkan untuk publikasi.",
+      "Tidak. Data jamaah, arsip surat, dokumen legalitas privat, serta temuan pengawasan bersifat internal. Halaman publik /[slug] hanya menampilkan informasi yang secara sadar Anda izinkan melalui pengaturan publikasi.",
   },
   {
     question: "Bisakah satu pengurus mengelola lebih dari satu masjid?",
     answer:
-      "Bisa. Pada mode SaaS, satu akun dapat tergabung hingga maksimal 3 masjid aktif (gabungan masjid yang didaftarkan sendiri maupun lewat undangan) dengan isolasi data dan peran terpisah. Penambahan masjid baru dilakukan dari dalam dashboard oleh akun Admin/Ketua.",
-  },
-  {
-    question: "Apa perbedaan mode SaaS dan Self-Host?",
-    answer:
-      "Mode SaaS memungkinkan banyak masjid mendaftar dan mengelola ruang kerjanya masing-masing pada satu instansi. Mode Self-Host dijalankan secara mandiri untuk satu masjid dengan halaman publik langsung di alamat utama.",
+      "Bisa. Satu akun pengurus dapat tergabung hingga maksimal 3 masjid aktif (baik yang didaftarkan sendiri maupun lewat undangan) dengan isolasi data dan peran terpisah. Penambahan masjid baru dapat dilakukan dari dashboard oleh akun Admin/Ketua.",
   },
 ] as const;
 

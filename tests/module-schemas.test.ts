@@ -9,6 +9,7 @@ import {
   workProgramProgressFormSchema,
 } from "@/modules/kelembagaan/schemas";
 import {
+  completeDirectVerificationFormSchema,
   completeFirstPasswordFormSchema,
   createRegisterSaasFormSchema,
   loginFormSchema,
@@ -26,6 +27,7 @@ import {
   createDirectAccountFormSchema,
   createInvitationFormSchema,
   editMemberAccessFormSchema,
+  pendingDirectAccountTargetSchema,
 } from "@/modules/pengurus/schemas";
 import {
   createAccountFormSchema,
@@ -250,6 +252,27 @@ describe("pengurus schemas", () => {
       }).success
     ).toBe(false);
   });
+
+  test("pendingDirectAccountTargetSchema validates UUID pendingId with optional slug", () => {
+    const validId = "550e8400-e29b-41d4-a716-446655440000";
+    expect(
+      pendingDirectAccountTargetSchema.safeParse({
+        slug: "masjid-al-ikhlas",
+        pendingId: validId,
+      }).success
+    ).toBe(true);
+    expect(
+      pendingDirectAccountTargetSchema.safeParse({
+        pendingId: validId,
+      }).success
+    ).toBe(true);
+    expect(
+      pendingDirectAccountTargetSchema.safeParse({
+        slug: "masjid-al-ikhlas",
+        pendingId: "bukan-uuid",
+      }).success
+    ).toBe(false);
+  });
 });
 
 describe("onboarding schemas", () => {
@@ -308,6 +331,32 @@ describe("onboarding schemas", () => {
       expect(same.error.issues[0]?.message).toBe(
         "Password baru harus berbeda dari password sementara."
       );
+    }
+  });
+
+  test("completeDirectVerificationFormSchema validates length and confirmation match", () => {
+    expect(
+      completeDirectVerificationFormSchema.safeParse({
+        password: "password123",
+        confirmPassword: "password123",
+      }).success
+    ).toBe(true);
+
+    expect(
+      completeDirectVerificationFormSchema.safeParse({
+        password: "short",
+        confirmPassword: "short",
+      }).success
+    ).toBe(false);
+
+    const mismatch = completeDirectVerificationFormSchema.safeParse({
+      password: "password123",
+      confirmPassword: "password456",
+    });
+    expect(mismatch.success).toBe(false);
+    if (!mismatch.success) {
+      expect(mismatch.error.issues[0]?.path).toEqual(["confirmPassword"]);
+      expect(mismatch.error.issues[0]?.message).toBe("Konfirmasi kata sandi tidak cocok.");
     }
   });
 

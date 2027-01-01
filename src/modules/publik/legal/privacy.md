@@ -1,7 +1,7 @@
 ---
 title: Kebijakan Privasi
 subtitle: Bagaimana Idarah mengelola, melindungi, dan membatasi visibilitas data pengurus serta jamaah.
-version: 2026-12-29
+version: 2027-01-01
 ---
 
 ## 1. Komitmen Privasi Amanah
@@ -14,7 +14,7 @@ Untuk menjalankan fungsi administrasi DKM, Idarah memproses kategori data beriku
 
 - **Profil masjid:** nama, alamat unik (slug), alamat fisik, kontak resmi, logo, serta pengaturan publikasi halaman masjid.
 - **Akun pengurus:** nama, alamat email, status verifikasi email, kata sandi ter-hash, peran DKM, status keaktifan akun, dan status undangan.
-- **Pendaftaran sementara (`pending_registrations`):** nama, alamat email, hash kata sandi, hash token verifikasi, dan draf data masjid atau undangan selama proses verifikasi email di mode SaaS (maksimal 1 jam).
+- **Pendaftaran sementara (`pending_registrations`):** nama, alamat email, hash kata sandi (opsional/kosong sebelum aktivasi akun pengurus yang dibuat langsung), hash token verifikasi, dan draf data masjid, undangan, atau akun pengurus yang dibuat langsung selama proses verifikasi email pada mode layanan bersama (maksimal 1 jam).
 - **Catatan kelembagaan & keuangan:** periode kepengurusan, susunan pengurus, dokumen legalitas, program kerja, akun/dana, serta transaksi penerimaan dan pengeluaran kas.
 - **Komentar & doa publik (`/donate`):** nama pengirim dan isi komentar yang ditampilkan kepada publik, serta alamat email opsional yang disimpan secara privat dan tidak pernah dipublikasikan.
 - **Data teknis anti-spam & pembatasan laju:** alamat IP sementara pada tabel pembatasan laju permintaan (`rate_limits`) untuk melindungi formulir pendaftaran, verifikasi email, pengecekan slug, dan komentar publik dari spam.
@@ -42,7 +42,7 @@ Idarah tidak menjual data pengguna kepada pihak ketiga dan tidak memasang pelaca
 - Cookie preferensi status bilah sisi (`sidebar_state`) untuk menjaga tampilan navigasi dashboard tetap konsisten.
 - Preferensi tema tampilan antarmuka (Terang, Gelap, atau mengikuti Sistem).
 
-Pada mode SaaS, platform dapat memanfaatkan layanan pihak ketiga secara terbatas untuk keamanan dan operasional utama, yaitu **Resend** (pengiriman email verifikasi akun) serta **Cloudflare Turnstile** (verifikasi anti-bot opsional pada formulir pendaftaran tamu). Layanan tersebut tidak digunakan untuk pelacakan iklan.
+Pada mode layanan bersama, platform dapat memanfaatkan layanan pihak ketiga secara terbatas untuk keamanan dan operasional utama, yaitu **Resend** (pengiriman email verifikasi akun) serta **Cloudflare Turnstile** (verifikasi anti-bot opsional pada formulir pendaftaran tamu). Layanan tersebut tidak digunakan untuk pelacakan iklan.
 
 Seluruh komunikasi sensitif dan kata sandi dikelola menggunakan praktik keamanan standar serta isolasi data per masjid pada tingkat aplikasi.
 

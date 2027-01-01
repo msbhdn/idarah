@@ -35,6 +35,10 @@ export const revokeInvitationSchema = tenantTargetSchema.extend({
   invitationId: z.uuid(),
 });
 
+export const pendingDirectAccountTargetSchema = tenantTargetSchema.extend({
+  pendingId: z.uuid(),
+});
+
 export const acceptInvitationFormSchema = z.object({
   name: memberNameSchema,
   email: memberEmailSchema,

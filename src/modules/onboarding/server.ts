@@ -9,9 +9,11 @@ import {
   mosques,
   pendingRegistrations,
   users,
+  type PendingDirectCreatePayload,
   type PendingInviteAcceptPayload,
   type PendingSaasRegisterPayload,
 } from "@/db/schema/core";
+import { departments } from "@/db/schema/kelembagaan";
 import { seedNewMosqueDefaults } from "@/db/seed";
 import { auditService } from "@/lib/audit";
 import {
@@ -147,13 +149,13 @@ export const setupSelfHostMosqueFn = createServerFn({ method: "POST" })
   .validator(setupSelfHostSchema)
   .handler(async ({ data }) => {
     if (!isSelfHost()) {
-      throw new Error("Setup wizard hanya tersedia pada mode self-host.");
+      throw new Error("Setup awal hanya tersedia pada instalasi mandiri.");
     }
 
     const db = getDb();
     const status = await getSelfHostStatus();
     if (status.initialized) {
-      throw new Error("Instalasi self-host sudah diinisialisasi.");
+      throw new Error("Instalasi mandiri sudah diinisialisasi.");
     }
 
     const email = normalizeEmail(data.adminEmail);
@@ -216,7 +218,7 @@ export const registerSaasMosqueFn = createServerFn({ method: "POST" })
   .validator(registerSaasSchema)
   .handler(async ({ data }) => {
     if (!isSaas()) {
-      throw new Error("Registrasi masjid baru hanya tersedia pada mode SaaS.");
+      throw new Error("Registrasi masjid baru hanya tersedia pada mode layanan bersama.");
     }
 
     const headers = new Headers(getRequestHeaders());
@@ -378,7 +380,7 @@ export const resendVerificationEmailFn = createServerFn({ method: "POST" })
   .validator(resendVerificationSchema)
   .handler(async ({ data }) => {
     if (!isSaas()) {
-      throw new Error("Verifikasi email hanya berlaku pada mode SaaS.");
+      throw new Error("Verifikasi email hanya berlaku pada mode layanan bersama.");
     }
 
     const headers = new Headers(getRequestHeaders());
@@ -402,6 +404,12 @@ export const resendVerificationEmailFn = createServerFn({ method: "POST" })
     if (!pending) {
       throw new Error(
         "Pendaftaran belum ditemukan atau tautan sudah kedaluwarsa. Silakan ulangi pendaftaran."
+      );
+    }
+
+    if (pending.kind === "DIRECT_CREATE") {
+      throw new Error(
+        "Tautan verifikasi akun pengurus hanya dapat dikirim ulang oleh Admin/Ketua masjid."
       );
     }
 
@@ -549,6 +557,39 @@ export const getEmailVerificationPreviewFn = createServerFn({ method: "GET" })
       };
     }
 
+    if (pending.kind === "DIRECT_CREATE") {
+      const payload = pending.payload as PendingDirectCreatePayload;
+      const [mosque] = await db
+        .select({ id: mosques.id, name: mosques.name, isActive: mosques.isActive })
+        .from(mosques)
+        .where(eq(mosques.id, payload.mosqueId))
+        .limit(1);
+      if (!mosque || !mosque.isActive) {
+        return { status: "INVALID" as const };
+      }
+
+      let departmentName: string | null = null;
+      if (payload.role === "KOORDINATOR_BIDANG" && payload.departmentId) {
+        const [dept] = await db
+          .select({ name: departments.name })
+          .from(departments)
+          .where(and(eq(departments.id, payload.departmentId), eq(departments.mosqueId, mosque.id)))
+          .limit(1);
+        departmentName = dept?.name ?? null;
+      }
+
+      return {
+        status: "VALID" as const,
+        kind: "DIRECT_CREATE" as const,
+        email: pending.email,
+        name: pending.name,
+        mosqueName: mosque.name,
+        role: payload.role,
+        departmentName,
+        expiresAt: pending.expiresAt.toISOString(),
+      };
+    }
+
     const payload = pending.payload as PendingSaasRegisterPayload;
     const [existingSlug] = await db
       .select({ id: mosques.id })
@@ -576,7 +617,7 @@ export const checkMosqueSlugAvailabilityFn = createServerFn({ method: "GET" })
   .validator(checkSlugAvailabilitySchema)
   .handler(async ({ data }) => {
     if (!isSaas()) {
-      throw new Error("Pengecekan slug hanya tersedia pada mode SaaS.");
+      throw new Error("Pengecekan slug hanya tersedia pada mode layanan bersama.");
     }
 
     const headers = new Headers(getRequestHeaders());
@@ -663,7 +704,7 @@ export const completeEmailVerificationFn = createServerFn({ method: "POST" })
       return {
         ok: false as const,
         code: "INVALID" as const,
-        message: "Verifikasi email hanya tersedia pada mode SaaS.",
+        message: "Verifikasi email hanya tersedia pada mode layanan bersama.",
       };
     }
 
@@ -681,7 +722,8 @@ export const completeEmailVerificationFn = createServerFn({ method: "POST" })
             | "ALREADY_REGISTERED"
             | "INVITE_UNAVAILABLE"
             | "INVALID_SLUG"
-            | "SLUG_TAKEN";
+            | "SLUG_TAKEN"
+            | "INVALID_PASSWORD";
           message: string;
         };
 
@@ -708,7 +750,10 @@ export const completeEmailVerificationFn = createServerFn({ method: "POST" })
           return {
             ok: false,
             code: "EXPIRED",
-            message: "Tautan verifikasi sudah kedaluwarsa. Silakan ulangi pendaftaran.",
+            message:
+              pending.kind === "DIRECT_CREATE"
+                ? "Tautan verifikasi sudah kedaluwarsa. Minta Admin/Ketua masjid untuk membuat ulang akun Anda."
+                : "Tautan verifikasi sudah kedaluwarsa. Silakan ulangi pendaftaran.",
           };
         }
 
@@ -748,6 +793,14 @@ export const completeEmailVerificationFn = createServerFn({ method: "POST" })
               ok: false,
               code: "SLUG_TAKEN",
               message: `Slug "${slugCheck.slug}" sudah digunakan masjid lain. Silakan pilih slug lain.`,
+            };
+          }
+
+          if (!pending.passwordHash) {
+            return {
+              ok: false,
+              code: "INVALID",
+              message: "Data verifikasi tidak lengkap. Silakan ulangi pendaftaran.",
             };
           }
 
@@ -804,88 +857,177 @@ export const completeEmailVerificationFn = createServerFn({ method: "POST" })
 
           await tx.delete(pendingRegistrations).where(eq(pendingRegistrations.id, pending.id));
           return { ok: true, userId: user.id, mosqueSlug: mosque.slug };
-        }
+        } else if (pending.kind === "INVITE_ACCEPT") {
+          if (!pending.passwordHash) {
+            return {
+              ok: false,
+              code: "INVALID",
+              message: "Data verifikasi tidak lengkap. Silakan ulangi pendaftaran.",
+            };
+          }
 
-        const payload = pending.payload as PendingInviteAcceptPayload;
-        const [invite] = await tx
-          .update(mosqueInvitations)
-          .set({ usedAt: sql`NOW()` })
-          .where(
-            and(
-              eq(mosqueInvitations.id, payload.invitationId),
-              isNull(mosqueInvitations.usedAt),
-              gt(mosqueInvitations.expiresAt, sql`NOW()`)
+          const payload = pending.payload as PendingInviteAcceptPayload;
+          const [invite] = await tx
+            .update(mosqueInvitations)
+            .set({ usedAt: sql`NOW()` })
+            .where(
+              and(
+                eq(mosqueInvitations.id, payload.invitationId),
+                isNull(mosqueInvitations.usedAt),
+                gt(mosqueInvitations.expiresAt, sql`NOW()`)
+              )
             )
-          )
-          .returning();
+            .returning();
 
-        if (!invite) {
-          await tx.delete(pendingRegistrations).where(eq(pendingRegistrations.id, pending.id));
-          return {
-            ok: false,
-            code: "INVITE_UNAVAILABLE",
-            message:
-              "Link undangan sudah digunakan, kedaluwarsa, atau dicabut sebelum verifikasi selesai.",
-          };
-        }
+          if (!invite) {
+            await tx.delete(pendingRegistrations).where(eq(pendingRegistrations.id, pending.id));
+            return {
+              ok: false,
+              code: "INVITE_UNAVAILABLE",
+              message:
+                "Link undangan sudah digunakan, kedaluwarsa, atau dicabut sebelum verifikasi selesai.",
+            };
+          }
 
-        const [mosque] = await tx
-          .select({ id: mosques.id, slug: mosques.slug })
-          .from(mosques)
-          .where(eq(mosques.id, invite.mosqueId))
-          .limit(1);
+          const [mosque] = await tx
+            .select({ id: mosques.id, slug: mosques.slug })
+            .from(mosques)
+            .where(eq(mosques.id, invite.mosqueId))
+            .limit(1);
 
-        if (!mosque) {
-          await tx.delete(pendingRegistrations).where(eq(pendingRegistrations.id, pending.id));
-          return {
-            ok: false,
-            code: "INVITE_UNAVAILABLE",
-            message: "Masjid untuk undangan ini sudah tidak tersedia.",
-          };
-        }
+          if (!mosque) {
+            await tx.delete(pendingRegistrations).where(eq(pendingRegistrations.id, pending.id));
+            return {
+              ok: false,
+              code: "INVITE_UNAVAILABLE",
+              message: "Masjid untuk undangan ini sudah tidak tersedia.",
+            };
+          }
 
-        const newUser = await createCredentialUserFromHash(tx, {
-          name: pending.name,
-          email: pending.email,
-          passwordHash: pending.passwordHash,
-          emailVerified: true,
-          mustChangePassword: false,
-        });
+          const newUser = await createCredentialUserFromHash(tx, {
+            name: pending.name,
+            email: pending.email,
+            passwordHash: pending.passwordHash,
+            emailVerified: true,
+            mustChangePassword: false,
+          });
 
-        await tx
-          .update(mosqueInvitations)
-          .set({ usedBy: newUser.id })
-          .where(eq(mosqueInvitations.id, invite.id));
+          await tx
+            .update(mosqueInvitations)
+            .set({ usedBy: newUser.id })
+            .where(eq(mosqueInvitations.id, invite.id));
 
-        await tx
-          .insert(mosqueMembers)
-          .values({
-            mosqueId: invite.mosqueId,
-            userId: newUser.id,
-            role: invite.role,
-            departmentId: invite.departmentId,
-            isActive: true,
-          })
-          .onConflictDoUpdate({
-            target: [mosqueMembers.mosqueId, mosqueMembers.userId],
-            set: {
+          await tx
+            .insert(mosqueMembers)
+            .values({
+              mosqueId: invite.mosqueId,
+              userId: newUser.id,
               role: invite.role,
               departmentId: invite.departmentId,
               isActive: true,
+            })
+            .onConflictDoUpdate({
+              target: [mosqueMembers.mosqueId, mosqueMembers.userId],
+              set: {
+                role: invite.role,
+                departmentId: invite.departmentId,
+                isActive: true,
+              },
+            });
+
+          await auditService.record(tx, {
+            mosqueId: invite.mosqueId,
+            actorUserId: newUser.id,
+            action: "INVITATION_ACCEPTED",
+            entityType: "MOSQUE_MEMBER",
+            entityId: newUser.id,
+            afterData: { role: invite.role, invitationId: invite.id, emailVerified: true },
+          });
+
+          await tx.delete(pendingRegistrations).where(eq(pendingRegistrations.id, pending.id));
+          return { ok: true, userId: newUser.id, mosqueSlug: mosque.slug };
+        } else if (pending.kind === "DIRECT_CREATE") {
+          const password = data.password ?? "";
+          if (password.length < 8 || password.length > 128) {
+            return {
+              ok: false,
+              code: "INVALID_PASSWORD",
+              message: "Kata sandi minimal 8 karakter.",
+            };
+          }
+
+          const payload = pending.payload as PendingDirectCreatePayload;
+          const [mosque] = await tx
+            .select({ id: mosques.id, slug: mosques.slug, isActive: mosques.isActive })
+            .from(mosques)
+            .where(eq(mosques.id, payload.mosqueId))
+            .limit(1);
+
+          if (!mosque || !mosque.isActive) {
+            await tx.delete(pendingRegistrations).where(eq(pendingRegistrations.id, pending.id));
+            return {
+              ok: false,
+              code: "INVALID",
+              message: "Masjid untuk akun ini sudah tidak tersedia.",
+            };
+          }
+
+          let validDepartmentId: string | null = null;
+          if (payload.role === "KOORDINATOR_BIDANG" && payload.departmentId) {
+            const [dept] = await tx
+              .select({ id: departments.id })
+              .from(departments)
+              .where(
+                and(eq(departments.id, payload.departmentId), eq(departments.mosqueId, mosque.id))
+              )
+              .limit(1);
+            validDepartmentId = dept?.id ?? null;
+          }
+
+          const newUser = await createCredentialUser(tx, {
+            name: pending.name,
+            email: pending.email,
+            password,
+            emailVerified: true,
+            mustChangePassword: false,
+          });
+
+          const [membership] = await tx
+            .insert(mosqueMembers)
+            .values({
+              mosqueId: mosque.id,
+              userId: newUser.id,
+              role: payload.role,
+              departmentId: validDepartmentId,
+              isActive: true,
+            })
+            .returning({ id: mosqueMembers.id });
+
+          await auditService.record(tx, {
+            mosqueId: mosque.id,
+            actorUserId: newUser.id,
+            action: "MEMBER_CREATED_DIRECT_VERIFIED",
+            entityType: "MOSQUE_MEMBER",
+            entityId: membership?.id ?? newUser.id,
+            afterData: {
+              email: pending.email,
+              name: pending.name,
+              role: payload.role,
+              departmentId: validDepartmentId,
+              createdBy: payload.createdBy,
+              emailVerified: true,
             },
           });
 
-        await auditService.record(tx, {
-          mosqueId: invite.mosqueId,
-          actorUserId: newUser.id,
-          action: "INVITATION_ACCEPTED",
-          entityType: "MOSQUE_MEMBER",
-          entityId: newUser.id,
-          afterData: { role: invite.role, invitationId: invite.id, emailVerified: true },
-        });
+          await tx.delete(pendingRegistrations).where(eq(pendingRegistrations.id, pending.id));
+          return { ok: true, userId: newUser.id, mosqueSlug: mosque.slug };
+        }
 
-        await tx.delete(pendingRegistrations).where(eq(pendingRegistrations.id, pending.id));
-        return { ok: true, userId: newUser.id, mosqueSlug: mosque.slug };
+        return {
+          ok: false,
+          code: "INVALID",
+          message: "Tautan verifikasi tidak valid.",
+        };
       });
     } catch (err) {
       if (isUniqueConstraintError(err, "mosques_slug")) {

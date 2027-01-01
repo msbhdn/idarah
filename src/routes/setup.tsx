@@ -72,7 +72,7 @@ function SetupPage() {
         </div>
         <div className="space-y-1.5">
           <h1 className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">
-            Setup Awal Idarah (Self-Host)
+            Setup Awal Idarah
           </h1>
           <p className="text-sm text-muted-foreground">
             Buat profil masjid default dan akun Admin/Ketua pertama. Setelah selesai, halaman ini

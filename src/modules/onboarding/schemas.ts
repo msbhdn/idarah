@@ -108,7 +108,18 @@ export const checkSlugAvailabilitySchema = z.object({
 export const completeEmailVerificationSchema = z.object({
   token: z.string().min(16),
   slugOverride: z.string().trim().max(64).optional(),
+  password: passwordSchema.optional(),
 });
+
+export const completeDirectVerificationFormSchema = z
+  .object({
+    password: passwordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((v) => v.password === v.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "Konfirmasi kata sandi tidak cocok.",
+  });
 
 const completeFirstPasswordBaseFields = {
   currentPassword: z.string().min(1, "Password saat ini wajib diisi"),

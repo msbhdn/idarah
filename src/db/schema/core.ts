@@ -27,6 +27,7 @@ export const fileVisibilityEnum = pgEnum("file_visibility", ["PRIVATE", "PUBLIC"
 export const pendingRegistrationKindEnum = pgEnum("pending_registration_kind", [
   "SAAS_REGISTER",
   "INVITE_ACCEPT",
+  "DIRECT_CREATE",
 ]);
 
 export type MosqueRole = (typeof mosqueRoleEnum.enumValues)[number];
@@ -47,7 +48,19 @@ export interface PendingInviteAcceptPayload {
   role: MosqueRole;
 }
 
-export type PendingRegistrationPayload = PendingSaasRegisterPayload | PendingInviteAcceptPayload;
+export interface PendingDirectCreatePayload {
+  mosqueId: string;
+  mosqueName: string;
+  role: MosqueRole;
+  departmentId: string | null;
+  departmentName: string | null;
+  createdBy: string;
+}
+
+export type PendingRegistrationPayload =
+  | PendingSaasRegisterPayload
+  | PendingInviteAcceptPayload
+  | PendingDirectCreatePayload;
 
 export interface PublicSettings {
   show_fund_balances: boolean;
@@ -259,7 +272,7 @@ export const pendingRegistrations = pgTable(
     tokenHash: text("token_hash").notNull().unique(),
     email: text("email").notNull().unique(),
     name: text("name").notNull(),
-    passwordHash: text("password_hash").notNull(),
+    passwordHash: text("password_hash"),
     payload: jsonb("payload").$type<PendingRegistrationPayload>().notNull(),
     resendCount: integer("resend_count").notNull().default(0),
     lastSentAt: timestamp("last_sent_at", { withTimezone: true }).notNull().defaultNow(),

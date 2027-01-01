@@ -58,9 +58,10 @@ describe("parseEditorialMarkdown", () => {
     expect(parsed.sections[2]?.id).toBe("misi-kami-2");
   });
 
-  test("parses actual about.md and donate.md documents without em dashes", () => {
+  test("parses actual about.md and donate.md documents without forbidden terms", () => {
     for (const raw of [aboutRaw, donateRaw]) {
       expect(raw).not.toContain("\u2014");
+      expect(raw).not.toMatch(/\b(?:saas|self[- ]?host|smtp|server email|email server)\b/i);
       const doc = parseEditorialMarkdown(raw);
       expect(doc.meta.title.length).toBeGreaterThan(0);
       expect(doc.meta.subtitle.length).toBeGreaterThan(0);
