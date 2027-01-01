@@ -1,12 +1,52 @@
-import { Link2, UserPlus } from "lucide-react";
+import { Link2, RotateCcw, Search, UserPlus, X } from "lucide-react";
 import { useState } from "react";
+import { Heading } from "@/components/heading";
+import { HeadingSmall } from "@/components/heading-small";
 import { Button } from "@/components/ui/button";
-import type { PengurusPageProps } from "@/types/pengurus";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import type { MosqueRole } from "@/db/schema/core";
+import { formatNumber } from "@/lib/format";
+import { ROLE_LABELS } from "@/lib/rbac";
+import type { PengurusMemberItem, PengurusPageProps } from "@/types/pengurus";
 import { CredentialResultDialog, type CredentialResult } from "./CredentialResultDialog";
 import { DirectAccountDialog } from "./DirectAccountDialog";
+import { EditMemberAccessDialog } from "./EditMemberAccessDialog";
 import { InvitationsTable } from "./InvitationsTable";
 import { InviteDialog } from "./InviteDialog";
-import { MembersTable, NO_DEPARTMENT_VALUE } from "./MembersTable";
+import { ResetPasswordConfirmDialog, ToggleMemberStatusDialog } from "./MemberActionDialogs";
+import { MembersTable, NO_DEPARTMENT_VALUE, ROLE_OPTIONS } from "./MembersTable";
+
+const ALL_FILTER = "ALL";
+
+type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE" | "MUST_CHANGE_PASSWORD";
+
+const ROLE_FILTER_ITEMS: Record<string, string> = {
+  [ALL_FILTER]: "Semua Role",
+  ...ROLE_LABELS,
+};
+
+const STATUS_FILTER_ITEMS: Record<StatusFilter, string> = {
+  ALL: "Semua Status",
+  ACTIVE: "Aktif",
+  INACTIVE: "Nonaktif",
+  MUST_CHANGE_PASSWORD: "Wajib Ganti PW",
+};
 
 export function PengurusPage({
   slug,
@@ -20,21 +60,56 @@ export function PengurusPage({
   const [inviteOpen, setInviteOpen] = useState(false);
   const [directOpen, setDirectOpen] = useState(false);
   const [credentialResult, setCredentialResult] = useState<CredentialResult | null>(null);
+  const [editingMember, setEditingMember] = useState<PengurusMemberItem | null>(null);
+  const [resetTarget, setResetTarget] = useState<PengurusMemberItem | null>(null);
+  const [toggleTarget, setToggleTarget] = useState<PengurusMemberItem | null>(null);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState<string>(ALL_FILTER);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
 
   const departmentItems: Record<string, string> = {
     [NO_DEPARTMENT_VALUE]: "Belum ditugaskan",
     ...Object.fromEntries(departments.map((d) => [d.id, d.name])),
   };
 
+  const activeCount = members.filter((m) => m.isActive).length;
+  const inactiveCount = members.length - activeCount;
+  const mustChangePasswordCount = members.filter((m) => m.mustChangePassword).length;
+  const emailLockedCount = invitations.filter((inv) => inv.email !== null).length;
+  const openInviteCount = invitations.length - emailLockedCount;
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const hasActiveFilters =
+    normalizedQuery !== "" || roleFilter !== ALL_FILTER || statusFilter !== "ALL";
+
+  const filteredMembers = members.filter((m) => {
+    if (roleFilter !== ALL_FILTER && m.role !== roleFilter) return false;
+    if (statusFilter === "ACTIVE" && !m.isActive) return false;
+    if (statusFilter === "INACTIVE" && m.isActive) return false;
+    if (statusFilter === "MUST_CHANGE_PASSWORD" && !m.mustChangePassword) return false;
+    if (!normalizedQuery) return true;
+
+    return [m.name, m.email, m.departmentName, ROLE_LABELS[m.role]]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase()
+      .includes(normalizedQuery);
+  });
+
+  function resetFilters() {
+    setSearchQuery("");
+    setRoleFilter(ALL_FILTER);
+    setStatusFilter("ALL");
+  }
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">Pengurus &amp; Undangan</h2>
-          <p className="text-sm text-muted-foreground">
-            Kelola hak akses pengurus {mosque.name} tanpa wajib server email/SMTP.
-          </p>
-        </div>
+      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <Heading
+          title="Pengurus & Undangan"
+          description={`Kelola hak akses pengurus ${mosque.name} tanpa wajib server email/SMTP.`}
+        />
         {canManage && (
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => setInviteOpen(true)}>
@@ -49,17 +124,190 @@ export function PengurusPage({
         )}
       </div>
 
-      <MembersTable
-        slug={slug}
-        canManage={canManage}
-        currentUserId={currentUserId}
-        departments={departments}
-        departmentItems={departmentItems}
-        members={members}
-        onResetPasswordResult={setCredentialResult}
-      />
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardDescription>Total Pengurus</CardDescription>
+            <CardTitle className="text-xl tabular-nums">
+              {formatNumber(members.length)} Pengurus
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-3 gap-2 border-t pt-3 text-xs">
+              <div className="flex flex-col gap-0.5">
+                <span className="text-muted-foreground">Aktif</span>
+                <span className="text-sm font-semibold tabular-nums">
+                  {formatNumber(activeCount)}
+                </span>
+              </div>
+              <div className="col-span-2 grid gap-2">
+                <div className="flex items-center justify-between gap-0.5">
+                  <span className="text-muted-foreground">Nonaktif</span>
+                  <span className="text-sm font-semibold tabular-nums">
+                    {formatNumber(inactiveCount)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-0.5">
+                  <span className="text-muted-foreground">Wajib Ganti PW</span>
+                  <span className="text-sm font-semibold tabular-nums">
+                    {formatNumber(mustChangePasswordCount)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
-      <InvitationsTable slug={slug} canManage={canManage} invitations={invitations} />
+        <Card>
+          <CardHeader>
+            <CardDescription>Link Undangan Aktif</CardDescription>
+            <CardTitle className="text-xl tabular-nums">
+              {formatNumber(invitations.length)} Undangan
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-2 border-t pt-3 text-xs">
+              <div className="flex items-center justify-between gap-0.5">
+                <span className="text-muted-foreground">Khusus Email</span>
+                <span className="text-sm font-semibold tabular-nums">
+                  {formatNumber(emailLockedCount)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-0.5">
+                <span className="text-muted-foreground">Terbuka</span>
+                <span className="text-sm font-semibold tabular-nums">
+                  {formatNumber(openInviteCount)}
+                </span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <section className="flex flex-col gap-6">
+        <HeadingSmall
+          title="Daftar Pengurus"
+          description="Role akses menentukan kewenangan sistem (terpisah dari jabatan SK DKM)."
+        />
+
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <InputGroup className="flex-1">
+              <InputGroupAddon align="inline-start">
+                <Search />
+              </InputGroupAddon>
+              <InputGroupInput
+                type="text"
+                placeholder="Cari nama, email, atau bidang tugas..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Cari pengurus"
+              />
+              {searchQuery && (
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton
+                    size="icon-xs"
+                    aria-label="Hapus pencarian pengurus"
+                    onClick={() => setSearchQuery("")}
+                  >
+                    <X />
+                  </InputGroupButton>
+                </InputGroupAddon>
+              )}
+            </InputGroup>
+            {hasActiveFilters && (
+              <Button variant="outline" onClick={resetFilters}>
+                <RotateCcw data-icon="inline-start" />
+                <span>Reset Filter</span>
+              </Button>
+            )}
+          </div>
+
+          <div className="grid gap-2 sm:grid-cols-2 md:max-w-lg">
+            <Select
+              items={ROLE_FILTER_ITEMS}
+              value={roleFilter}
+              onValueChange={(v) => {
+                if (v) setRoleFilter(v);
+              }}
+            >
+              <SelectTrigger className="w-full" aria-label="Filter role akses">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value={ALL_FILTER}>Semua Role</SelectItem>
+                  {ROLE_OPTIONS.map((r: MosqueRole) => (
+                    <SelectItem key={r} value={r}>
+                      {ROLE_LABELS[r]}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+
+            <Select
+              items={STATUS_FILTER_ITEMS}
+              value={statusFilter}
+              onValueChange={(v) => {
+                if (v) setStatusFilter(v as StatusFilter);
+              }}
+            >
+              <SelectTrigger className="w-full" aria-label="Filter status pengurus">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="ALL">Semua Status</SelectItem>
+                  <SelectItem value="ACTIVE">Aktif</SelectItem>
+                  <SelectItem value="INACTIVE">Nonaktif</SelectItem>
+                  <SelectItem value="MUST_CHANGE_PASSWORD">Wajib Ganti PW</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <ScrollArea className="w-full rounded-xl border shadow-xs">
+          <div className="min-w-full w-max px-3 py-1.5 pb-2 **:data-[slot=table-container]:overflow-visible">
+            {members.length === 0 ? (
+              <div className="grid gap-0.5 px-8 pt-4 pb-3.5 text-center">
+                <p className="text-sm">Belum ada pengurus yang terdaftar.</p>
+                <p className="text-xs text-muted-foreground">
+                  Buat link undangan atau akun langsung untuk menambahkan pengurus baru.
+                </p>
+              </div>
+            ) : filteredMembers.length === 0 ? (
+              <div className="grid gap-0.5 px-8 pt-4 pb-3.5 text-center">
+                <p className="text-sm">Tidak ada pengurus yang cocok.</p>
+                <p className="text-xs text-muted-foreground">
+                  Ubah kata kunci pencarian atau reset filter untuk melihat pengurus lain.
+                </p>
+              </div>
+            ) : (
+              <MembersTable
+                members={filteredMembers}
+                canManage={canManage}
+                currentUserId={currentUserId}
+                onEditAccess={setEditingMember}
+                onResetPassword={setResetTarget}
+                onToggleStatus={setToggleTarget}
+              />
+            )}
+          </div>
+          <ScrollBar orientation="horizontal" className="px-4" />
+        </ScrollArea>
+      </section>
+
+      <Separator />
+
+      <section className="flex flex-col gap-6">
+        <HeadingSmall
+          title="Link Undangan Aktif"
+          description="Token undangan disimpan sebagai hash SHA-256 dan hanya berlaku satu kali."
+        />
+        <InvitationsTable slug={slug} canManage={canManage} invitations={invitations} />
+      </section>
 
       <InviteDialog
         open={inviteOpen}
@@ -77,6 +325,27 @@ export function PengurusPage({
         departments={departments}
         departmentItems={departmentItems}
         onCreated={setCredentialResult}
+      />
+
+      <EditMemberAccessDialog
+        target={editingMember}
+        slug={slug}
+        departments={departments}
+        departmentItems={departmentItems}
+        onClose={() => setEditingMember(null)}
+      />
+
+      <ResetPasswordConfirmDialog
+        target={resetTarget}
+        slug={slug}
+        onClose={() => setResetTarget(null)}
+        onResult={setCredentialResult}
+      />
+
+      <ToggleMemberStatusDialog
+        target={toggleTarget}
+        slug={slug}
+        onClose={() => setToggleTarget(null)}
       />
 
       <CredentialResultDialog
