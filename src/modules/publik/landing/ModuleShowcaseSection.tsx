@@ -264,7 +264,7 @@ function ModulePreviewBody({ activeKey }: { activeKey: ModuleKey }) {
         />
         <div>
           <p className="font-medium text-foreground">Tautan Undangan WhatsApp</p>
-          <p className="text-muted-foreground">Berlaku 1-30 hari · Self-Host tanpa SMTP</p>
+          <p className="text-muted-foreground">Berlaku 1-30 hari · Verifikasi email otomatis</p>
         </div>
       </div>
     </>
