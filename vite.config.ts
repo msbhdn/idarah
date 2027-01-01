@@ -16,6 +16,9 @@ export default defineConfig({
     tanstackStart(),
     nitro({
       preset: "bun",
+      rolldownConfig: {
+        external: ["@aws-sdk/client-s3"],
+      },
     }),
     viteReact(),
   ],
