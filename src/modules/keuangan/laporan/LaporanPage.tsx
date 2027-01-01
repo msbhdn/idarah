@@ -140,11 +140,37 @@ export function LaporanPage({
     [ALL_PERIODS]: "Semua Periode",
     ...Object.fromEntries(periods.map((p) => [p.id, p.name])),
   };
+  const reportTypeItems: Record<string, string> = Object.fromEntries(
+    allowedTypes.map((type) => [type, REPORT_TYPE_LABELS[type]])
+  );
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="no-scrollbar max-w-full overflow-x-auto">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="w-full sm:w-56 lg:hidden">
+          <Select
+            items={reportTypeItems}
+            value={activeType}
+            onValueChange={(v) => {
+              if (v) updateSearch({ type: v as FinanceReportType });
+            }}
+          >
+            <SelectTrigger className="w-full" aria-label="Jenis Laporan Keuangan">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {allowedTypes.map((type) => (
+                  <SelectItem key={type} value={type}>
+                    <span className="max-w-full whitespace-normal">{REPORT_TYPE_LABELS[type]}</span>
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="hidden lg:block">
           <Tabs
             value={activeType}
             onValueChange={(v) => {
