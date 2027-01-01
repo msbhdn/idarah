@@ -1,6 +1,8 @@
+import { useNavigate } from "@tanstack/react-router";
 import { Plus, RotateCcw, Search, X } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { HeadingSmall } from "@/components/heading-small";
+import { TablePagination } from "@/components/table-pagination";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,20 +26,47 @@ import type {
   FinancialAccountItem,
   FinancialTransactionItem,
   FundItem,
-  LinkableWorkProgramOption,
-  TransactionCategoryItem,
+  TransactionsFilterSummary,
+  TransactionsPaginationMeta,
 } from "@/types/keuangan";
-import { TX_STATUS_LABELS, TX_TYPE_LABELS, VERIFICATION_STATUS_LABELS } from "../rules";
+import {
+  DEFAULT_TX_PAGE_SIZE,
+  TX_STATUS_LABELS,
+  TX_TYPE_LABELS,
+  VERIFICATION_STATUS_LABELS,
+  type TxPageSize,
+} from "../rules";
+import type { TransaksiSearchParams } from "../schemas";
 import { TransaksiDetailSheet } from "./TransaksiDetailSheet";
-import { TransaksiFormDialog } from "./TransaksiFormDialog";
 import { TransaksiTable } from "./TransaksiTable";
 import { VerifyTransactionDialog } from "./VerifyTransactionDialog";
 import { VoidTransactionDialog } from "./VoidTransactionDialog";
 
 const ALL_FILTER = "ALL";
+const SEARCH_DEBOUNCE_MS = 350;
+
+function cleanSearchParams(
+  search: TransaksiSearchParams,
+  options?: { resetPage?: boolean }
+): TransaksiSearchParams {
+  const cleaned: TransaksiSearchParams = {};
+  if (!options?.resetPage && search.page && search.page > 1) cleaned.page = search.page;
+  if (search.pageSize) cleaned.pageSize = search.pageSize;
+  const trimmedQ = search.q?.trim();
+  if (trimmedQ) cleaned.q = trimmedQ;
+  if (search.type) cleaned.type = search.type;
+  if (search.fundId) cleaned.fundId = search.fundId;
+  if (search.accountId) cleaned.accountId = search.accountId;
+  if (search.verificationStatus) cleaned.verificationStatus = search.verificationStatus;
+  if (search.status) cleaned.status = search.status;
+  return cleaned;
+}
 
 export function TransaksiPage({
   slug,
+  search,
+  pagination,
+  summary,
   canCreate,
   canEdit,
   canVoid,
@@ -46,10 +75,11 @@ export function TransaksiPage({
   transactions,
   accounts,
   funds,
-  categories,
-  workPrograms,
 }: {
   slug?: string;
+  search: TransaksiSearchParams;
+  pagination: TransactionsPaginationMeta;
+  summary: TransactionsFilterSummary;
   canCreate: boolean;
   canEdit: boolean;
   canVoid: boolean;
@@ -58,21 +88,58 @@ export function TransaksiPage({
   transactions: FinancialTransactionItem[];
   accounts: FinancialAccountItem[];
   funds: FundItem[];
-  categories: TransactionCategoryItem[];
-  workPrograms: LinkableWorkProgramOption[];
 }) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [typeFilter, setTypeFilter] = useState<string>(ALL_FILTER);
-  const [fundFilter, setFundFilter] = useState<string>(ALL_FILTER);
-  const [accountFilter, setAccountFilter] = useState<string>(ALL_FILTER);
-  const [verificationFilter, setVerificationFilter] = useState<string>(ALL_FILTER);
-  const [statusFilter, setStatusFilter] = useState<string>(ALL_FILTER);
+  const navigate = useNavigate();
+  const searchQ = search.q ?? "";
+  const [searchDraft, setSearchDraft] = useState(searchQ);
+  const [prevSearchQ, setPrevSearchQ] = useState(searchQ);
+  if (searchQ !== prevSearchQ) {
+    setPrevSearchQ(searchQ);
+    setSearchDraft(searchQ);
+  }
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [formOpen, setFormOpen] = useState(false);
-  const [editing, setEditing] = useState<FinancialTransactionItem | null>(null);
   const [detailTarget, setDetailTarget] = useState<FinancialTransactionItem | null>(null);
   const [voidTarget, setVoidTarget] = useState<FinancialTransactionItem | null>(null);
   const [verifyTarget, setVerifyTarget] = useState<FinancialTransactionItem | null>(null);
+
+  const clearPendingSearch = useCallback(() => {
+    if (timerRef.current !== null) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
+  const updateSearch = useCallback(
+    (patch: Partial<TransaksiSearchParams>, options?: { resetPage?: boolean }) => {
+      const nextSearch = cleanSearchParams({ ...search, ...patch }, options);
+      if (slug) {
+        void navigate({
+          to: "/app/$slug/keuangan/transaksi",
+          params: { slug },
+          search: nextSearch,
+        });
+        return;
+      }
+      void navigate({
+        to: "/app/keuangan/transaksi",
+        search: nextSearch,
+      });
+    },
+    [navigate, search, slug]
+  );
+
+  useEffect(() => {
+    const trimmed = searchDraft.trim();
+    if (trimmed === searchQ) {
+      return;
+    }
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null;
+      updateSearch({ q: trimmed || undefined }, { resetPage: true });
+    }, SEARCH_DEBOUNCE_MS);
+    return clearPendingSearch;
+  }, [clearPendingSearch, searchDraft, searchQ, updateSearch]);
 
   const typeFilterItems: Record<string, string> = {
     [ALL_FILTER]: "Semua Jenis",
@@ -95,88 +162,72 @@ export function TransaksiPage({
     ...TX_STATUS_LABELS,
   };
 
-  const normalizedQuery = searchQuery.trim().toLowerCase();
-  const filtered = transactions.filter((tx) => {
-    if (typeFilter !== ALL_FILTER && tx.type !== typeFilter) return false;
-    if (
-      fundFilter !== ALL_FILTER &&
-      tx.fundId !== fundFilter &&
-      tx.destinationFundId !== fundFilter
-    ) {
-      return false;
-    }
-    if (
-      accountFilter !== ALL_FILTER &&
-      tx.accountId !== accountFilter &&
-      tx.destinationAccountId !== accountFilter
-    ) {
-      return false;
-    }
-    if (verificationFilter !== ALL_FILTER && tx.verificationStatus !== verificationFilter) {
-      return false;
-    }
-    if (statusFilter !== ALL_FILTER && tx.status !== statusFilter) return false;
-    if (normalizedQuery) {
-      const haystack = [
-        tx.txNumber,
-        tx.description,
-        tx.counterpartyName,
-        tx.workProgramTitle,
-        tx.accountName,
-        tx.destinationAccountName,
-        tx.fundName,
-        tx.destinationFundName,
-        tx.categoryName,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-      if (!haystack.includes(normalizedQuery)) return false;
-    }
-    return true;
-  });
-
-  const hasActiveFilters =
-    normalizedQuery.length > 0 ||
-    typeFilter !== ALL_FILTER ||
-    fundFilter !== ALL_FILTER ||
-    accountFilter !== ALL_FILTER ||
-    verificationFilter !== ALL_FILTER ||
-    statusFilter !== ALL_FILTER;
+  const hasActiveFilters = Boolean(
+    search.q ||
+    search.type ||
+    search.fundId ||
+    search.accountId ||
+    search.verificationStatus ||
+    search.status
+  );
 
   function resetFilters() {
-    setSearchQuery("");
-    setTypeFilter(ALL_FILTER);
-    setFundFilter(ALL_FILTER);
-    setAccountFilter(ALL_FILTER);
-    setVerificationFilter(ALL_FILTER);
-    setStatusFilter(ALL_FILTER);
+    clearPendingSearch();
+    setSearchDraft("");
+    updateSearch(
+      {
+        q: undefined,
+        type: undefined,
+        fundId: undefined,
+        accountId: undefined,
+        verificationStatus: undefined,
+        status: undefined,
+      },
+      { resetPage: true }
+    );
+  }
+
+  function submitSearchNow(raw: string) {
+    clearPendingSearch();
+    const trimmed = raw.trim();
+    if (trimmed !== searchQ) {
+      updateSearch({ q: trimmed || undefined }, { resetPage: true });
+    }
   }
 
   const totalCashBalance = accounts.reduce((sum, a) => sum + a.balance, 0);
-  const postedFiltered = filtered.filter((tx) => tx.status === "POSTED");
-  const totalIncome = postedFiltered
-    .filter((tx) => tx.type === "INCOME")
-    .reduce((sum, tx) => sum + tx.amount, 0);
-  const totalExpense = postedFiltered
-    .filter((tx) => tx.type === "EXPENSE")
-    .reduce((sum, tx) => sum + tx.amount, 0);
-  const verifiedCount = postedFiltered.filter((tx) => tx.verificationStatus === "VERIFIED").length;
-  const unverifiedCount = postedFiltered.filter(
-    (tx) => tx.verificationStatus === "UNVERIFIED"
-  ).length;
-  const clarificationCount = postedFiltered.filter(
-    (tx) => tx.verificationStatus === "NEEDS_CLARIFICATION"
-  ).length;
 
   function openCreate() {
-    setEditing(null);
-    setFormOpen(true);
+    const clean = cleanSearchParams(search);
+    if (slug) {
+      void navigate({
+        to: "/app/$slug/keuangan/transaksi/baru",
+        params: { slug },
+        search: clean,
+      });
+      return;
+    }
+    void navigate({
+      to: "/app/keuangan/transaksi/baru",
+      search: clean,
+    });
   }
 
   function openEdit(tx: FinancialTransactionItem) {
-    setEditing(tx);
-    setFormOpen(true);
+    const clean = cleanSearchParams(search);
+    if (slug) {
+      void navigate({
+        to: "/app/$slug/keuangan/transaksi/$txId/edit",
+        params: { slug, txId: tx.id },
+        search: clean,
+      });
+      return;
+    }
+    void navigate({
+      to: "/app/keuangan/transaksi/$txId/edit",
+      params: { txId: tx.id },
+      search: clean,
+    });
   }
 
   const canCreateNow =
@@ -206,13 +257,13 @@ export function TransaksiPage({
               <div className="flex items-center justify-between gap-0.5">
                 <span className="text-muted-foreground">Penerimaan Kas (Rp)</span>
                 <span className="text-sm font-semibold tabular-nums">
-                  {formatNumber(totalIncome)}
+                  {formatNumber(summary.totalIncome)}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-0.5">
                 <span className="text-muted-foreground">Pengeluaran Kas (Rp)</span>
                 <span className="text-sm font-semibold tabular-nums">
-                  {formatNumber(totalExpense)}
+                  {formatNumber(summary.totalExpense)}
                 </span>
               </div>
             </div>
@@ -222,22 +273,28 @@ export function TransaksiPage({
         <Card>
           <CardHeader>
             <CardDescription>Transaksi Ditampilkan</CardDescription>
-            <CardTitle className="text-xl tabular-nums">{filtered.length} Transaksi</CardTitle>
+            <CardTitle className="text-xl tabular-nums">
+              {pagination.totalCount} Transaksi
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-3 gap-2 border-t pt-3 text-xs">
               <div className="flex flex-col gap-0.5">
                 <span className="text-muted-foreground">Terverifikasi</span>
-                <span className="text-sm font-semibold tabular-nums">{verifiedCount}</span>
+                <span className="text-sm font-semibold tabular-nums">{summary.verifiedCount}</span>
               </div>
               <div className="col-span-2 grid gap-2">
                 <div className="flex items-center justify-between gap-0.5">
                   <span className="text-muted-foreground">Belum Diverifikasi</span>
-                  <span className="text-sm font-semibold tabular-nums">{unverifiedCount}</span>
+                  <span className="text-sm font-semibold tabular-nums">
+                    {summary.unverifiedCount}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between gap-0.5">
                   <span className="text-muted-foreground">Perlu Klarifikasi</span>
-                  <span className="text-sm font-semibold tabular-nums">{clarificationCount}</span>
+                  <span className="text-sm font-semibold tabular-nums">
+                    {summary.clarificationCount}
+                  </span>
                 </div>
               </div>
             </div>
@@ -275,16 +332,25 @@ export function TransaksiPage({
               <InputGroupInput
                 type="text"
                 placeholder="Cari nomor, keterangan, donatur, akun, pos dana, atau kategori..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                value={searchDraft}
+                onChange={(e) => setSearchDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    submitSearchNow(searchDraft);
+                  }
+                }}
                 aria-label="Cari transaksi"
               />
-              {searchQuery && (
+              {searchDraft && (
                 <InputGroupAddon align="inline-end">
                   <InputGroupButton
                     size="icon-xs"
                     aria-label="Hapus pencarian"
-                    onClick={() => setSearchQuery("")}
+                    onClick={() => {
+                      setSearchDraft("");
+                      submitSearchNow("");
+                    }}
                   >
                     <X />
                   </InputGroupButton>
@@ -302,9 +368,13 @@ export function TransaksiPage({
           <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
             <Select
               items={typeFilterItems}
-              value={typeFilter}
+              value={search.type ?? ALL_FILTER}
               onValueChange={(v) => {
-                if (v) setTypeFilter(v);
+                if (!v) return;
+                updateSearch(
+                  { type: v === ALL_FILTER ? undefined : (v as TransaksiSearchParams["type"]) },
+                  { resetPage: true }
+                );
               }}
             >
               <SelectTrigger className="w-full" aria-label="Filter jenis transaksi">
@@ -330,9 +400,10 @@ export function TransaksiPage({
 
             <Select
               items={fundFilterItems}
-              value={fundFilter}
+              value={search.fundId ?? ALL_FILTER}
               onValueChange={(v) => {
-                if (v) setFundFilter(v);
+                if (!v) return;
+                updateSearch({ fundId: v === ALL_FILTER ? undefined : v }, { resetPage: true });
               }}
             >
               <SelectTrigger className="w-full" aria-label="Filter pos dana">
@@ -354,9 +425,10 @@ export function TransaksiPage({
 
             <Select
               items={accountFilterItems}
-              value={accountFilter}
+              value={search.accountId ?? ALL_FILTER}
               onValueChange={(v) => {
-                if (v) setAccountFilter(v);
+                if (!v) return;
+                updateSearch({ accountId: v === ALL_FILTER ? undefined : v }, { resetPage: true });
               }}
             >
               <SelectTrigger className="w-full" aria-label="Filter akun kas">
@@ -378,9 +450,18 @@ export function TransaksiPage({
 
             <Select
               items={verificationFilterItems}
-              value={verificationFilter}
+              value={search.verificationStatus ?? ALL_FILTER}
               onValueChange={(v) => {
-                if (v) setVerificationFilter(v);
+                if (!v) return;
+                updateSearch(
+                  {
+                    verificationStatus:
+                      v === ALL_FILTER
+                        ? undefined
+                        : (v as TransaksiSearchParams["verificationStatus"]),
+                  },
+                  { resetPage: true }
+                );
               }}
             >
               <SelectTrigger className="w-full" aria-label="Filter status verifikasi">
@@ -412,9 +493,13 @@ export function TransaksiPage({
 
             <Select
               items={statusFilterItems}
-              value={statusFilter}
+              value={search.status ?? ALL_FILTER}
               onValueChange={(v) => {
-                if (v) setStatusFilter(v);
+                if (!v) return;
+                updateSearch(
+                  { status: v === ALL_FILTER ? undefined : (v as TransaksiSearchParams["status"]) },
+                  { resetPage: true }
+                );
               }}
             >
               <SelectTrigger className="w-full" aria-label="Filter status transaksi">
@@ -439,22 +524,22 @@ export function TransaksiPage({
 
         <ScrollArea className="w-full rounded-xl border shadow-xs">
           <div className="min-w-full w-max px-3 py-1.5 pb-2 **:data-[slot=table-container]:overflow-visible">
-            {filtered.length === 0 ? (
+            {transactions.length === 0 ? (
               <div className="grid gap-0.5 px-8 pt-4 pb-3.5 text-center">
                 <p className="text-sm">
-                  {transactions.length === 0
+                  {pagination.totalCount === 0 && !hasActiveFilters
                     ? "Belum ada transaksi."
                     : "Tidak ada transaksi yang cocok."}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {transactions.length === 0
+                  {pagination.totalCount === 0 && !hasActiveFilters
                     ? "Catat penerimaan kas, pengeluaran kas, atau mutasi dana pertama untuk memulai buku kas."
                     : "Ubah kata kunci pencarian atau reset filter untuk melihat transaksi lain."}
                 </p>
               </div>
             ) : (
               <TransaksiTable
-                transactions={filtered}
+                transactions={transactions}
                 canEdit={canEdit}
                 canVoid={canVoid}
                 canVerify={canVerify}
@@ -467,6 +552,25 @@ export function TransaksiPage({
           </div>
           <ScrollBar orientation="horizontal" className="px-4" />
         </ScrollArea>
+
+        {pagination.totalCount > 0 && (
+          <TablePagination
+            page={pagination.page}
+            pageSize={pagination.pageSize}
+            totalCount={pagination.totalCount}
+            totalPages={pagination.totalPages}
+            startItem={pagination.startItem}
+            endItem={pagination.endItem}
+            itemLabel="transaksi"
+            onPageChange={(p) => updateSearch({ page: p === 1 ? undefined : p })}
+            onPageSizeChange={(ps) =>
+              updateSearch(
+                { pageSize: ps === DEFAULT_TX_PAGE_SIZE ? undefined : (ps as TxPageSize) },
+                { resetPage: true }
+              )
+            }
+          />
+        )}
       </div>
 
       <TransaksiDetailSheet
@@ -487,17 +591,6 @@ export function TransaksiPage({
           setDetailTarget(null);
           setVerifyTarget(tx);
         }}
-      />
-
-      <TransaksiFormDialog
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        slug={slug}
-        editing={editing}
-        accounts={accounts}
-        funds={funds}
-        categories={categories}
-        workPrograms={workPrograms}
       />
 
       <VoidTransactionDialog target={voidTarget} slug={slug} onClose={() => setVoidTarget(null)} />
