@@ -249,7 +249,7 @@ function TransaksiFormBody({
     () =>
       selectableAccounts.map((a) => ({
         value: a.id,
-        label: `${a.name} (${formatRupiah(a.balance)})`,
+        label: a.name,
       })),
     [selectableAccounts]
   );
@@ -257,10 +257,12 @@ function TransaksiFormBody({
     () =>
       selectableFunds.map((f) => ({
         value: f.id,
-        label: `${f.name} - ${FUND_RESTRICTION_LABELS[f.restrictionType]} (${formatRupiah(f.balance)})`,
+        label: `${f.name} - ${FUND_RESTRICTION_LABELS[f.restrictionType]}`,
       })),
     [selectableFunds]
   );
+  const accountById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
+  const fundById = useMemo(() => new Map(funds.map((f) => [f.id, f])), [funds]);
   const programOptions = useMemo<TransaksiComboboxOption[]>(() => {
     const base = workPrograms.map((p) => ({
       value: p.id,
@@ -528,37 +530,53 @@ function TransaksiFormBody({
 
             <div className="grid gap-6 sm:grid-cols-2">
               <form.Field name="accountId">
-                {(field) => (
-                  <TransaksiComboboxField
-                    id="tx-account"
-                    label="Akun Kas / Bank"
-                    placeholder="Cari atau pilih akun"
-                    emptyMessage="Akun tidak ditemukan."
-                    options={accountOptions}
-                    value={field.state.value}
-                    onChange={field.handleChange}
-                    onBlur={field.handleBlur}
-                    isInvalid={field.state.meta.isTouched && !field.state.meta.isValid}
-                    errors={field.state.meta.errors}
-                  />
-                )}
+                {(field) => {
+                  const selectedAccount = accountById.get(field.state.value);
+                  return (
+                    <TransaksiComboboxField
+                      id="tx-account"
+                      label="Akun Kas / Bank"
+                      placeholder="Cari atau pilih akun"
+                      emptyMessage="Akun tidak ditemukan."
+                      description={
+                        selectedAccount
+                          ? `Saldo saat ini: ${formatRupiah(selectedAccount.balance)}`
+                          : undefined
+                      }
+                      options={accountOptions}
+                      value={field.state.value}
+                      onChange={field.handleChange}
+                      onBlur={field.handleBlur}
+                      isInvalid={field.state.meta.isTouched && !field.state.meta.isValid}
+                      errors={field.state.meta.errors}
+                    />
+                  );
+                }}
               </form.Field>
 
               <form.Field name="fundId">
-                {(field) => (
-                  <TransaksiComboboxField
-                    id="tx-fund"
-                    label="Pos Dana (ISAK 35)"
-                    placeholder="Cari atau pilih pos dana"
-                    emptyMessage="Pos dana tidak ditemukan."
-                    options={fundOptions}
-                    value={field.state.value}
-                    onChange={field.handleChange}
-                    onBlur={field.handleBlur}
-                    isInvalid={field.state.meta.isTouched && !field.state.meta.isValid}
-                    errors={field.state.meta.errors}
-                  />
-                )}
+                {(field) => {
+                  const selectedFund = fundById.get(field.state.value);
+                  return (
+                    <TransaksiComboboxField
+                      id="tx-fund"
+                      label="Pos Dana (ISAK 35)"
+                      placeholder="Cari atau pilih pos dana"
+                      emptyMessage="Pos dana tidak ditemukan."
+                      description={
+                        selectedFund
+                          ? `Saldo saat ini: ${formatRupiah(selectedFund.balance)}`
+                          : undefined
+                      }
+                      options={fundOptions}
+                      value={field.state.value}
+                      onChange={field.handleChange}
+                      onBlur={field.handleBlur}
+                      isInvalid={field.state.meta.isTouched && !field.state.meta.isValid}
+                      errors={field.state.meta.errors}
+                    />
+                  );
+                }}
               </form.Field>
             </div>
 
@@ -609,37 +627,57 @@ function TransaksiFormBody({
                       <div className="flex flex-col gap-6">
                         <div className="grid gap-6 sm:grid-cols-2">
                           <form.Field name="destinationAccountId">
-                            {(field) => (
-                              <TransaksiComboboxField
-                                id="tx-dest-account"
-                                label="Akun Tujuan"
-                                placeholder="Cari atau pilih akun tujuan"
-                                emptyMessage="Akun tidak ditemukan."
-                                options={accountOptions}
-                                value={field.state.value}
-                                onChange={field.handleChange}
-                                onBlur={field.handleBlur}
-                                isInvalid={field.state.meta.isTouched && !field.state.meta.isValid}
-                                errors={field.state.meta.errors}
-                              />
-                            )}
+                            {(field) => {
+                              const selectedAccount = accountById.get(field.state.value);
+                              return (
+                                <TransaksiComboboxField
+                                  id="tx-dest-account"
+                                  label="Akun Tujuan"
+                                  placeholder="Cari atau pilih akun tujuan"
+                                  emptyMessage="Akun tidak ditemukan."
+                                  description={
+                                    selectedAccount
+                                      ? `Saldo saat ini: ${formatRupiah(selectedAccount.balance)}`
+                                      : undefined
+                                  }
+                                  options={accountOptions}
+                                  value={field.state.value}
+                                  onChange={field.handleChange}
+                                  onBlur={field.handleBlur}
+                                  isInvalid={
+                                    field.state.meta.isTouched && !field.state.meta.isValid
+                                  }
+                                  errors={field.state.meta.errors}
+                                />
+                              );
+                            }}
                           </form.Field>
 
                           <form.Field name="destinationFundId">
-                            {(field) => (
-                              <TransaksiComboboxField
-                                id="tx-dest-fund"
-                                label="Pos Dana Tujuan"
-                                placeholder="Cari atau pilih pos dana tujuan"
-                                emptyMessage="Pos dana tidak ditemukan."
-                                options={fundOptions}
-                                value={field.state.value}
-                                onChange={field.handleChange}
-                                onBlur={field.handleBlur}
-                                isInvalid={field.state.meta.isTouched && !field.state.meta.isValid}
-                                errors={field.state.meta.errors}
-                              />
-                            )}
+                            {(field) => {
+                              const selectedFund = fundById.get(field.state.value);
+                              return (
+                                <TransaksiComboboxField
+                                  id="tx-dest-fund"
+                                  label="Pos Dana Tujuan"
+                                  placeholder="Cari atau pilih pos dana tujuan"
+                                  emptyMessage="Pos dana tidak ditemukan."
+                                  description={
+                                    selectedFund
+                                      ? `Saldo saat ini: ${formatRupiah(selectedFund.balance)}`
+                                      : undefined
+                                  }
+                                  options={fundOptions}
+                                  value={field.state.value}
+                                  onChange={field.handleChange}
+                                  onBlur={field.handleBlur}
+                                  isInvalid={
+                                    field.state.meta.isTouched && !field.state.meta.isValid
+                                  }
+                                  errors={field.state.meta.errors}
+                                />
+                              );
+                            }}
                           </form.Field>
                         </div>
 
