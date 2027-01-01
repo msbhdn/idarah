@@ -88,5 +88,6 @@ describe("RBAC matrix (SPEC §3.3)", () => {
     expect(RESERVED_SLUGS.has("keuangan")).toBe(true);
     expect(RESERVED_SLUGS.has("pengawasan")).toBe(true);
     expect(RESERVED_SLUGS.has("pengaturan")).toBe(true);
+    expect(RESERVED_SLUGS.has("profil")).toBe(true);
   });
 });

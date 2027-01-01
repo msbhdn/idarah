@@ -1,7 +1,12 @@
 import { getEnv } from "@/lib/env";
 import { ConsoleEmailAdapter } from "./console";
 import { ResendEmailAdapter } from "./resend";
-import { buildVerificationEmail, type VerificationEmailTemplateInput } from "./templates";
+import {
+  buildEmailChangeVerificationEmail,
+  buildVerificationEmail,
+  type EmailChangeVerificationTemplateInput,
+  type VerificationEmailTemplateInput,
+} from "./templates";
 import type { EmailAdapter } from "./types";
 
 let cachedAdapter: EmailAdapter | null = null;
@@ -27,5 +32,14 @@ export async function sendVerificationEmail(
   input: VerificationEmailTemplateInput
 ): Promise<void> {
   const { subject, html, text } = buildVerificationEmail(input);
+  await getEmailAdapter().send({ to, subject, html, text });
+}
+
+/** Mengirim email verifikasi perubahan alamat email akun pengguna. */
+export async function sendEmailChangeVerificationEmail(
+  to: string,
+  input: EmailChangeVerificationTemplateInput
+): Promise<void> {
+  const { subject, html, text } = buildEmailChangeVerificationEmail(input);
   await getEmailAdapter().send({ to, subject, html, text });
 }

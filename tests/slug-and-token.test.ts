@@ -25,6 +25,7 @@ describe("slug validation and token hashing", () => {
     expect(validateMosqueSlug("donate").ok).toBe(false);
     expect(validateMosqueSlug("register").ok).toBe(false);
     expect(validateMosqueSlug("verify-email").ok).toBe(false);
+    expect(validateMosqueSlug("profil").ok).toBe(false);
   });
 
   test("rejects too short or malformed slugs", () => {
