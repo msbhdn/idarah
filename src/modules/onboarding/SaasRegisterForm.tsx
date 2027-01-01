@@ -1,8 +1,9 @@
 import { useForm } from "@tanstack/react-form";
 import { Link, useRouter } from "@tanstack/react-router";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { z } from "zod";
 import { AuthSplitLayout } from "@/components/layout/PublicChrome";
+import { TurnstileWidget } from "@/components/turnstile-widget";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -11,8 +12,10 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { useServerAction } from "@/hooks/use-server-action";
 import { RegisterPreviewPanel } from "./AuthShowcasePanels";
+import { PendingVerificationNotice } from "./PendingVerificationNotice";
 import { createRegisterSaasFormSchema, type registerSaasFormSchema } from "./schemas";
 import { registerSaasMosqueFn } from "./server";
+import type { PendingVerificationResponse } from "./verification-service";
 
 function toSlugDraft(value: string) {
   return value
@@ -24,12 +27,16 @@ function toSlugDraft(value: string) {
 
 interface SaasRegisterFormProps {
   userEmail: string | null;
+  turnstileSiteKey?: string | null;
 }
 
-export function SaasRegisterForm({ userEmail }: SaasRegisterFormProps) {
+export function SaasRegisterForm({ userEmail, turnstileSiteKey = null }: SaasRegisterFormProps) {
   const router = useRouter();
   const { busy, error, run } = useServerAction();
   const slugEditedRef = useRef(false);
+  const [pending, setPending] = useState<PendingVerificationResponse | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   const defaultValues: z.input<typeof registerSaasFormSchema> = {
     mosqueName: "",
@@ -39,6 +46,7 @@ export function SaasRegisterForm({ userEmail }: SaasRegisterFormProps) {
     adminEmail: "",
     adminPassword: "",
     acceptTerms: false,
+    website: "",
   };
 
   const form = useForm({
@@ -47,9 +55,9 @@ export function SaasRegisterForm({ userEmail }: SaasRegisterFormProps) {
       onSubmit: createRegisterSaasFormSchema(Boolean(userEmail)),
     },
     onSubmit: async ({ value }) => {
-      await run(
+      const outcome = await run(
         async () => {
-          const res = await registerSaasMosqueFn({
+          return registerSaasMosqueFn({
             data: {
               mosqueName: value.mosqueName,
               slug: value.slug,
@@ -61,15 +69,37 @@ export function SaasRegisterForm({ userEmail }: SaasRegisterFormProps) {
                     adminName: value.adminName,
                     adminEmail: value.adminEmail,
                     adminPassword: value.adminPassword,
+                    website: value.website || undefined,
+                    turnstileToken: turnstileToken || undefined,
                   }),
             },
           });
-          await router.navigate({ to: `/app/${res.mosqueSlug}` });
         },
         { fallbackError: "Gagal mendaftarkan masjid.", invalidate: false }
       );
+      if (!outcome.ok) {
+        if (!userEmail && turnstileSiteKey) {
+          setTurnstileResetKey((prev) => prev + 1);
+        }
+        return;
+      }
+      if (outcome.data.status === "PENDING_VERIFICATION") {
+        setPending(outcome.data);
+        return;
+      }
+      await router.navigate({ to: `/app/${outcome.data.mosqueSlug}` });
     },
   });
+
+  if (pending) {
+    return (
+      <AuthSplitLayout
+        aside={<RegisterPreviewPanel mosqueName={pending.mosqueName} slug="" mosqueAddress="" />}
+      >
+        <PendingVerificationNotice pending={pending} />
+      </AuthSplitLayout>
+    );
+  }
 
   return (
     <AuthSplitLayout
@@ -253,6 +283,33 @@ export function SaasRegisterForm({ userEmail }: SaasRegisterFormProps) {
             </>
           )}
 
+          {!userEmail && (
+            <form.Field name="website">
+              {(field) => (
+                <div className="sr-only" aria-hidden="true">
+                  <label htmlFor="m-website">Website</label>
+                  <input
+                    id="m-website"
+                    name={field.name}
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={field.state.value ?? ""}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                  />
+                </div>
+              )}
+            </form.Field>
+          )}
+
+          {!userEmail && turnstileSiteKey && (
+            <TurnstileWidget
+              siteKey={turnstileSiteKey}
+              resetKey={turnstileResetKey}
+              onTokenChange={setTurnstileToken}
+            />
+          )}
+
           <form.Field name="acceptTerms">
             {(field) => {
               const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
@@ -304,7 +361,9 @@ export function SaasRegisterForm({ userEmail }: SaasRegisterFormProps) {
             <Button
               type="submit"
               className="h-11 w-full rounded-full"
-              disabled={busy || !acceptTerms}
+              disabled={
+                busy || !acceptTerms || (!userEmail && Boolean(turnstileSiteKey) && !turnstileToken)
+              }
             >
               {busy ? "Mendaftarkan..." : "Daftar Masjid Sekarang"}
             </Button>

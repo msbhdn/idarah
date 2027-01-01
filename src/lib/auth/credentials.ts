@@ -55,28 +55,41 @@ export interface CreateCredentialUserInput {
   email: string;
   /** Password mentah yang akan di-hash sebelum disimpan. */
   password: string;
+  /** Menandai apakah alamat email pengguna telah terverifikasi. Default `false`. */
+  emailVerified?: boolean;
   /** Menandai apakah pengguna wajib mengganti password saat login berikutnya. */
   mustChangePassword?: boolean;
   /** Waktu persetujuan Syarat & Ketentuan serta Kebijakan Privasi. */
   termsAcceptedAt?: Date | null;
 }
 
+/** Input pembuatan akun pengguna memakai hash password yang sudah dihitung sebelumnya. */
+export interface CreateCredentialUserFromHashInput {
+  name: string;
+  email: string;
+  passwordHash: string;
+  emailVerified?: boolean;
+  mustChangePassword?: boolean;
+  termsAcceptedAt?: Date | null;
+}
+
 /**
- * Membuat record `users` dan akun `credential` terkait di dalam transaksi.
+ * Membuat record `users` dan akun `credential` memakai hash password yang sudah tersedia.
  * @param tx Koneksi database atau transaksi Drizzle aktif.
- * @param input Data pengguna baru beserta password awal.
- * @throws {Error} Jika record pengguna gagal dibuat.
+ * @param input Data pengguna baru beserta hash password.
  */
-export async function createCredentialUser(tx: DbOrTx, input: CreateCredentialUserInput) {
+export async function createCredentialUserFromHash(
+  tx: DbOrTx,
+  input: CreateCredentialUserFromHashInput
+) {
   const email = normalizeEmail(input.email);
-  const passwordHash = await hashPassword(input.password);
 
   const [user] = await tx
     .insert(users)
     .values({
       name: input.name.trim(),
       email,
-      emailVerified: false,
+      emailVerified: input.emailVerified ?? false,
       mustChangePassword: input.mustChangePassword ?? false,
       termsAcceptedAt: input.termsAcceptedAt ?? null,
     })
@@ -90,10 +103,28 @@ export async function createCredentialUser(tx: DbOrTx, input: CreateCredentialUs
     accountId: user.id,
     providerId: "credential",
     userId: user.id,
-    password: passwordHash,
+    password: input.passwordHash,
   });
 
   return user;
+}
+
+/**
+ * Membuat record `users` dan akun `credential` terkait di dalam transaksi.
+ * @param tx Koneksi database atau transaksi Drizzle aktif.
+ * @param input Data pengguna baru beserta password awal.
+ * @throws {Error} Jika record pengguna gagal dibuat.
+ */
+export async function createCredentialUser(tx: DbOrTx, input: CreateCredentialUserInput) {
+  const passwordHash = await hashPassword(input.password);
+  return createCredentialUserFromHash(tx, {
+    name: input.name,
+    email: input.email,
+    passwordHash,
+    emailVerified: input.emailVerified,
+    mustChangePassword: input.mustChangePassword,
+    termsAcceptedAt: input.termsAcceptedAt,
+  });
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createCommentRateLimiter, extractClientIp } from "@/modules/publik/tentang/rate-limit";
+import { createMemoryRateLimitStore, createRateLimiter, extractClientIp } from "@/lib/rate-limit";
 import { supportCommentFormSchema } from "@/modules/publik/tentang/schemas";
 
 describe("supportCommentFormSchema", () => {
@@ -72,12 +72,41 @@ describe("comment rate limiter and IP extraction", () => {
     expect(extractClientIp(new Headers())).toBe("unknown");
   });
 
-  test("enforces maxRequests per window and resets after windowMs", () => {
-    const limiter = createCommentRateLimiter({ windowMs: 1000, maxRequests: 2 });
-    expect(limiter.check("1.2.3.4", 100).allowed).toBe(true);
-    expect(limiter.check("1.2.3.4", 200).allowed).toBe(true);
-    expect(limiter.check("1.2.3.4", 300).allowed).toBe(false);
-    expect(limiter.check("5.6.7.8", 300).allowed).toBe(true);
-    expect(limiter.check("1.2.3.4", 1200).allowed).toBe(true);
+  test("enforces maxRequests per window, isolates prefix/keys, caps blocked count, and resets after windowMs", async () => {
+    const store = createMemoryRateLimitStore();
+    const limiterA = createRateLimiter({
+      prefix: "support-comment:ip",
+      windowMs: 1000,
+      maxRequests: 2,
+      store,
+    });
+    const limiterB = createRateLimiter({
+      prefix: "register-submit:ip",
+      windowMs: 1000,
+      maxRequests: 2,
+      store,
+    });
+
+    const first = await limiterA.check("1.2.3.4", 100);
+    expect(first.allowed).toBe(true);
+    expect(first.remaining).toBe(1);
+
+    const second = await limiterA.check("1.2.3.4", 200);
+    expect(second.allowed).toBe(true);
+    expect(second.remaining).toBe(0);
+
+    const blocked1 = await limiterA.check("1.2.3.4", 300);
+    const blocked2 = await limiterA.check("1.2.3.4", 400);
+    expect(blocked1.allowed).toBe(false);
+    expect(blocked1.remaining).toBe(0);
+    expect(blocked2.allowed).toBe(false);
+    expect(blocked2.remaining).toBe(0);
+
+    expect((await limiterA.check("5.6.7.8", 300)).allowed).toBe(true);
+    expect((await limiterB.check("1.2.3.4", 300)).allowed).toBe(true);
+
+    const reset = await limiterA.check("1.2.3.4", 1100);
+    expect(reset.allowed).toBe(true);
+    expect(reset.remaining).toBe(1);
   });
 });

@@ -28,6 +28,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cn": "^0.5.2",
+    "disposable-email-domains": "^1.0.62",
     "drizzle-orm": "^0.45.4",
     "exceljs": "^4.4.0",
     "jspdf": "^4.2.1",

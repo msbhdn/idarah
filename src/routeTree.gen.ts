@@ -20,6 +20,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppSlugRouteImport } from './routes/app/$slug'
 import { Route as AppKelembagaanRouteImport } from './routes/app/kelembagaan'
@@ -114,6 +115,11 @@ const SetupRoute = SetupRouteImport.update({
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifyEmailRoute = VerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -337,6 +343,7 @@ export interface FileRoutesByFullPath {
   '/register': typeof RegisterRoute
   '/setup': typeof SetupRoute
   '/terms': typeof TermsRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/app/$slug': typeof AppSlugRouteWithChildren
   '/app/kelembagaan': typeof AppKelembagaanRouteWithChildren
   '/app/keuangan': typeof AppKeuanganRouteWithChildren
@@ -389,6 +396,7 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterRoute
   '/setup': typeof SetupRoute
   '/terms': typeof TermsRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/invite/$token': typeof InviteTokenRoute
   '/app': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -438,6 +446,7 @@ export interface FileRoutesById {
   '/register': typeof RegisterRoute
   '/setup': typeof SetupRoute
   '/terms': typeof TermsRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/app/$slug': typeof AppSlugRouteWithChildren
   '/app/kelembagaan': typeof AppKelembagaanRouteWithChildren
   '/app/keuangan': typeof AppKeuanganRouteWithChildren
@@ -493,6 +502,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/setup'
     | '/terms'
+    | '/verify-email'
     | '/app/$slug'
     | '/app/kelembagaan'
     | '/app/keuangan'
@@ -545,6 +555,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/setup'
     | '/terms'
+    | '/verify-email'
     | '/invite/$token'
     | '/app'
     | '/api/auth/$'
@@ -593,6 +604,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/setup'
     | '/terms'
+    | '/verify-email'
     | '/app/$slug'
     | '/app/kelembagaan'
     | '/app/keuangan'
@@ -647,6 +659,7 @@ export interface RootRouteChildren {
   RegisterRoute: typeof RegisterRoute
   SetupRoute: typeof SetupRoute
   TermsRoute: typeof TermsRoute
+  VerifyEmailRoute: typeof VerifyEmailRoute
   InviteTokenRoute: typeof InviteTokenRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiFilesIdRoute: typeof ApiFilesIdRoute
@@ -731,6 +744,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verify-email': {
+      id: '/verify-email'
+      path: '/verify-email'
+      fullPath: '/verify-email'
+      preLoaderRoute: typeof VerifyEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/': {
@@ -1154,6 +1174,7 @@ const rootRouteChildren: RootRouteChildren = {
   RegisterRoute: RegisterRoute,
   SetupRoute: SetupRoute,
   TermsRoute: TermsRoute,
+  VerifyEmailRoute: VerifyEmailRoute,
   InviteTokenRoute: InviteTokenRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiFilesIdRoute: ApiFilesIdRoute,

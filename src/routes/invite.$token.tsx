@@ -1,8 +1,10 @@
 import { useForm } from "@tanstack/react-form";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { AlertCircle, Building2 } from "lucide-react";
+import { useState } from "react";
 import type { z } from "zod";
 import { AuthEditorialShell } from "@/components/layout/PublicChrome";
+import { TurnstileWidget } from "@/components/turnstile-widget";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,6 +12,8 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import { useServerAction } from "@/hooks/use-server-action";
 import { ROLE_LABELS } from "@/lib/rbac";
+import { PendingVerificationNotice } from "@/modules/onboarding/PendingVerificationNotice";
+import type { PendingVerificationResponse } from "@/modules/onboarding/verification-service";
 import { acceptInvitationFormSchema } from "@/modules/pengurus/schemas";
 import { acceptInvitationFn, getInvitationPreviewFn } from "@/modules/pengurus/server";
 
@@ -26,6 +30,15 @@ export const Route = createFileRoute("/invite/$token")({
 function InviteAcceptPage() {
   const preview = Route.useLoaderData();
   const { token } = Route.useParams();
+  const [pending, setPending] = useState<PendingVerificationResponse | null>(null);
+
+  if (pending) {
+    return (
+      <AuthEditorialShell maxWidth="md">
+        <PendingVerificationNotice pending={pending} />
+      </AuthEditorialShell>
+    );
+  }
 
   if (preview.status !== "VALID") {
     const message =
@@ -80,7 +93,14 @@ function InviteAcceptPage() {
         {preview.loggedInUser ? (
           <InviteLoggedInForm token={token} user={preview.loggedInUser} />
         ) : (
-          <InviteGuestForm key={token} token={token} lockedEmail={preview.lockedEmail} />
+          <InviteGuestForm
+            key={token}
+            token={token}
+            lockedEmail={preview.lockedEmail}
+            mode={preview.mode}
+            turnstileSiteKey={preview.turnstileSiteKey}
+            onPending={setPending}
+          />
         )}
       </div>
     </AuthEditorialShell>
@@ -105,6 +125,7 @@ function InviteLoggedInForm({
         void run(
           async () => {
             const res = await acceptInvitationFn({ data: { token } });
+            if (res.status !== "COMPLETED") return;
             await router.invalidate();
             if (res.mode === "saas") {
               await router.navigate({ to: `/app/${res.mosqueSlug}` });
@@ -128,14 +149,29 @@ function InviteLoggedInForm({
   );
 }
 
-function InviteGuestForm({ token, lockedEmail }: { token: string; lockedEmail: string | null }) {
+function InviteGuestForm({
+  token,
+  lockedEmail,
+  mode,
+  turnstileSiteKey,
+  onPending,
+}: {
+  token: string;
+  lockedEmail: string | null;
+  mode: "saas" | "self-host";
+  turnstileSiteKey: string | null;
+  onPending: (pending: PendingVerificationResponse) => void;
+}) {
   const router = useRouter();
   const { busy, error, run } = useServerAction();
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   const defaultValues: z.input<typeof acceptInvitationFormSchema> = {
     name: "",
     email: lockedEmail ?? "",
     password: "",
+    website: "",
   };
 
   const form = useForm({
@@ -144,25 +180,37 @@ function InviteGuestForm({ token, lockedEmail }: { token: string; lockedEmail: s
       onSubmit: acceptInvitationFormSchema,
     },
     onSubmit: async ({ value }) => {
-      await run(
+      const outcome = await run(
         async () => {
-          const res = await acceptInvitationFn({
+          return acceptInvitationFn({
             data: {
               token,
               name: value.name,
               email: value.email,
               password: value.password,
+              website: value.website || undefined,
+              turnstileToken: turnstileToken || undefined,
             },
           });
-          await router.invalidate();
-          if (res.mode === "saas") {
-            await router.navigate({ to: `/app/${res.mosqueSlug}` });
-          } else {
-            await router.navigate({ to: "/app" });
-          }
         },
         { fallbackError: "Gagal menerima undangan.", invalidate: false }
       );
+      if (!outcome.ok) {
+        if (mode === "saas" && turnstileSiteKey) {
+          setTurnstileResetKey((prev) => prev + 1);
+        }
+        return;
+      }
+      if (outcome.data.status === "PENDING_VERIFICATION") {
+        onPending(outcome.data);
+        return;
+      }
+      await router.invalidate();
+      if (outcome.data.mode === "saas") {
+        await router.navigate({ to: `/app/${outcome.data.mosqueSlug}` });
+      } else {
+        await router.navigate({ to: "/app" });
+      }
     },
   });
 
@@ -237,8 +285,35 @@ function InviteGuestForm({ token, lockedEmail }: { token: string; lockedEmail: s
             );
           }}
         </form.Field>
+        <form.Field name="website">
+          {(field) => (
+            <div className="sr-only" aria-hidden="true">
+              <label htmlFor="iv-website">Website</label>
+              <input
+                id="iv-website"
+                name={field.name}
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                value={field.state.value ?? ""}
+                onChange={(e) => field.handleChange(e.target.value)}
+              />
+            </div>
+          )}
+        </form.Field>
+        {mode === "saas" && turnstileSiteKey && (
+          <TurnstileWidget
+            siteKey={turnstileSiteKey}
+            resetKey={turnstileResetKey}
+            onTokenChange={setTurnstileToken}
+          />
+        )}
       </FieldGroup>
-      <Button type="submit" className="h-11 w-full rounded-full" disabled={busy}>
+      <Button
+        type="submit"
+        className="h-11 w-full rounded-full"
+        disabled={busy || (mode === "saas" && Boolean(turnstileSiteKey) && !turnstileToken)}
+      >
         {busy ? "Memproses..." : "Terima Undangan & Masuk"}
       </Button>
     </form>

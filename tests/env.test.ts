@@ -96,4 +96,76 @@ describe("envSchema", () => {
       }).success
     ).toBe(false);
   });
+
+  test("defaults EMAIL_DRIVER to console and validates resend requirements", () => {
+    const defaults = envSchema.parse({
+      ...baseEnv,
+      STORAGE_LOCAL_PATH: "./storage",
+    });
+    expect(defaults.EMAIL_DRIVER).toBe("console");
+
+    expect(
+      envSchema.safeParse({
+        ...baseEnv,
+        STORAGE_LOCAL_PATH: "./storage",
+        EMAIL_DRIVER: "resend",
+      }).success
+    ).toBe(false);
+
+    expect(
+      envSchema.safeParse({
+        ...baseEnv,
+        STORAGE_LOCAL_PATH: "./storage",
+        EMAIL_DRIVER: "resend",
+        RESEND_API_KEY: "re_test_key",
+        EMAIL_FROM: "bukan-email",
+      }).success
+    ).toBe(false);
+
+    const validPlain = envSchema.parse({
+      ...baseEnv,
+      STORAGE_LOCAL_PATH: "./storage",
+      EMAIL_DRIVER: "resend",
+      RESEND_API_KEY: "re_test_key",
+      EMAIL_FROM: "noreply@idarah.id",
+    });
+    expect(validPlain.EMAIL_DRIVER).toBe("resend");
+
+    const validNamed = envSchema.parse({
+      ...baseEnv,
+      STORAGE_LOCAL_PATH: "./storage",
+      EMAIL_DRIVER: "resend",
+      RESEND_API_KEY: "re_test_key",
+      EMAIL_FROM: "Idarah <noreply@idarah.id>",
+    });
+    expect(validNamed.EMAIL_FROM).toBe("Idarah <noreply@idarah.id>");
+  });
+
+  test("requires both Turnstile keys when either is provided", () => {
+    expect(
+      envSchema.safeParse({
+        ...baseEnv,
+        STORAGE_LOCAL_PATH: "./storage",
+        TURNSTILE_SITE_KEY: "site-only",
+      }).success
+    ).toBe(false);
+
+    expect(
+      envSchema.safeParse({
+        ...baseEnv,
+        STORAGE_LOCAL_PATH: "./storage",
+        TURNSTILE_SECRET_KEY: "secret-only",
+      }).success
+    ).toBe(false);
+
+    const valid = envSchema.parse({
+      ...baseEnv,
+      STORAGE_LOCAL_PATH: "./storage",
+      TURNSTILE_SITE_KEY: "site-key",
+      TURNSTILE_SECRET_KEY: "secret-key",
+      BLOCKED_EMAIL_DOMAINS: "spam.example,throwaway.test",
+    });
+    expect(valid.TURNSTILE_SITE_KEY).toBe("site-key");
+    expect(valid.BLOCKED_EMAIL_DOMAINS).toBe("spam.example,throwaway.test");
+  });
 });

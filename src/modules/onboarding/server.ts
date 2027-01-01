@@ -1,14 +1,32 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
-import { eq } from "drizzle-orm";
+import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db/index";
-import { mosqueMembers, mosques, users } from "@/db/schema/core";
+import {
+  mosqueInvitations,
+  mosqueMembers,
+  mosques,
+  pendingRegistrations,
+  users,
+  type PendingInviteAcceptPayload,
+  type PendingSaasRegisterPayload,
+} from "@/db/schema/core";
 import { seedNewMosqueDefaults } from "@/db/seed";
 import { auditService } from "@/lib/audit";
-import { createCredentialUser, normalizeEmail } from "@/lib/auth/credentials";
+import {
+  createCredentialUser,
+  createCredentialUserFromHash,
+  generateInviteToken,
+  hashToken,
+  normalizeEmail,
+} from "@/lib/auth/credentials";
 import { getAuth } from "@/lib/auth/index";
-import { getEnv, isSaas, isSelfHost } from "@/lib/env";
+import { createAuthenticatedSessionCookie } from "@/lib/auth/session";
+import { sendVerificationEmail } from "@/lib/email/index";
+import { getEnv, getTurnstileSiteKey, isSaas, isSelfHost } from "@/lib/env";
+import { extractClientIp } from "@/lib/rate-limit";
+import { ROLE_LABELS } from "@/lib/rbac";
 import { parseSidebarStateCookie } from "@/lib/sidebar-cookie";
 import {
   getOptionalSession,
@@ -18,8 +36,28 @@ import {
   resolvePublicTenant,
   validateMosqueSlug,
 } from "@/lib/tenant";
-
-import { completeFirstPasswordSchema, registerSaasSchema, setupSelfHostSchema } from "./schemas";
+import {
+  checkSlugAvailabilitySchema,
+  completeEmailVerificationSchema,
+  completeFirstPasswordSchema,
+  registerSaasSchema,
+  resendVerificationSchema,
+  setupSelfHostSchema,
+  verifyEmailPreviewSchema,
+} from "./schemas";
+import {
+  buildSilentPendingResponse,
+  buildVerifyEmailUrl,
+  createPendingRegistrationAndSendEmail,
+  MAX_RESEND_COUNT,
+  purgeExpiredPendingRegistrations,
+  RESEND_COOLDOWN_MS,
+  RESEND_COOLDOWN_SECONDS,
+  resendIpLimiter,
+  slugCheckIpLimiter,
+  VERIFICATION_TTL_MINUTES,
+  VERIFICATION_TTL_MS,
+} from "./verification-service";
 
 function toSlugBase(name: string): string {
   const cleaned = name
@@ -29,6 +67,31 @@ function toSlugBase(name: string): string {
     .slice(0, 48);
   return cleaned.length >= 3 ? cleaned : "masjid-utama";
 }
+
+function isUniqueConstraintError(err: unknown, targetHint?: string): boolean {
+  if (!err || typeof err !== "object") return false;
+  const record = err as {
+    code?: string;
+    constraint_name?: string;
+    message?: string;
+    cause?: unknown;
+  };
+  const cause =
+    record.cause && typeof record.cause === "object"
+      ? (record.cause as { code?: string; constraint_name?: string; message?: string })
+      : undefined;
+  const code = record.code ?? cause?.code;
+  if (code !== "23505") return false;
+  if (!targetHint) return true;
+  const combined = `${record.constraint_name ?? ""} ${cause?.constraint_name ?? ""} ${record.message ?? ""} ${cause?.message ?? ""}`;
+  return combined.includes(targetHint);
+}
+
+export const getPublicAuthConfigFn = createServerFn({ method: "GET" }).handler(async () => {
+  return {
+    turnstileSiteKey: isSaas() ? getTurnstileSiteKey() : null,
+  };
+});
 
 export const getAppBootStateFn = createServerFn({ method: "GET" }).handler(async () => {
   const mode = getEnv().DEPLOYMENT_MODE;
@@ -88,6 +151,7 @@ export const setupSelfHostMosqueFn = createServerFn({ method: "POST" })
         name: data.adminName,
         email,
         password: data.adminPassword,
+        emailVerified: true,
         mustChangePassword: false,
       });
 
@@ -142,13 +206,18 @@ export const registerSaasMosqueFn = createServerFn({ method: "POST" })
       throw new Error("Registrasi masjid baru hanya tersedia pada mode SaaS.");
     }
 
+    const headers = new Headers(getRequestHeaders());
+    const existingSession = await getOptionalSession(headers);
+
+    if (!existingSession && data.website && data.website.trim().length > 0) {
+      return buildSilentPendingResponse(data.adminEmail ?? "", data.mosqueName);
+    }
+
     const slugCheck = validateMosqueSlug(data.slug);
     if (!slugCheck.ok) {
       throw new Error(slugCheck.message);
     }
 
-    const headers = new Headers(getRequestHeaders());
-    const existingSession = await getOptionalSession(headers);
     const db = getDb();
 
     const [dupSlug] = await db
@@ -178,21 +247,29 @@ export const registerSaasMosqueFn = createServerFn({ method: "POST" })
           "Email sudah terdaftar. Silakan login terlebih dahulu untuk mendaftarkan masjid baru."
         );
       }
+
+      const payload: PendingSaasRegisterPayload = {
+        mosqueName: data.mosqueName.trim(),
+        slug: slugCheck.slug,
+        mosqueAddress: data.mosqueAddress || null,
+        termsAcceptedAt: new Date().toISOString(),
+      };
+
+      return createPendingRegistrationAndSendEmail({
+        headers,
+        kind: "SAAS_REGISTER",
+        email: normalized,
+        name: data.adminName,
+        password: data.adminPassword,
+        mosqueName: payload.mosqueName,
+        turnstileToken: data.turnstileToken,
+        payload,
+      });
     }
 
     const result = await db.transaction(async (tx) => {
       const acceptedAt = new Date();
-      const userId = existingSession
-        ? existingSession.user.id
-        : (
-            await createCredentialUser(tx, {
-              name: data.adminName!,
-              email: data.adminEmail!,
-              password: data.adminPassword!,
-              mustChangePassword: false,
-              termsAcceptedAt: acceptedAt,
-            })
-          ).id;
+      const userId = existingSession.user.id;
 
       const [mosque] = await tx
         .insert(mosques)
@@ -200,7 +277,7 @@ export const registerSaasMosqueFn = createServerFn({ method: "POST" })
           slug: slugCheck.slug,
           name: data.mosqueName,
           address: data.mosqueAddress || null,
-          email: existingSession ? existingSession.user.email : normalizeEmail(data.adminEmail!),
+          email: existingSession.user.email,
           termsAcceptedAt: acceptedAt,
         })
         .returning();
@@ -232,17 +309,537 @@ export const registerSaasMosqueFn = createServerFn({ method: "POST" })
       return mosque;
     });
 
-    if (!existingSession) {
-      await getAuth().api.signInEmail({
-        body: {
-          email: normalizeEmail(data.adminEmail!),
-          password: data.adminPassword!,
-        },
-        headers,
+    return {
+      status: "COMPLETED" as const,
+      mosqueSlug: result.slug,
+      mosqueName: result.name,
+    };
+  });
+
+export const resendVerificationEmailFn = createServerFn({ method: "POST" })
+  .validator(resendVerificationSchema)
+  .handler(async ({ data }) => {
+    if (!isSaas()) {
+      throw new Error("Verifikasi email hanya berlaku pada mode SaaS.");
+    }
+
+    const headers = new Headers(getRequestHeaders());
+    const clientIp = extractClientIp(headers);
+    if (!(await resendIpLimiter.check(clientIp)).allowed) {
+      throw new Error("Terlalu banyak permintaan kirim ulang. Silakan coba beberapa saat lagi.");
+    }
+
+    const email = normalizeEmail(data.email);
+    const db = getDb();
+    await purgeExpiredPendingRegistrations(db);
+
+    const [pending] = await db
+      .select()
+      .from(pendingRegistrations)
+      .where(
+        and(eq(pendingRegistrations.email, email), gt(pendingRegistrations.expiresAt, sql`NOW()`))
+      )
+      .limit(1);
+
+    if (!pending) {
+      throw new Error(
+        "Pendaftaran belum ditemukan atau tautan sudah kedaluwarsa. Silakan ulangi pendaftaran."
+      );
+    }
+
+    if (pending.resendCount >= MAX_RESEND_COUNT) {
+      throw new Error(
+        "Batas kirim ulang email (3 kali) telah tercapai. Silakan periksa folder spam atau ulangi pendaftaran."
+      );
+    }
+
+    const elapsedMs = Date.now() - pending.lastSentAt.getTime();
+    if (elapsedMs < RESEND_COOLDOWN_MS) {
+      const waitSeconds = Math.max(1, Math.ceil((RESEND_COOLDOWN_MS - elapsedMs) / 1000));
+      throw new Error(`Mohon tunggu ${waitSeconds} detik sebelum mengirim ulang email.`);
+    }
+
+    const rawToken = generateInviteToken();
+    const newTokenHash = await hashToken(rawToken);
+    const now = new Date();
+    const newExpiresAt = new Date(now.getTime() + VERIFICATION_TTL_MS);
+    const newResendCount = pending.resendCount + 1;
+
+    await db
+      .update(pendingRegistrations)
+      .set({
+        tokenHash: newTokenHash,
+        resendCount: newResendCount,
+        lastSentAt: now,
+        expiresAt: newExpiresAt,
+        updatedAt: now,
+      })
+      .where(eq(pendingRegistrations.id, pending.id));
+
+    const payload = pending.payload;
+    const isInvite = pending.kind === "INVITE_ACCEPT";
+    const mosqueName = payload.mosqueName;
+    const roleLabel = isInvite
+      ? ROLE_LABELS[(payload as PendingInviteAcceptPayload).role]
+      : undefined;
+
+    try {
+      await sendVerificationEmail(email, {
+        recipientName: pending.name,
+        verifyUrl: buildVerifyEmailUrl(rawToken),
+        kind: pending.kind,
+        mosqueName,
+        roleLabel,
+        expiresInMinutes: VERIFICATION_TTL_MINUTES,
+      });
+    } catch (err) {
+      console.error("[EMAIL:resend_failed]", err);
+      await db
+        .update(pendingRegistrations)
+        .set({
+          tokenHash: pending.tokenHash,
+          resendCount: pending.resendCount,
+          lastSentAt: pending.lastSentAt,
+          expiresAt: pending.expiresAt,
+          updatedAt: pending.updatedAt,
+        })
+        .where(
+          and(
+            eq(pendingRegistrations.id, pending.id),
+            eq(pendingRegistrations.tokenHash, newTokenHash)
+          )
+        )
+        .catch(() => {});
+      throw new Error("Gagal mengirim ulang email verifikasi. Silakan coba beberapa saat lagi.", {
+        cause: err,
       });
     }
 
-    return { mosqueSlug: result.slug, mosqueName: result.name };
+    return {
+      ok: true as const,
+      email,
+      expiresAt: newExpiresAt.toISOString(),
+      remainingResends: Math.max(0, MAX_RESEND_COUNT - newResendCount),
+      cooldownSeconds: RESEND_COOLDOWN_SECONDS,
+    };
+  });
+
+/** Membaca pratinjau token verifikasi secara read-only agar aman dari link scanner email. */
+export const getEmailVerificationPreviewFn = createServerFn({ method: "GET" })
+  .validator(verifyEmailPreviewSchema)
+  .handler(async ({ data }) => {
+    if (!isSaas()) {
+      return { status: "INVALID" as const };
+    }
+
+    const tokenHash = await hashToken(data.token);
+    const db = getDb();
+    const [pending] = await db
+      .select({
+        id: pendingRegistrations.id,
+        kind: pendingRegistrations.kind,
+        email: pendingRegistrations.email,
+        name: pendingRegistrations.name,
+        payload: pendingRegistrations.payload,
+        expiresAt: pendingRegistrations.expiresAt,
+      })
+      .from(pendingRegistrations)
+      .where(eq(pendingRegistrations.tokenHash, tokenHash))
+      .limit(1);
+
+    if (!pending) {
+      return { status: "INVALID" as const };
+    }
+    if (pending.expiresAt.getTime() <= Date.now()) {
+      return { status: "EXPIRED" as const, kind: pending.kind };
+    }
+
+    const [existingUser] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, pending.email))
+      .limit(1);
+    if (existingUser) {
+      return { status: "ALREADY_REGISTERED" as const, email: pending.email };
+    }
+
+    if (pending.kind === "INVITE_ACCEPT") {
+      const payload = pending.payload as PendingInviteAcceptPayload;
+      const [invite] = await db
+        .select({ id: mosqueInvitations.id })
+        .from(mosqueInvitations)
+        .where(
+          and(
+            eq(mosqueInvitations.id, payload.invitationId),
+            isNull(mosqueInvitations.usedAt),
+            gt(mosqueInvitations.expiresAt, sql`NOW()`)
+          )
+        )
+        .limit(1);
+      if (!invite) {
+        return { status: "INVITE_UNAVAILABLE" as const, mosqueName: payload.mosqueName };
+      }
+
+      return {
+        status: "VALID" as const,
+        kind: "INVITE_ACCEPT" as const,
+        email: pending.email,
+        name: pending.name,
+        mosqueName: payload.mosqueName,
+        role: payload.role,
+        expiresAt: pending.expiresAt.toISOString(),
+      };
+    }
+
+    const payload = pending.payload as PendingSaasRegisterPayload;
+    const [existingSlug] = await db
+      .select({ id: mosques.id })
+      .from(mosques)
+      .where(eq(mosques.slug, payload.slug))
+      .limit(1);
+
+    return {
+      status: "VALID" as const,
+      kind: "SAAS_REGISTER" as const,
+      email: pending.email,
+      name: pending.name,
+      mosqueName: payload.mosqueName,
+      slug: payload.slug,
+      slugConflict: Boolean(existingSlug),
+      expiresAt: pending.expiresAt.toISOString(),
+    };
+  });
+
+/**
+ * Mengecek ketersediaan slug masjid secara ringan (single indexed lookup)
+ * khusus untuk alur ganti slug pada halaman `/verify-email`.
+ */
+export const checkMosqueSlugAvailabilityFn = createServerFn({ method: "GET" })
+  .validator(checkSlugAvailabilitySchema)
+  .handler(async ({ data }) => {
+    if (!isSaas()) {
+      throw new Error("Pengecekan slug hanya tersedia pada mode SaaS.");
+    }
+
+    const clientIp = extractClientIp(new Headers(getRequestHeaders()));
+    if (!(await slugCheckIpLimiter.check(clientIp)).allowed) {
+      throw new Error("Terlalu banyak pengecekan slug. Tunggu sebentar lalu coba lagi.");
+    }
+
+    const tokenHash = await hashToken(data.token);
+    const db = getDb();
+    const [pending] = await db
+      .select({ id: pendingRegistrations.id, kind: pendingRegistrations.kind })
+      .from(pendingRegistrations)
+      .where(
+        and(
+          eq(pendingRegistrations.tokenHash, tokenHash),
+          eq(pendingRegistrations.kind, "SAAS_REGISTER"),
+          gt(pendingRegistrations.expiresAt, sql`NOW()`)
+        )
+      )
+      .limit(1);
+
+    if (!pending) {
+      throw new Error("Sesi verifikasi tidak valid atau sudah kedaluwarsa.");
+    }
+
+    const slugCheck = validateMosqueSlug(data.slug);
+    const normalizedSlug = data.slug.trim().toLowerCase();
+    if (!slugCheck.ok) {
+      return {
+        available: false as const,
+        normalizedSlug,
+        reason: "INVALID" as const,
+        message: slugCheck.message,
+      };
+    }
+
+    const [taken] = await db
+      .select({ id: mosques.id })
+      .from(mosques)
+      .where(eq(mosques.slug, slugCheck.slug))
+      .limit(1);
+
+    if (taken) {
+      return {
+        available: false as const,
+        normalizedSlug: slugCheck.slug,
+        reason: "TAKEN" as const,
+        message: `Slug "${slugCheck.slug}" sudah digunakan masjid lain.`,
+      };
+    }
+
+    return {
+      available: true as const,
+      normalizedSlug: slugCheck.slug,
+      reason: "AVAILABLE" as const,
+      message: `Slug "${slugCheck.slug}" tersedia.`,
+    };
+  });
+
+/**
+ * Mengaktifkan akun dari token verifikasi email secara atomik,
+ * mempertahankan `pending_registrations` bila slug bentrok agar pengguna bisa mengganti slug langsung.
+ */
+export const completeEmailVerificationFn = createServerFn({ method: "POST" })
+  .validator(completeEmailVerificationSchema)
+  .handler(async ({ data }) => {
+    if (!isSaas()) {
+      return {
+        ok: false as const,
+        code: "INVALID" as const,
+        message: "Verifikasi email hanya tersedia pada mode SaaS.",
+      };
+    }
+
+    const tokenHash = await hashToken(data.token);
+    const headers = new Headers(getRequestHeaders());
+    const db = getDb();
+
+    type Outcome =
+      | { ok: true; userId: string; mosqueSlug: string }
+      | {
+          ok: false;
+          code:
+            | "INVALID"
+            | "EXPIRED"
+            | "ALREADY_REGISTERED"
+            | "INVITE_UNAVAILABLE"
+            | "INVALID_SLUG"
+            | "SLUG_TAKEN";
+          message: string;
+        };
+
+    let outcome: Outcome;
+    try {
+      outcome = await db.transaction(async (tx): Promise<Outcome> => {
+        const [pending] = await tx
+          .select()
+          .from(pendingRegistrations)
+          .where(eq(pendingRegistrations.tokenHash, tokenHash))
+          .for("update")
+          .limit(1);
+
+        if (!pending) {
+          return {
+            ok: false,
+            code: "INVALID",
+            message: "Tautan verifikasi tidak ditemukan atau sudah digunakan.",
+          };
+        }
+
+        if (pending.expiresAt.getTime() <= Date.now()) {
+          await tx.delete(pendingRegistrations).where(eq(pendingRegistrations.id, pending.id));
+          return {
+            ok: false,
+            code: "EXPIRED",
+            message: "Tautan verifikasi sudah kedaluwarsa. Silakan ulangi pendaftaran.",
+          };
+        }
+
+        const [existingUser] = await tx
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(users.email, pending.email))
+          .limit(1);
+        if (existingUser) {
+          await tx.delete(pendingRegistrations).where(eq(pendingRegistrations.id, pending.id));
+          return {
+            ok: false,
+            code: "ALREADY_REGISTERED",
+            message: "Email ini sudah terdaftar dan aktif. Silakan masuk melalui halaman login.",
+          };
+        }
+
+        if (pending.kind === "SAAS_REGISTER") {
+          const payload = pending.payload as PendingSaasRegisterPayload;
+          const candidateSlug = data.slugOverride?.trim() ? data.slugOverride : payload.slug;
+          const slugCheck = validateMosqueSlug(candidateSlug);
+          if (!slugCheck.ok) {
+            return {
+              ok: false,
+              code: "INVALID_SLUG",
+              message: slugCheck.message,
+            };
+          }
+
+          const [taken] = await tx
+            .select({ id: mosques.id })
+            .from(mosques)
+            .where(eq(mosques.slug, slugCheck.slug))
+            .limit(1);
+          if (taken) {
+            return {
+              ok: false,
+              code: "SLUG_TAKEN",
+              message: `Slug "${slugCheck.slug}" sudah digunakan masjid lain. Silakan pilih slug lain.`,
+            };
+          }
+
+          const acceptedAt = new Date(payload.termsAcceptedAt);
+          const user = await createCredentialUserFromHash(tx, {
+            name: pending.name,
+            email: pending.email,
+            passwordHash: pending.passwordHash,
+            emailVerified: true,
+            mustChangePassword: false,
+            termsAcceptedAt: Number.isNaN(acceptedAt.getTime()) ? new Date() : acceptedAt,
+          });
+
+          const [mosque] = await tx
+            .insert(mosques)
+            .values({
+              slug: slugCheck.slug,
+              name: payload.mosqueName,
+              address: payload.mosqueAddress,
+              email: pending.email,
+              termsAcceptedAt: Number.isNaN(acceptedAt.getTime()) ? new Date() : acceptedAt,
+            })
+            .returning();
+
+          if (!mosque) {
+            throw new Error("Gagal membuat data masjid.");
+          }
+
+          await tx.insert(mosqueMembers).values({
+            mosqueId: mosque.id,
+            userId: user.id,
+            role: "ADMIN_KETUA",
+          });
+
+          await seedNewMosqueDefaults(tx, mosque.id);
+
+          await auditService.record(tx, {
+            mosqueId: mosque.id,
+            actorUserId: user.id,
+            action: "MOSQUE_CREATED",
+            entityType: "MOSQUE",
+            entityId: mosque.id,
+            afterData: {
+              name: mosque.name,
+              slug: mosque.slug,
+              mode: "saas",
+              emailVerified: true,
+              termsAcceptedAt: (Number.isNaN(acceptedAt.getTime())
+                ? new Date()
+                : acceptedAt
+              ).toISOString(),
+            },
+          });
+
+          await tx.delete(pendingRegistrations).where(eq(pendingRegistrations.id, pending.id));
+          return { ok: true, userId: user.id, mosqueSlug: mosque.slug };
+        }
+
+        const payload = pending.payload as PendingInviteAcceptPayload;
+        const [invite] = await tx
+          .update(mosqueInvitations)
+          .set({ usedAt: sql`NOW()` })
+          .where(
+            and(
+              eq(mosqueInvitations.id, payload.invitationId),
+              isNull(mosqueInvitations.usedAt),
+              gt(mosqueInvitations.expiresAt, sql`NOW()`)
+            )
+          )
+          .returning();
+
+        if (!invite) {
+          await tx.delete(pendingRegistrations).where(eq(pendingRegistrations.id, pending.id));
+          return {
+            ok: false,
+            code: "INVITE_UNAVAILABLE",
+            message:
+              "Link undangan sudah digunakan, kedaluwarsa, atau dicabut sebelum verifikasi selesai.",
+          };
+        }
+
+        const [mosque] = await tx
+          .select({ id: mosques.id, slug: mosques.slug })
+          .from(mosques)
+          .where(eq(mosques.id, invite.mosqueId))
+          .limit(1);
+
+        if (!mosque) {
+          await tx.delete(pendingRegistrations).where(eq(pendingRegistrations.id, pending.id));
+          return {
+            ok: false,
+            code: "INVITE_UNAVAILABLE",
+            message: "Masjid untuk undangan ini sudah tidak tersedia.",
+          };
+        }
+
+        const newUser = await createCredentialUserFromHash(tx, {
+          name: pending.name,
+          email: pending.email,
+          passwordHash: pending.passwordHash,
+          emailVerified: true,
+          mustChangePassword: false,
+        });
+
+        await tx
+          .update(mosqueInvitations)
+          .set({ usedBy: newUser.id })
+          .where(eq(mosqueInvitations.id, invite.id));
+
+        await tx
+          .insert(mosqueMembers)
+          .values({
+            mosqueId: invite.mosqueId,
+            userId: newUser.id,
+            role: invite.role,
+            departmentId: invite.departmentId,
+            isActive: true,
+          })
+          .onConflictDoUpdate({
+            target: [mosqueMembers.mosqueId, mosqueMembers.userId],
+            set: {
+              role: invite.role,
+              departmentId: invite.departmentId,
+              isActive: true,
+            },
+          });
+
+        await auditService.record(tx, {
+          mosqueId: invite.mosqueId,
+          actorUserId: newUser.id,
+          action: "INVITATION_ACCEPTED",
+          entityType: "MOSQUE_MEMBER",
+          entityId: newUser.id,
+          afterData: { role: invite.role, invitationId: invite.id, emailVerified: true },
+        });
+
+        await tx.delete(pendingRegistrations).where(eq(pendingRegistrations.id, pending.id));
+        return { ok: true, userId: newUser.id, mosqueSlug: mosque.slug };
+      });
+    } catch (err) {
+      if (isUniqueConstraintError(err, "mosques_slug")) {
+        return {
+          ok: false as const,
+          code: "SLUG_TAKEN" as const,
+          message: "Slug baru saja digunakan masjid lain. Silakan pilih slug lain.",
+        };
+      }
+      if (isUniqueConstraintError(err, "users_email")) {
+        return {
+          ok: false as const,
+          code: "ALREADY_REGISTERED" as const,
+          message: "Email ini sudah terdaftar. Silakan masuk melalui halaman login.",
+        };
+      }
+      throw err;
+    }
+
+    if (!outcome.ok) {
+      return outcome;
+    }
+
+    await createAuthenticatedSessionCookie(outcome.userId, headers);
+    return {
+      ok: true as const,
+      mosqueSlug: outcome.mosqueSlug,
+    };
   });
 
 export const completeFirstPasswordChangeFn = createServerFn({ method: "POST" })

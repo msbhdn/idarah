@@ -4,7 +4,7 @@ import { count, desc, eq } from "drizzle-orm";
 import { getDb } from "@/db/index";
 import { supportComments } from "@/db/schema/core";
 import { getEnv } from "@/lib/env";
-import { createCommentRateLimiter, extractClientIp } from "./rate-limit";
+import { createRateLimiter, extractClientIp } from "@/lib/rate-limit";
 import {
   listSupportCommentsInputSchema,
   SUPPORT_COMMENTS_PAGE_SIZE,
@@ -12,10 +12,11 @@ import {
   type PublicSupportComment,
 } from "./schemas";
 
-const commentRateLimiter = createCommentRateLimiter({
+const COMMENT_RATE_LIMIT = {
+  prefix: "support-comment:ip",
   windowMs: 10 * 60 * 1000,
   maxRequests: 3,
-});
+} as const;
 
 async function queryVisibleComments(
   offset: number,
@@ -80,7 +81,7 @@ export const createSupportCommentFn = createServerFn({ method: "POST" })
     }
 
     const clientIp = extractClientIp(new Headers(getRequestHeaders()));
-    if (!commentRateLimiter.check(clientIp).allowed) {
+    if (!(await createRateLimiter(COMMENT_RATE_LIMIT).check(clientIp)).allowed) {
       throw new Error(
         "Terlalu banyak kiriman dalam waktu singkat. Silakan coba beberapa saat lagi."
       );

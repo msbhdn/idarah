@@ -39,6 +39,8 @@ export const acceptInvitationFormSchema = z.object({
   name: memberNameSchema,
   email: memberEmailSchema,
   password: memberPasswordSchema,
+  website: z.string().max(200).optional(),
+  turnstileToken: z.string().max(4096).optional(),
 });
 
 export const acceptInvitationSchema = z.object({
@@ -46,6 +48,8 @@ export const acceptInvitationSchema = z.object({
   name: z.string().trim().max(100).optional(),
   email: memberEmailSchema.optional(),
   password: memberPasswordSchema.optional(),
+  website: z.string().max(200).optional(),
+  turnstileToken: z.string().max(4096).optional(),
 });
 
 export const createDirectAccountFormSchema = z.object({
