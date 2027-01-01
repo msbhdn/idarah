@@ -62,7 +62,8 @@ export function translateBetterAuthError(error: unknown, fallback = "Terjadi kes
     if (code === "CAPTCHA_VERIFICATION_FAILED") {
       return message ?? "Verifikasi keamanan gagal. Silakan coba lagi.";
     }
-  } else if (message) {
+  }
+  if (message) {
     const lower = message.toLowerCase();
     for (const pattern of MESSAGE_PATTERNS) {
       if (lower.includes(pattern.match)) {

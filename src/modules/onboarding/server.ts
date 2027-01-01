@@ -1081,7 +1081,9 @@ export const completeFirstPasswordChangeFn = createServerFn({ method: "POST" })
         headers,
       });
     } catch (err) {
-      throw new Error(translateBetterAuthError(err, "Gagal mengganti kata sandi."), { cause: err });
+      // Avoid attaching raw Better Auth APIError as cause across TanStack Start RPC serialization.
+      // oxlint-disable-next-line preserve-caught-error
+      throw new Error(translateBetterAuthError(err, "Gagal mengganti kata sandi."));
     }
 
     const db = getDb();

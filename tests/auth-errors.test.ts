@@ -77,6 +77,12 @@ describe("translateBetterAuthError", () => {
     );
   });
 
+  it("normalizes known English messages when code is unrecognized", () => {
+    expect(translateBetterAuthError({ code: "BAD_REQUEST", message: "Invalid password" })).toBe(
+      "Kata sandi saat ini tidak sesuai."
+    );
+  });
+
   it("preserves custom Indonesian error messages verbatim", () => {
     const custom = 'Slug "masjid-al-ikhlas" sudah digunakan masjid lain.';
     expect(translateBetterAuthError(new Error(custom))).toBe(custom);
