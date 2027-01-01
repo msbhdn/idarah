@@ -1,6 +1,9 @@
+import { Eye } from "lucide-react";
+import { useState } from "react";
 import { HeadingSmall } from "@/components/heading-small";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
@@ -12,8 +15,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatNumber, formatRupiah } from "@/lib/format";
-import { WORK_PROGRAM_STATUS_LABELS } from "@/modules/kelembagaan/rules";
-import type { ProkerRealizationReportData } from "@/types/keuangan";
+import type { ProkerRealizationReportData, ProkerRealizationRow } from "@/types/keuangan";
+import { ProkerRealizationDetailSheet } from "./ProkerRealizationDetailSheet";
 
 export function ProkerRealizationView({
   report,
@@ -22,6 +25,7 @@ export function ProkerRealizationView({
   report: ProkerRealizationReportData;
   isDepartmentScoped: boolean;
 }) {
+  const [detailRow, setDetailRow] = useState<ProkerRealizationRow | null>(null);
   const overallAbsorptionPct =
     report.totalBudget > 0
       ? Math.round((report.totalRealizedExpense / report.totalBudget) * 100)
@@ -95,14 +99,10 @@ export function ProkerRealizationView({
                 <TableHeader>
                   <TableRow>
                     <TableHead>Program Kerja</TableHead>
-                    <TableHead>Bidang</TableHead>
-                    <TableHead>Periode</TableHead>
-                    <TableHead>Status</TableHead>
                     <TableHead className="text-right">RAB (Rp)</TableHead>
                     <TableHead className="text-right">Realisasi (Rp)</TableHead>
-                    <TableHead className="text-right">Penerimaan Tertaut (Rp)</TableHead>
-                    <TableHead className="text-right">Sisa RAB (Rp)</TableHead>
                     <TableHead className="min-w-36">Serapan</TableHead>
+                    <TableHead className="w-24 text-right">Aksi</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -119,28 +119,11 @@ export function ProkerRealizationView({
                             {row.isOverBudget && <Badge variant="destructive">Over-budget</Badge>}
                           </div>
                         </TableCell>
-                        <TableCell className="max-w-44 whitespace-normal">
-                          {row.departmentName}
-                        </TableCell>
-                        <TableCell className="max-w-44 whitespace-normal">
-                          {row.periodName}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="outline">{WORK_PROGRAM_STATUS_LABELS[row.status]}</Badge>
-                        </TableCell>
                         <TableCell className="text-right tabular-nums whitespace-nowrap">
                           {formatNumber(row.budgetAmount)}
                         </TableCell>
                         <TableCell className="text-right font-medium tabular-nums whitespace-nowrap">
                           {formatNumber(row.realizedExpense)}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums whitespace-nowrap">
-                          {formatNumber(row.linkedIncome)}
-                        </TableCell>
-                        <TableCell
-                          className={`text-right tabular-nums whitespace-nowrap ${row.remainingBudget < 0 ? "text-destructive font-medium" : ""}`}
-                        >
-                          {formatNumber(row.remainingBudget)}
                         </TableCell>
                         <TableCell>
                           {row.absorptionPct === null ? (
@@ -161,6 +144,17 @@ export function ProkerRealizationView({
                             </div>
                           )}
                         </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            variant="outline"
+                            size="xs"
+                            onClick={() => setDetailRow(row)}
+                            aria-label={`Lihat detail ${row.title}`}
+                          >
+                            <Eye data-icon="inline-start" />
+                            <span>Detail</span>
+                          </Button>
+                        </TableCell>
                       </TableRow>
                     );
                   })}
@@ -171,6 +165,8 @@ export function ProkerRealizationView({
           <ScrollBar orientation="horizontal" className="px-4" />
         </ScrollArea>
       </section>
+
+      <ProkerRealizationDetailSheet row={detailRow} onClose={() => setDetailRow(null)} />
     </div>
   );
 }
