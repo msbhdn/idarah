@@ -73,6 +73,11 @@ export const updateMemberSchema = tenantTargetSchema.extend({
   isActive: z.boolean(),
 });
 
+export const editMemberAccessFormSchema = z.object({
+  role: roleSchema,
+  departmentId: z.string(),
+});
+
 export const resetPasswordSchema = tenantTargetSchema.extend({
   memberId: z.uuid(),
 });

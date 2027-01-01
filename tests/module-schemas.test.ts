@@ -25,6 +25,7 @@ import {
   acceptInvitationFormSchema,
   createDirectAccountFormSchema,
   createInvitationFormSchema,
+  editMemberAccessFormSchema,
 } from "@/modules/pengurus/schemas";
 import {
   createAccountFormSchema,
@@ -225,6 +226,27 @@ describe("pengurus schemas", () => {
         name: "Budi",
         email: "budi@masjid.id",
         password: "short",
+      }).success
+    ).toBe(false);
+  });
+
+  test("editMemberAccessFormSchema validates role and departmentId", () => {
+    expect(
+      editMemberAccessFormSchema.safeParse({
+        role: "KOORDINATOR_BIDANG",
+        departmentId: "dept-1",
+      }).success
+    ).toBe(true);
+    expect(
+      editMemberAccessFormSchema.safeParse({
+        role: "ADMIN_KETUA",
+        departmentId: "__NONE__",
+      }).success
+    ).toBe(true);
+    expect(
+      editMemberAccessFormSchema.safeParse({
+        role: "SUPER_ADMIN",
+        departmentId: "",
       }).success
     ).toBe(false);
   });
