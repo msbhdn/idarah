@@ -77,6 +77,25 @@ export interface FinancialTransactionItem {
   isPeriodLocked: boolean;
 }
 
+export interface TransactionsPaginationMeta {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+  startItem: number;
+  endItem: number;
+}
+
+export interface TransactionsFilterSummary {
+  totalIncome: number;
+  totalExpense: number;
+  verifiedCount: number;
+  unverifiedCount: number;
+  clarificationCount: number;
+}
+
+export type TransactionEditBlockReason = "NOT_FOUND" | "VOIDED" | "VERIFIED" | "PERIOD_LOCKED";
+
 export interface LinkableWorkProgramOption {
   id: string;
   title: string;

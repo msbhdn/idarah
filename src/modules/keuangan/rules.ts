@@ -216,3 +216,47 @@ export function computeFundBalances(
     (tx) => tx.destinationFundId
   );
 }
+
+export const TX_PAGE_SIZES = [10, 20, 50] as const;
+export type TxPageSize = (typeof TX_PAGE_SIZES)[number];
+export const DEFAULT_TX_PAGE_SIZE: TxPageSize = 20;
+
+/** Computes clamped pagination metadata and 1-based item range for a list query. */
+export function computePaginationMeta(totalCount: number, requestedPage: number, pageSize: number) {
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  const page = Math.min(Math.max(1, Math.trunc(requestedPage)), totalPages);
+  const startItem = totalCount === 0 ? 0 : (page - 1) * pageSize + 1;
+  const endItem = totalCount === 0 ? 0 : Math.min(page * pageSize, totalCount);
+  return { page, pageSize, totalCount, totalPages, startItem, endItem };
+}
+
+/** Builds page buttons with ellipses, filling single-page gaps instead of collapsing them. */
+export function buildPaginationItems(
+  currentPage: number,
+  totalPages: number
+): Array<number | "ellipsis"> {
+  if (totalPages <= 7) {
+    return Array.from({ length: Math.max(0, totalPages) }, (_, i) => i + 1);
+  }
+  const safePage = Math.min(Math.max(1, Math.trunc(currentPage)), totalPages);
+  const included = new Set<number>([1, totalPages]);
+  for (let p = Math.max(2, safePage - 1); p <= Math.min(totalPages - 1, safePage + 1); p++) {
+    included.add(p);
+  }
+  const ordered = [...included].sort((a, b) => a - b);
+  const items: Array<number | "ellipsis"> = [];
+  for (let i = 0; i < ordered.length; i++) {
+    const page = ordered[i]!;
+    const prev = ordered[i - 1];
+    if (prev !== undefined) {
+      const gap = page - prev;
+      if (gap === 2) {
+        items.push(prev + 1);
+      } else if (gap > 2) {
+        items.push("ellipsis");
+      }
+    }
+    items.push(page);
+  }
+  return items;
+}

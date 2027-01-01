@@ -355,3 +355,26 @@ export const unlockPeriodFormSchema = z.object({
 export const unlockPeriodSchema = closePeriodSchema.extend({
   reason: unlockPeriodFormSchema.shape.reason,
 });
+
+export const txPageSizeSchema = z.union([z.literal(10), z.literal(20), z.literal(50)]);
+
+export const transaksiSearchSchema = z.object({
+  page: z.coerce.number().int().min(1).optional().catch(undefined),
+  pageSize: z.coerce
+    .number()
+    .int()
+    .refine((v): v is 10 | 20 | 50 => v === 10 || v === 20 || v === 50)
+    .optional()
+    .catch(undefined),
+  q: z.string().trim().max(120).optional().catch(undefined),
+  type: financialTxTypeSchema.optional().catch(undefined),
+  fundId: z.uuid().optional().catch(undefined),
+  accountId: z.uuid().optional().catch(undefined),
+  verificationStatus: z
+    .enum(["UNVERIFIED", "VERIFIED", "NEEDS_CLARIFICATION"])
+    .optional()
+    .catch(undefined),
+  status: z.enum(["POSTED", "VOIDED"]).optional().catch(undefined),
+});
+
+export type TransaksiSearchParams = z.infer<typeof transaksiSearchSchema>;
