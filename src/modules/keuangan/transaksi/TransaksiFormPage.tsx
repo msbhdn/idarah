@@ -1,7 +1,7 @@
 import { useForm } from "@tanstack/react-form";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { z } from "zod";
 import { HeadingSmall } from "@/components/heading-small";
 import { NumberInput } from "@/components/number-input";
@@ -105,17 +105,16 @@ export function TransaksiFormPage({
 }: TransaksiFormPageProps) {
   const navigate = useNavigate();
 
-  function goBackToList(options?: { resetPage?: boolean }) {
+  function goBackToList(options?: { resetPage?: boolean }): Promise<void> {
     const nextSearch = cleanReturnSearch(returnSearch, options?.resetPage);
     if (slug) {
-      void navigate({
+      return navigate({
         to: "/app/$slug/keuangan/transaksi",
         params: { slug },
         search: nextSearch,
       });
-      return;
     }
-    void navigate({
+    return navigate({
       to: "/app/keuangan/transaksi",
       search: nextSearch,
     });
@@ -136,7 +135,7 @@ export function TransaksiFormPage({
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
         <div>
-          <Button variant="ghost" size="sm" onClick={() => goBackToList()}>
+          <Button variant="ghost" size="sm" onClick={() => void goBackToList()}>
             <ArrowLeft data-icon="inline-start" />
             <span>Kembali ke Transaksi</span>
           </Button>
@@ -157,7 +156,7 @@ export function TransaksiFormPage({
                 {EDIT_BLOCK_MESSAGES[editBlockReason ?? "NOT_FOUND"]}
               </AlertDescription>
             </Alert>
-            <Button variant="outline" onClick={() => goBackToList()}>
+            <Button variant="outline" onClick={() => void goBackToList()}>
               Kembali ke Daftar Transaksi
             </Button>
           </CardContent>
@@ -172,7 +171,7 @@ export function TransaksiFormPage({
                 Minimal 1 akun kas aktif dan 1 pos dana aktif diperlukan sebelum mencatat transaksi.
               </AlertDescription>
             </Alert>
-            <Button variant="outline" onClick={() => goBackToList()}>
+            <Button variant="outline" onClick={() => void goBackToList()}>
               Kembali ke Daftar Transaksi
             </Button>
           </CardContent>
@@ -188,7 +187,7 @@ export function TransaksiFormPage({
             funds={funds}
             categories={categories}
             workPrograms={workPrograms}
-            onCancel={() => goBackToList()}
+            onCancel={() => void goBackToList()}
             onSuccess={() => goBackToList({ resetPage: mode === "create" })}
           />
         </Card>
@@ -216,11 +215,12 @@ function TransaksiFormBody({
   categories: TransactionCategoryItem[];
   workPrograms: LinkableWorkProgramOption[];
   onCancel: () => void;
-  onSuccess: () => void;
+  onSuccess: () => Promise<void>;
 }) {
   const router = useRouter();
   const { busy, run } = useServerAction();
   const [navigating, setNavigating] = useState(false);
+  const submittingRef = useRef(false);
   const isSubmitting = busy || navigating;
   const [existingFileId, setExistingFileId] = useState<string | null>(
     editing?.attachmentFileId ?? null
@@ -310,7 +310,8 @@ function TransaksiFormBody({
     defaultValues,
     validators: { onSubmit: formSchema },
     onSubmit: async ({ value }) => {
-      if (navigating) return;
+      if (submittingRef.current || navigating) return;
+      submittingRef.current = true;
       const res = await run(
         async () => {
           if (value.type === "TRANSFER") {
@@ -389,13 +390,15 @@ function TransaksiFormBody({
         });
         try {
           await router.invalidate();
-          onSuccess();
+          await onSuccess();
         } catch {
+          submittingRef.current = false;
           setNavigating(false);
         }
         return;
       }
 
+      submittingRef.current = false;
       toast.add({
         type: "error",
         title: "Gagal menyimpan transaksi",
