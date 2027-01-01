@@ -30,6 +30,21 @@ export function formatDate(input: string | Date | null, fallback = "-"): string 
   });
 }
 
+/** Memformat tanggal dan waktu (HH:MM) dalam lokal Indonesia. */
+export function formatDateTime(input: string | Date | null, fallback = "-"): string {
+  if (!input) return fallback;
+  const date = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(date.getTime())) return fallback;
+  const datePart = date.toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  return `${datePart}, ${hours}:${minutes}`;
+}
+
 export function formatRupiah(amount: number): string {
   return rupiahFormatter.format(amount);
 }

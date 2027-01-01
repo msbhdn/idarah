@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { formatDate, formatFileSize, formatRupiah, getTimeGreeting } from "@/lib/format";
+import {
+  formatDate,
+  formatDateTime,
+  formatFileSize,
+  formatRupiah,
+  getTimeGreeting,
+} from "@/lib/format";
 
 describe("formatDate", () => {
   test("returns fallback for null and empty string", () => {
@@ -27,6 +33,26 @@ describe("formatDate", () => {
     });
     expect(formatDate(date)).toBe(expected);
     expect(formatDate(date.toISOString())).toBe(expected);
+  });
+});
+
+describe("formatDateTime", () => {
+  test("returns fallback for null, empty, and invalid date strings", () => {
+    expect(formatDateTime(null)).toBe("-");
+    expect(formatDateTime("")).toBe("-");
+    expect(formatDateTime("bukan-tanggal")).toBe("-");
+    expect(formatDateTime("invalid", "Belum ada")).toBe("Belum ada");
+  });
+
+  test("formats valid Date and ISO string with id-ID date and HH:MM", () => {
+    const date = new Date(2026, 5, 15, 9, 5, 0);
+    const expectedDate = date.toLocaleDateString("id-ID", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+    expect(formatDateTime(date)).toBe(`${expectedDate}, 09:05`);
+    expect(formatDateTime(date.toISOString())).toBe(`${expectedDate}, 09:05`);
   });
 });
 

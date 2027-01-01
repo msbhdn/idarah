@@ -33,18 +33,23 @@ export function buildVerificationEmail(input: VerificationEmailTemplateInput): {
       ? `${input.expiresInMinutes / 60} jam`
       : `${input.expiresInMinutes} menit`;
 
-  const isInvite = input.kind === "INVITE_ACCEPT";
-  const subject = isInvite
-    ? `Verifikasi Email - Undangan Pengurus ${input.mosqueName}`
-    : `Verifikasi Email - Pendaftaran ${input.mosqueName}`;
+  let subject: string;
+  let introText: string;
+  let introHtml: string;
 
-  const introText = isInvite
-    ? `Anda menerima tautan ini karena telah mengajukan penerimaan undangan pengurus di ${input.mosqueName}${input.roleLabel ? ` sebagai ${input.roleLabel}` : ""}.`
-    : `Terima kasih telah mendaftarkan ${input.mosqueName} di Idarah. Klik tombol di bawah untuk memverifikasi alamat email Anda dan mengaktifkan akun Admin/Ketua.`;
-
-  const introHtml = isInvite
-    ? `Anda menerima email ini karena telah mengajukan penerimaan undangan pengurus di <strong>${safeMosque}</strong>${safeRole ? ` sebagai <strong>${safeRole}</strong>` : ""}.`
-    : `Terima kasih telah mendaftarkan <strong>${safeMosque}</strong> di Idarah. Klik tombol di bawah untuk memverifikasi alamat email Anda dan mengaktifkan akun Admin/Ketua.`;
+  if (input.kind === "DIRECT_CREATE") {
+    subject = `Verifikasi Email - Akun Pengurus ${input.mosqueName}`;
+    introText = `Admin ${input.mosqueName} telah membuatkan akun pengurus untuk Anda${input.roleLabel ? ` sebagai ${input.roleLabel}` : ""}. Klik tautan di bawah untuk memverifikasi alamat email dan mengatur kata sandi akun Anda.`;
+    introHtml = `Admin <strong>${safeMosque}</strong> telah membuatkan akun pengurus untuk Anda${safeRole ? ` sebagai <strong>${safeRole}</strong>` : ""}. Klik tautan di bawah untuk memverifikasi alamat email dan mengatur kata sandi akun Anda.`;
+  } else if (input.kind === "INVITE_ACCEPT") {
+    subject = `Verifikasi Email - Undangan Pengurus ${input.mosqueName}`;
+    introText = `Anda menerima tautan ini karena telah mengajukan penerimaan undangan pengurus di ${input.mosqueName}${input.roleLabel ? ` sebagai ${input.roleLabel}` : ""}.`;
+    introHtml = `Anda menerima email ini karena telah mengajukan penerimaan undangan pengurus di <strong>${safeMosque}</strong>${safeRole ? ` sebagai <strong>${safeRole}</strong>` : ""}.`;
+  } else {
+    subject = `Verifikasi Email - Pendaftaran ${input.mosqueName}`;
+    introText = `Terima kasih telah mendaftarkan ${input.mosqueName} di Idarah. Klik tombol di bawah untuk memverifikasi alamat email Anda dan mengaktifkan akun Admin/Ketua.`;
+    introHtml = `Terima kasih telah mendaftarkan <strong>${safeMosque}</strong> di Idarah. Klik tombol di bawah untuk memverifikasi alamat email Anda dan mengaktifkan akun Admin/Ketua.`;
+  }
 
   const text = [
     `Assalamu'alaikum ${input.recipientName},`,

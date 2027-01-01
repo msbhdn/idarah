@@ -1,3 +1,4 @@
+import { useForm } from "@tanstack/react-form";
 import { Link, useRouter } from "@tanstack/react-router";
 import { AlertCircle, CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
 import { useState } from "react";
@@ -5,17 +6,18 @@ import { AuthEditorialShell } from "@/components/layout/PublicChrome";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useServerAction } from "@/hooks/use-server-action";
 import { ROLE_LABELS } from "@/lib/rbac";
 import type { MosqueRole } from "@/db/schema/core";
+import { completeDirectVerificationFormSchema } from "./schemas";
 import { completeEmailVerificationFn } from "./server";
 import { useSlugAvailability } from "./use-slug-availability";
 
 export type VerificationPreviewData =
   | { status: "INVALID" }
-  | { status: "EXPIRED"; kind: "SAAS_REGISTER" | "INVITE_ACCEPT" }
+  | { status: "EXPIRED"; kind: "SAAS_REGISTER" | "INVITE_ACCEPT" | "DIRECT_CREATE" }
   | { status: "ALREADY_REGISTERED"; email: string }
   | { status: "INVITE_UNAVAILABLE"; mosqueName: string }
   | {
@@ -35,6 +37,16 @@ export type VerificationPreviewData =
       name: string;
       mosqueName: string;
       role: MosqueRole;
+      expiresAt: string;
+    }
+  | {
+      status: "VALID";
+      kind: "DIRECT_CREATE";
+      email: string;
+      name: string;
+      mosqueName: string;
+      role: MosqueRole;
+      departmentName: string | null;
       expiresAt: string;
     };
 
@@ -77,12 +89,21 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
 
     if (preview.status === "EXPIRED") {
       title = "Tautan Kedaluwarsa";
-      message =
-        preview.kind === "INVITE_ACCEPT"
-          ? "Tautan verifikasi sudah kedaluwarsa. Buka kembali tautan undangan dari pengurus untuk mendaftar ulang."
-          : "Tautan verifikasi sudah kedaluwarsa. Silakan lakukan pendaftaran kembali.";
-      ctaTo = preview.kind === "INVITE_ACCEPT" ? "/login" : "/register";
-      ctaLabel = preview.kind === "INVITE_ACCEPT" ? "Ke Halaman Masuk" : "Daftar Ulang";
+      if (preview.kind === "DIRECT_CREATE") {
+        message =
+          "Tautan verifikasi sudah kedaluwarsa. Minta Admin/Ketua masjid untuk membuat ulang akun Anda.";
+        ctaTo = "/login";
+        ctaLabel = "Ke Halaman Masuk";
+      } else if (preview.kind === "INVITE_ACCEPT") {
+        message =
+          "Tautan verifikasi sudah kedaluwarsa. Buka kembali tautan undangan dari pengurus untuk mendaftar ulang.";
+        ctaTo = "/login";
+        ctaLabel = "Ke Halaman Masuk";
+      } else {
+        message = "Tautan verifikasi sudah kedaluwarsa. Silakan lakukan pendaftaran kembali.";
+        ctaTo = "/register";
+        ctaLabel = "Daftar Ulang";
+      }
     } else if (preview.status === "ALREADY_REGISTERED") {
       title = "Akun Sudah Aktif";
       message = `Email ${preview.email} sudah terdaftar dan aktif. Silakan masuk melalui halaman masuk.`;
@@ -119,6 +140,7 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
   }
 
   const isRegister = preview.kind === "SAAS_REGISTER";
+  const isDirectCreate = preview.kind === "DIRECT_CREATE";
   const submitBlocked =
     busy || (isRegister && needsSlugChange && slugAvailability.status !== "available");
   const visibleError = customError ?? error;
@@ -171,7 +193,9 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
           <p className="text-sm text-muted-foreground">
             {isRegister
               ? "Tekan tombol di bawah untuk mengaktifkan akun dan ruang kerja masjid Anda."
-              : "Tekan tombol di bawah untuk mengaktifkan akun dan bergabung sebagai pengurus."}
+              : isDirectCreate
+                ? "Atur kata sandi baru untuk memverifikasi email dan mengaktifkan akun pengurus Anda."
+                : "Tekan tombol di bawah untuk mengaktifkan akun dan bergabung sebagai pengurus."}
           </p>
         </div>
       </div>
@@ -189,11 +213,21 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
           <span className="text-muted-foreground">Masjid</span>
           <span className="font-medium text-foreground">{preview.mosqueName}</span>
         </div>
-        {preview.kind === "INVITE_ACCEPT" ? (
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-muted-foreground">Peran</span>
-            <Badge variant="secondary">{ROLE_LABELS[preview.role]}</Badge>
-          </div>
+        {preview.kind === "INVITE_ACCEPT" || preview.kind === "DIRECT_CREATE" ? (
+          <>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-muted-foreground">Peran</span>
+              <Badge variant="secondary">{ROLE_LABELS[preview.role]}</Badge>
+            </div>
+            {preview.kind === "DIRECT_CREATE" &&
+              preview.role === "KOORDINATOR_BIDANG" &&
+              preview.departmentName && (
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-muted-foreground">Bidang</span>
+                  <Badge variant="outline">{preview.departmentName}</Badge>
+                </div>
+              )}
+          </>
         ) : (
           !needsSlugChange && (
             <div className="flex items-center justify-between gap-3">
@@ -204,68 +238,180 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
         )}
       </div>
 
-      <form
-        noValidate
-        className="mt-6 flex flex-col gap-5"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void handleActivate();
-        }}
-      >
-        {visibleError && <Alert variant="destructive">{visibleError}</Alert>}
+      {isDirectCreate ? (
+        <DirectCreateActivationForm token={token} />
+      ) : (
+        <form
+          noValidate
+          className="mt-6 flex flex-col gap-5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleActivate();
+          }}
+        >
+          {visibleError && <Alert variant="destructive">{visibleError}</Alert>}
 
-        {isRegister && needsSlugChange && (
-          <Field
-            className="gap-2"
-            data-invalid={
-              slugAvailability.status === "taken" || slugAvailability.status === "invalid"
-            }
-          >
-            <FieldLabel htmlFor="verify-slug">Pilih Slug URL Publik Baru</FieldLabel>
-            <Input
-              id="verify-slug"
-              placeholder="masjid-al-ikhlas-bandung"
-              value={slugInput}
-              onChange={(e) => handleSlugChange(e.target.value)}
-              aria-invalid={
+          {isRegister && needsSlugChange && (
+            <Field
+              className="gap-2"
+              data-invalid={
                 slugAvailability.status === "taken" || slugAvailability.status === "invalid"
               }
-              autoComplete="off"
-            />
-            <FieldDescription className="text-xs">
-              Halaman publik akan tersedia di <code>/{slugInput.trim() || "nama-masjid"}</code>
-            </FieldDescription>
-            {slugAvailability.status !== "idle" && (
-              <p
-                className={
-                  slugAvailability.status === "available"
-                    ? "flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400"
-                    : slugAvailability.status === "checking"
-                      ? "flex items-center gap-1.5 text-xs text-muted-foreground"
-                      : "flex items-center gap-1.5 text-xs text-destructive"
+            >
+              <FieldLabel htmlFor="verify-slug">Pilih Slug URL Publik Baru</FieldLabel>
+              <Input
+                id="verify-slug"
+                placeholder="masjid-al-ikhlas-bandung"
+                value={slugInput}
+                onChange={(e) => handleSlugChange(e.target.value)}
+                aria-invalid={
+                  slugAvailability.status === "taken" || slugAvailability.status === "invalid"
                 }
-              >
-                {slugAvailability.status === "checking" && (
-                  <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                )}
-                {slugAvailability.status === "available" && (
-                  <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                )}
-                {(slugAvailability.status === "taken" ||
-                  slugAvailability.status === "invalid" ||
-                  slugAvailability.status === "error") && (
-                  <AlertCircle className="size-3.5" aria-hidden="true" />
-                )}
-                <span>{slugAvailability.message}</span>
-              </p>
-            )}
-          </Field>
-        )}
+                autoComplete="off"
+              />
+              <FieldDescription className="text-xs">
+                Halaman publik akan tersedia di <code>/{slugInput.trim() || "nama-masjid"}</code>
+              </FieldDescription>
+              {slugAvailability.status !== "idle" && (
+                <p
+                  className={
+                    slugAvailability.status === "available"
+                      ? "flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400"
+                      : slugAvailability.status === "checking"
+                        ? "flex items-center gap-1.5 text-xs text-muted-foreground"
+                        : "flex items-center gap-1.5 text-xs text-destructive"
+                  }
+                >
+                  {slugAvailability.status === "checking" && (
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                  )}
+                  {slugAvailability.status === "available" && (
+                    <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                  )}
+                  {(slugAvailability.status === "taken" ||
+                    slugAvailability.status === "invalid" ||
+                    slugAvailability.status === "error") && (
+                    <AlertCircle className="size-3.5" aria-hidden="true" />
+                  )}
+                  <span>{slugAvailability.message}</span>
+                </p>
+              )}
+            </Field>
+          )}
 
-        <Button type="submit" className="h-11 w-full" disabled={submitBlocked}>
-          {busy ? "Mengaktifkan..." : "Aktifkan Akun"}
-        </Button>
-      </form>
+          <Button type="submit" className="h-11 w-full" disabled={submitBlocked}>
+            {busy ? "Mengaktifkan..." : "Aktifkan Akun"}
+          </Button>
+        </form>
+      )}
     </AuthEditorialShell>
+  );
+}
+
+function DirectCreateActivationForm({ token }: { token: string }) {
+  const router = useRouter();
+  const { busy, error, run } = useServerAction();
+  const [customError, setCustomError] = useState<string | null>(null);
+
+  const form = useForm({
+    defaultValues: {
+      password: "",
+      confirmPassword: "",
+    },
+    validators: {
+      onSubmit: completeDirectVerificationFormSchema,
+    },
+    onSubmit: async ({ value }) => {
+      setCustomError(null);
+      const res = await run(
+        () =>
+          completeEmailVerificationFn({
+            data: {
+              token,
+              password: value.password,
+            },
+          }),
+        { fallbackError: "Gagal mengaktifkan akun.", invalidate: false }
+      );
+
+      if (!res.ok) return;
+
+      const outcome = res.data;
+      if (outcome.ok) {
+        await router.invalidate();
+        await router.navigate({ to: `/app/${outcome.mosqueSlug}` });
+        return;
+      }
+
+      setCustomError(outcome.message);
+    },
+  });
+
+  const visibleError = customError ?? error;
+
+  return (
+    <form
+      noValidate
+      className="mt-6 flex flex-col gap-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        void form.handleSubmit();
+      }}
+    >
+      {visibleError && <Alert variant="destructive">{visibleError}</Alert>}
+
+      <FieldGroup className="gap-4">
+        <form.Field name="password">
+          {(field) => {
+            const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+            return (
+              <Field className="gap-2" data-invalid={isInvalid}>
+                <FieldLabel htmlFor="direct-new-password">
+                  Kata Sandi Baru (min. 8 karakter)
+                </FieldLabel>
+                <Input
+                  id="direct-new-password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  aria-invalid={isInvalid}
+                  disabled={busy}
+                />
+                {isInvalid && <FieldError errors={field.state.meta.errors} />}
+              </Field>
+            );
+          }}
+        </form.Field>
+
+        <form.Field name="confirmPassword">
+          {(field) => {
+            const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+            return (
+              <Field className="gap-2" data-invalid={isInvalid}>
+                <FieldLabel htmlFor="direct-confirm-password">Ulangi Kata Sandi Baru</FieldLabel>
+                <Input
+                  id="direct-confirm-password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  aria-invalid={isInvalid}
+                  disabled={busy}
+                />
+                {isInvalid && <FieldError errors={field.state.meta.errors} />}
+              </Field>
+            );
+          }}
+        </form.Field>
+      </FieldGroup>
+
+      <Button type="submit" className="h-11 w-full" disabled={busy}>
+        {busy ? "Mengaktifkan..." : "Aktifkan Akun"}
+      </Button>
+    </form>
   );
 }
