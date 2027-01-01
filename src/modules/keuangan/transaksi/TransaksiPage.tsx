@@ -28,6 +28,7 @@ import type {
   TransactionCategoryItem,
 } from "@/types/keuangan";
 import { TX_STATUS_LABELS, TX_TYPE_LABELS, VERIFICATION_STATUS_LABELS } from "../rules";
+import { TransaksiDetailSheet } from "./TransaksiDetailSheet";
 import { TransaksiFormDialog } from "./TransaksiFormDialog";
 import { TransaksiTable } from "./TransaksiTable";
 import { VerifyTransactionDialog } from "./VerifyTransactionDialog";
@@ -69,6 +70,7 @@ export function TransaksiPage({
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<FinancialTransactionItem | null>(null);
+  const [detailTarget, setDetailTarget] = useState<FinancialTransactionItem | null>(null);
   const [voidTarget, setVoidTarget] = useState<FinancialTransactionItem | null>(null);
   const [verifyTarget, setVerifyTarget] = useState<FinancialTransactionItem | null>(null);
 
@@ -456,6 +458,7 @@ export function TransaksiPage({
                 canEdit={canEdit}
                 canVoid={canVoid}
                 canVerify={canVerify}
+                onViewDetail={setDetailTarget}
                 onEdit={openEdit}
                 onVoid={setVoidTarget}
                 onVerify={setVerifyTarget}
@@ -465,6 +468,26 @@ export function TransaksiPage({
           <ScrollBar orientation="horizontal" className="px-4" />
         </ScrollArea>
       </div>
+
+      <TransaksiDetailSheet
+        transaction={detailTarget}
+        canEdit={canEdit}
+        canVoid={canVoid}
+        canVerify={canVerify}
+        onClose={() => setDetailTarget(null)}
+        onEdit={(tx) => {
+          setDetailTarget(null);
+          openEdit(tx);
+        }}
+        onVoid={(tx) => {
+          setDetailTarget(null);
+          setVoidTarget(tx);
+        }}
+        onVerify={(tx) => {
+          setDetailTarget(null);
+          setVerifyTarget(tx);
+        }}
+      />
 
       <TransaksiFormDialog
         open={formOpen}
