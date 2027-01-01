@@ -221,6 +221,7 @@ function ProfileIdentityForm({ name, image, avatarId, avatarFile }: ProfileIdent
               ref={fileInputRef}
               id="profile-avatar-input"
               type="file"
+              aria-label="Pilih foto profil"
               accept="image/jpeg,image/png,image/webp"
               disabled={busy}
               onChange={handleFileChange}

@@ -51,7 +51,7 @@ function ProfilePasswordForm({ onSuccess }: { onSuccess: () => void }) {
               newPassword: value.newPassword,
             },
           }),
-        { fallbackError: "Gagal mengganti kata sandi." }
+        { fallbackError: "Gagal mengganti kata sandi.", invalidate: false }
       );
 
       if (!res.ok) {

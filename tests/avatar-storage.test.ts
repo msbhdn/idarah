@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import {
+  AvatarValidationError,
   buildAvatarUrl,
   detectImageMimeFromBytes,
   extractAvatarIdFromUrl,
+  MAX_AVATAR_SIZE_BYTES,
+  uploadUserAvatar,
 } from "@/lib/storage/avatar";
 
 describe("detectImageMimeFromBytes", () => {
@@ -57,5 +60,53 @@ describe("extractAvatarIdFromUrl and buildAvatarUrl", () => {
 
   test("buildAvatarUrl builds expected internal path", () => {
     expect(buildAvatarUrl(sampleId)).toBe(`/api/files/avatar/${sampleId}`);
+  });
+});
+
+describe("uploadUserAvatar validation", () => {
+  const baseInput = {
+    userId: "550e8400-e29b-41d4-a716-446655440000",
+    fileName: "avatar.png",
+  };
+  const pngHeader = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+  test("rejects invalid MIME type with AvatarValidationError", async () => {
+    await expect(
+      uploadUserAvatar({
+        ...baseInput,
+        mimeType: "image/svg+xml",
+        data: pngHeader,
+      })
+    ).rejects.toThrow(AvatarValidationError);
+  });
+
+  test("rejects empty buffer with AvatarValidationError", async () => {
+    await expect(
+      uploadUserAvatar({
+        ...baseInput,
+        mimeType: "image/png",
+        data: new Uint8Array([]),
+      })
+    ).rejects.toThrow(AvatarValidationError);
+  });
+
+  test("rejects payload larger than MAX_AVATAR_SIZE_BYTES with AvatarValidationError", async () => {
+    await expect(
+      uploadUserAvatar({
+        ...baseInput,
+        mimeType: "image/png",
+        data: new Uint8Array(MAX_AVATAR_SIZE_BYTES + 1),
+      })
+    ).rejects.toThrow(AvatarValidationError);
+  });
+
+  test("rejects spoofed text bytes declared as image/png with AvatarValidationError", async () => {
+    await expect(
+      uploadUserAvatar({
+        ...baseInput,
+        mimeType: "image/png",
+        data: new TextEncoder().encode("not really a png"),
+      })
+    ).rejects.toThrow(AvatarValidationError);
   });
 });

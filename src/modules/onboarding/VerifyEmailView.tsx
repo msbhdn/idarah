@@ -236,7 +236,7 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
 
     toast.add({
       type: "error",
-      title: "Aktivasi belum berhasil",
+      title: isEmailChange ? "Perubahan email belum berhasil" : "Aktivasi belum berhasil",
       description: outcome.message,
     });
   }

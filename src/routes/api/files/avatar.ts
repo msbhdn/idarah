@@ -1,11 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { extractClientIp } from "@/lib/rate-limit";
 import {
   ALLOWED_AVATAR_MIME_TYPES,
+  AvatarValidationError,
   buildAvatarUrl,
   MAX_AVATAR_SIZE_BYTES,
   uploadUserAvatar,
 } from "@/lib/storage/avatar";
 import { HttpError, requireSession } from "@/lib/tenant";
+import { avatarUploadIpLimiter, avatarUploadUserLimiter } from "@/modules/profil/rate-limiters";
 
 export const Route = createFileRoute("/api/files/avatar")({
   server: {
@@ -19,6 +22,16 @@ export const Route = createFileRoute("/api/files/avatar")({
             return Response.json({ error: err.message }, { status: err.status });
           }
           return Response.json({ error: "Silakan login terlebih dahulu." }, { status: 401 });
+        }
+
+        if (
+          !(await avatarUploadUserLimiter.check(session.user.id)).allowed ||
+          !(await avatarUploadIpLimiter.check(extractClientIp(request.headers))).allowed
+        ) {
+          return Response.json(
+            { error: "Terlalu banyak unggahan foto profil. Silakan coba beberapa saat lagi." },
+            { status: 429 }
+          );
         }
 
         let formData: FormData;
@@ -36,6 +49,13 @@ export const Route = createFileRoute("/api/files/avatar")({
         if (!ALLOWED_AVATAR_MIME_TYPES.has(file.type)) {
           return Response.json(
             { error: "Foto profil harus berformat JPG, PNG, atau WEBP." },
+            { status: 400 }
+          );
+        }
+
+        if (file.size <= 0) {
+          return Response.json(
+            { error: "Berkas foto profil tidak boleh kosong." },
             { status: 400 }
           );
         }
@@ -64,8 +84,11 @@ export const Route = createFileRoute("/api/files/avatar")({
             { status: 201 }
           );
         } catch (err) {
-          const message = err instanceof Error ? err.message : "Gagal mengunggah foto profil.";
-          return Response.json({ error: message }, { status: 400 });
+          if (err instanceof AvatarValidationError) {
+            return Response.json({ error: err.message }, { status: 400 });
+          }
+          console.error("[AVATAR:upload_failed]", err);
+          return Response.json({ error: "Gagal mengunggah foto profil." }, { status: 500 });
         }
       },
     },

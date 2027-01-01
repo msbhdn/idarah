@@ -53,7 +53,7 @@ export function ProfileEmailCard({
 
         {mode === "saas" && pendingEmailChange && (
           <PendingEmailChangePanel
-            key={pendingEmailChange.expiresAt}
+            key={`${pendingEmailChange.newEmail}|${pendingEmailChange.expiresAt}`}
             pending={pendingEmailChange}
           />
         )}
@@ -76,13 +76,15 @@ function PendingEmailChangePanel({ pending }: PendingEmailChangePanelProps) {
   const [activeAction, setActiveAction] = useState<"resend" | "cancel" | null>(null);
   const [cooldown, setCooldown] = useState(pending.cooldownSeconds);
 
+  const hasCooldown = cooldown > 0;
+
   useEffect(() => {
-    if (cooldown <= 0) return;
+    if (!hasCooldown) return;
     const timer = window.setInterval(() => {
       setCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [cooldown]);
+  }, [hasCooldown]);
 
   async function handleResend() {
     setActiveAction("resend");

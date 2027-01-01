@@ -1,7 +1,7 @@
 import path from "node:path";
 import { and, eq, ne } from "drizzle-orm";
 import { getDb } from "@/db/index";
-import { userAvatars } from "@/db/schema/core";
+import { userAvatars, users } from "@/db/schema/core";
 import { getEnv } from "@/lib/env";
 import { getAdapterForDriver, getStorageAdapter } from "./index";
 
@@ -80,23 +80,31 @@ export interface UploadUserAvatarInput {
   data: Uint8Array | ArrayBuffer;
 }
 
+/** Kesalahan validasi berkas foto profil sebelum penyimpanan. */
+export class AvatarValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AvatarValidationError";
+  }
+}
+
 /**
  * Memvalidasi tipe MIME, ukuran, dan magic bytes foto profil, menyimpannya ke storage driver aktif,
  * lalu mencatat metadata berkas ke tabel `user_avatars`.
  */
 export async function uploadUserAvatar(input: UploadUserAvatarInput) {
   if (!ALLOWED_AVATAR_MIME_TYPES.has(input.mimeType)) {
-    throw new Error("Foto profil harus berformat JPG, PNG, atau WEBP.");
+    throw new AvatarValidationError("Foto profil harus berformat JPG, PNG, atau WEBP.");
   }
 
   const bytes = input.data instanceof ArrayBuffer ? new Uint8Array(input.data) : input.data;
   if (bytes.byteLength <= 0 || bytes.byteLength > MAX_AVATAR_SIZE_BYTES) {
-    throw new Error("Ukuran foto profil maksimal 2 MB.");
+    throw new AvatarValidationError("Ukuran foto profil maksimal 2 MB.");
   }
 
   const detectedMime = detectImageMimeFromBytes(bytes);
   if (!detectedMime) {
-    throw new Error("Isi berkas gambar tidak valid. Gunakan JPG, PNG, atau WEBP.");
+    throw new AvatarValidationError("Isi berkas gambar tidak valid. Gunakan JPG, PNG, atau WEBP.");
   }
 
   const env = getEnv();
@@ -121,12 +129,16 @@ export async function uploadUserAvatar(input: UploadUserAvatarInput) {
       })
       .returning();
   } catch (err) {
-    await adapter.delete(storageKey).catch(() => {});
+    await adapter.delete(storageKey).catch((delErr) => {
+      console.warn("Gagal menghapus berkas foto profil setelah insert gagal:", delErr);
+    });
     throw err;
   }
 
   if (!record) {
-    await adapter.delete(storageKey).catch(() => {});
+    await adapter.delete(storageKey).catch((delErr) => {
+      console.warn("Gagal menghapus berkas foto profil setelah insert gagal:", delErr);
+    });
     throw new Error("Gagal menyimpan metadata foto profil.");
   }
 
@@ -134,21 +146,29 @@ export async function uploadUserAvatar(input: UploadUserAvatarInput) {
 }
 
 /**
- * Menghapus record dan berkas fisik foto profil lama milik pengguna selain `keepAvatarId`.
+ * Menghapus record dan berkas fisik foto profil lama milik pengguna selain foto aktif terbaru.
+ * Baris pengguna dikunci dalam transaksi agar penggantian bersamaan tidak menghapus foto yang baru dipasang.
  * Kegagalan penghapusan berkas fisik hanya dicatat ke log tanpa melempar error.
  */
-export async function cleanupOrphanUserAvatars(
-  userId: string,
-  keepAvatarId: string | null
-): Promise<void> {
+export async function cleanupOrphanUserAvatars(userId: string): Promise<void> {
   const db = getDb();
-  const whereClause = keepAvatarId
-    ? and(eq(userAvatars.userId, userId), ne(userAvatars.id, keepAvatarId))
-    : eq(userAvatars.userId, userId);
+  const removed = await db.transaction(async (tx) => {
+    const [latest] = await tx
+      .select({ image: users.image })
+      .from(users)
+      .where(eq(users.id, userId))
+      .for("update")
+      .limit(1);
 
-  const removed = await db.delete(userAvatars).where(whereClause).returning({
-    storageDriver: userAvatars.storageDriver,
-    storageKey: userAvatars.storageKey,
+    const keepAvatarId = extractAvatarIdFromUrl(latest?.image);
+    const whereClause = keepAvatarId
+      ? and(eq(userAvatars.userId, userId), ne(userAvatars.id, keepAvatarId))
+      : eq(userAvatars.userId, userId);
+
+    return tx.delete(userAvatars).where(whereClause).returning({
+      storageDriver: userAvatars.storageDriver,
+      storageKey: userAvatars.storageKey,
+    });
   });
 
   for (const row of removed) {

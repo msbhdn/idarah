@@ -41,7 +41,6 @@ export const getUserProfileFn = createServerFn({ method: "GET" }).handler(async 
       email: users.email,
       emailVerified: users.emailVerified,
       image: users.image,
-      createdAt: users.createdAt,
     })
     .from(users)
     .where(eq(users.id, session.user.id))
@@ -189,7 +188,9 @@ export const updateUserProfileFn = createServerFn({ method: "POST" })
       return resolvedImage;
     });
 
-    await cleanupOrphanUserAvatars(session.user.id, extractAvatarIdFromUrl(nextImage));
+    if (data.avatarId !== undefined) {
+      await cleanupOrphanUserAvatars(session.user.id);
+    }
 
     return {
       ok: true as const,
@@ -258,6 +259,10 @@ export const requestEmailChangeFn = createServerFn({ method: "POST" })
 
           if (!lockedUser) {
             throw new Error("Akun pengguna tidak ditemukan.");
+          }
+
+          if (normalizeEmail(lockedUser.email) === newEmail) {
+            throw new Error("Alamat email baru harus berbeda dari email saat ini.");
           }
 
           const [conflict] = await tx
@@ -441,7 +446,7 @@ export const resendEmailChangeVerificationFn = createServerFn({ method: "POST" }
 
     if (pending.resendCount >= MAX_RESEND_COUNT) {
       throw new Error(
-        "Batas kirim ulang email (3 kali) telah tercapai. Silakan batalkan dan ajukan ulang."
+        `Batas kirim ulang email (${MAX_RESEND_COUNT} kali) telah tercapai. Silakan batalkan dan ajukan ulang.`
       );
     }
 

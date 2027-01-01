@@ -43,3 +43,17 @@ export const changePasswordIpLimiter = createRateLimiter({
   windowMs: FIFTEEN_MINUTES_MS,
   maxRequests: 10,
 });
+
+/** Pembatas unggahan foto profil per pengguna. */
+export const avatarUploadUserLimiter = createRateLimiter({
+  prefix: "avatar-upload:user",
+  windowMs: FIFTEEN_MINUTES_MS,
+  maxRequests: 15,
+});
+
+/** Pembatas unggahan foto profil per alamat IP. */
+export const avatarUploadIpLimiter = createRateLimiter({
+  prefix: "avatar-upload:ip",
+  windowMs: FIFTEEN_MINUTES_MS,
+  maxRequests: 30,
+});
