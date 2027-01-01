@@ -494,6 +494,101 @@ export const listFinanceAccountsFn = createServerFn({ method: "GET" })
     };
   });
 
+const accountFormDataInputSchema = tenantTargetSchema.extend({
+  accountId: z.string().trim().min(1).optional(),
+});
+
+export const getFinanceAccountFormDataFn = createServerFn({ method: "GET" })
+  .validator(accountFormDataInputSchema.optional())
+  .handler(async ({ data }) => {
+    const headers = new Headers(getRequestHeaders());
+    const requiredPermission = data?.accountId ? "finance_master:update" : "finance_master:create";
+    const { mosque, member } = await requireMosqueAccess(
+      headers,
+      { slug: data?.slug },
+      requiredPermission
+    );
+    const role = member.role as MosqueRole;
+    const db = getDb();
+    const mosqueInfo = { id: mosque.id, name: mosque.name, slug: mosque.slug };
+
+    if (!data?.accountId) {
+      const activeFunds: Pick<FundItem, "id" | "name" | "restrictionType">[] = await db
+        .select({
+          id: funds.id,
+          name: funds.name,
+          restrictionType: funds.restrictionType,
+        })
+        .from(funds)
+        .where(and(eq(funds.mosqueId, mosque.id), eq(funds.isActive, true)))
+        .orderBy(asc(funds.name));
+
+      return {
+        mosque: mosqueInfo,
+        role,
+        account: null as Pick<
+          FinancialAccountItem,
+          "id" | "name" | "accountType" | "accountNumber" | "accountHolder" | "isActive"
+        > | null,
+        activeFunds,
+        notFound: false,
+      };
+    }
+
+    const parsedId = z.uuid().safeParse(data.accountId);
+    if (!parsedId.success) {
+      return {
+        mosque: mosqueInfo,
+        role,
+        account: null as Pick<
+          FinancialAccountItem,
+          "id" | "name" | "accountType" | "accountNumber" | "accountHolder" | "isActive"
+        > | null,
+        activeFunds: [] as Pick<FundItem, "id" | "name" | "restrictionType">[],
+        notFound: true,
+      };
+    }
+
+    const [row] = await db
+      .select({
+        id: financialAccounts.id,
+        name: financialAccounts.name,
+        accountType: financialAccounts.accountType,
+        accountNumber: financialAccounts.accountNumber,
+        accountHolder: financialAccounts.accountHolder,
+        isActive: financialAccounts.isActive,
+      })
+      .from(financialAccounts)
+      .where(
+        and(eq(financialAccounts.id, parsedId.data), eq(financialAccounts.mosqueId, mosque.id))
+      )
+      .limit(1);
+
+    if (!row) {
+      return {
+        mosque: mosqueInfo,
+        role,
+        account: null as Pick<
+          FinancialAccountItem,
+          "id" | "name" | "accountType" | "accountNumber" | "accountHolder" | "isActive"
+        > | null,
+        activeFunds: [] as Pick<FundItem, "id" | "name" | "restrictionType">[],
+        notFound: true,
+      };
+    }
+
+    return {
+      mosque: mosqueInfo,
+      role,
+      account: row as Pick<
+        FinancialAccountItem,
+        "id" | "name" | "accountType" | "accountNumber" | "accountHolder" | "isActive"
+      > | null,
+      activeFunds: [] as Pick<FundItem, "id" | "name" | "restrictionType">[],
+      notFound: false,
+    };
+  });
+
 export const createFinanceAccountFn = createServerFn({ method: "POST" })
   .validator(createAccountSchema)
   .handler(async ({ data }) => {

@@ -39,7 +39,6 @@ import { Route as AppKelembagaanPeriodeRouteImport } from './routes/app/kelembag
 import { Route as AppKelembagaanProkerRouteImport } from './routes/app/kelembagaan/proker'
 import { Route as AppKelembagaanStrukturRouteImport } from './routes/app/kelembagaan/struktur'
 import { Route as AppKeuanganIndexRouteImport } from './routes/app/keuangan/index'
-import { Route as AppKeuanganAkunRouteImport } from './routes/app/keuangan/akun'
 import { Route as AppKeuanganDanaRouteImport } from './routes/app/keuangan/dana'
 import { Route as AppKeuanganLaporanRouteImport } from './routes/app/keuangan/laporan'
 import { Route as AppKeuanganTutupBukuRouteImport } from './routes/app/keuangan/tutup-buku'
@@ -52,18 +51,23 @@ import { Route as AppSlugKelembagaanPeriodeRouteImport } from './routes/app/$slu
 import { Route as AppSlugKelembagaanProkerRouteImport } from './routes/app/$slug/kelembagaan/proker'
 import { Route as AppSlugKelembagaanStrukturRouteImport } from './routes/app/$slug/kelembagaan/struktur'
 import { Route as AppSlugKeuanganIndexRouteImport } from './routes/app/$slug/keuangan/index'
-import { Route as AppSlugKeuanganAkunRouteImport } from './routes/app/$slug/keuangan/akun'
 import { Route as AppSlugKeuanganDanaRouteImport } from './routes/app/$slug/keuangan/dana'
 import { Route as AppSlugKeuanganLaporanRouteImport } from './routes/app/$slug/keuangan/laporan'
 import { Route as AppSlugKeuanganTutupBukuRouteImport } from './routes/app/$slug/keuangan/tutup-buku'
 import { Route as AppSlugPengaturanPengurusRouteImport } from './routes/app/$slug/pengaturan/pengurus'
 import { Route as AppSlugPengaturanProfilRouteImport } from './routes/app/$slug/pengaturan/profil'
 import { Route as AppSlugPengaturanPublikasiRouteImport } from './routes/app/$slug/pengaturan/publikasi'
+import { Route as AppKeuanganAkunIndexRouteImport } from './routes/app/keuangan/akun/index'
+import { Route as AppKeuanganAkunBaruRouteImport } from './routes/app/keuangan/akun/baru'
 import { Route as AppKeuanganTransaksiIndexRouteImport } from './routes/app/keuangan/transaksi/index'
 import { Route as AppKeuanganTransaksiBaruRouteImport } from './routes/app/keuangan/transaksi/baru'
+import { Route as AppSlugKeuanganAkunIndexRouteImport } from './routes/app/$slug/keuangan/akun/index'
+import { Route as AppSlugKeuanganAkunBaruRouteImport } from './routes/app/$slug/keuangan/akun/baru'
 import { Route as AppSlugKeuanganTransaksiIndexRouteImport } from './routes/app/$slug/keuangan/transaksi/index'
 import { Route as AppSlugKeuanganTransaksiBaruRouteImport } from './routes/app/$slug/keuangan/transaksi/baru'
+import { Route as AppKeuanganAkunAkunIdEditRouteImport } from './routes/app/keuangan/akun/$akunId/edit'
 import { Route as AppKeuanganTransaksiTxIdEditRouteImport } from './routes/app/keuangan/transaksi/$txId/edit'
+import { Route as AppSlugKeuanganAkunAkunIdEditRouteImport } from './routes/app/$slug/keuangan/akun/$akunId/edit'
 import { Route as AppSlugKeuanganTransaksiTxIdEditRouteImport } from './routes/app/$slug/keuangan/transaksi/$txId/edit'
 
 const IndexRoute = IndexRouteImport.update({
@@ -216,11 +220,6 @@ const AppKeuanganIndexRoute = AppKeuanganIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppKeuanganRoute,
 } as any)
-const AppKeuanganAkunRoute = AppKeuanganAkunRouteImport.update({
-  id: '/akun',
-  path: '/akun',
-  getParentRoute: () => AppKeuanganRoute,
-} as any)
 const AppKeuanganDanaRoute = AppKeuanganDanaRouteImport.update({
   id: '/dana',
   path: '/dana',
@@ -285,11 +284,6 @@ const AppSlugKeuanganIndexRoute = AppSlugKeuanganIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppSlugKeuanganRoute,
 } as any)
-const AppSlugKeuanganAkunRoute = AppSlugKeuanganAkunRouteImport.update({
-  id: '/akun',
-  path: '/akun',
-  getParentRoute: () => AppSlugKeuanganRoute,
-} as any)
 const AppSlugKeuanganDanaRoute = AppSlugKeuanganDanaRouteImport.update({
   id: '/dana',
   path: '/dana',
@@ -323,6 +317,16 @@ const AppSlugPengaturanPublikasiRoute =
     path: '/pengaturan/publikasi',
     getParentRoute: () => AppSlugRoute,
   } as any)
+const AppKeuanganAkunIndexRoute = AppKeuanganAkunIndexRouteImport.update({
+  id: '/akun/',
+  path: '/akun/',
+  getParentRoute: () => AppKeuanganRoute,
+} as any)
+const AppKeuanganAkunBaruRoute = AppKeuanganAkunBaruRouteImport.update({
+  id: '/akun/baru',
+  path: '/akun/baru',
+  getParentRoute: () => AppKeuanganRoute,
+} as any)
 const AppKeuanganTransaksiIndexRoute =
   AppKeuanganTransaksiIndexRouteImport.update({
     id: '/transaksi/',
@@ -335,6 +339,17 @@ const AppKeuanganTransaksiBaruRoute =
     path: '/transaksi/baru',
     getParentRoute: () => AppKeuanganRoute,
   } as any)
+const AppSlugKeuanganAkunIndexRoute =
+  AppSlugKeuanganAkunIndexRouteImport.update({
+    id: '/akun/',
+    path: '/akun/',
+    getParentRoute: () => AppSlugKeuanganRoute,
+  } as any)
+const AppSlugKeuanganAkunBaruRoute = AppSlugKeuanganAkunBaruRouteImport.update({
+  id: '/akun/baru',
+  path: '/akun/baru',
+  getParentRoute: () => AppSlugKeuanganRoute,
+} as any)
 const AppSlugKeuanganTransaksiIndexRoute =
   AppSlugKeuanganTransaksiIndexRouteImport.update({
     id: '/transaksi/',
@@ -347,11 +362,23 @@ const AppSlugKeuanganTransaksiBaruRoute =
     path: '/transaksi/baru',
     getParentRoute: () => AppSlugKeuanganRoute,
   } as any)
+const AppKeuanganAkunAkunIdEditRoute =
+  AppKeuanganAkunAkunIdEditRouteImport.update({
+    id: '/akun/$akunId/edit',
+    path: '/akun/$akunId/edit',
+    getParentRoute: () => AppKeuanganRoute,
+  } as any)
 const AppKeuanganTransaksiTxIdEditRoute =
   AppKeuanganTransaksiTxIdEditRouteImport.update({
     id: '/transaksi/$txId/edit',
     path: '/transaksi/$txId/edit',
     getParentRoute: () => AppKeuanganRoute,
+  } as any)
+const AppSlugKeuanganAkunAkunIdEditRoute =
+  AppSlugKeuanganAkunAkunIdEditRouteImport.update({
+    id: '/akun/$akunId/edit',
+    path: '/akun/$akunId/edit',
+    getParentRoute: () => AppSlugKeuanganRoute,
   } as any)
 const AppSlugKeuanganTransaksiTxIdEditRoute =
   AppSlugKeuanganTransaksiTxIdEditRouteImport.update({
@@ -388,7 +415,6 @@ export interface FileRoutesByFullPath {
   '/app/kelembagaan/periode': typeof AppKelembagaanPeriodeRoute
   '/app/kelembagaan/proker': typeof AppKelembagaanProkerRoute
   '/app/kelembagaan/struktur': typeof AppKelembagaanStrukturRoute
-  '/app/keuangan/akun': typeof AppKeuanganAkunRoute
   '/app/keuangan/dana': typeof AppKeuanganDanaRoute
   '/app/keuangan/laporan': typeof AppKeuanganLaporanRoute
   '/app/keuangan/tutup-buku': typeof AppKeuanganTutupBukuRoute
@@ -402,20 +428,25 @@ export interface FileRoutesByFullPath {
   '/app/$slug/kelembagaan/periode': typeof AppSlugKelembagaanPeriodeRoute
   '/app/$slug/kelembagaan/proker': typeof AppSlugKelembagaanProkerRoute
   '/app/$slug/kelembagaan/struktur': typeof AppSlugKelembagaanStrukturRoute
-  '/app/$slug/keuangan/akun': typeof AppSlugKeuanganAkunRoute
   '/app/$slug/keuangan/dana': typeof AppSlugKeuanganDanaRoute
   '/app/$slug/keuangan/laporan': typeof AppSlugKeuanganLaporanRoute
   '/app/$slug/keuangan/tutup-buku': typeof AppSlugKeuanganTutupBukuRoute
   '/app/$slug/pengaturan/pengurus': typeof AppSlugPengaturanPengurusRoute
   '/app/$slug/pengaturan/profil': typeof AppSlugPengaturanProfilRoute
   '/app/$slug/pengaturan/publikasi': typeof AppSlugPengaturanPublikasiRoute
+  '/app/keuangan/akun/baru': typeof AppKeuanganAkunBaruRoute
   '/app/keuangan/transaksi/baru': typeof AppKeuanganTransaksiBaruRoute
   '/app/$slug/kelembagaan/': typeof AppSlugKelembagaanIndexRoute
   '/app/$slug/keuangan/': typeof AppSlugKeuanganIndexRoute
+  '/app/keuangan/akun/': typeof AppKeuanganAkunIndexRoute
   '/app/keuangan/transaksi/': typeof AppKeuanganTransaksiIndexRoute
+  '/app/$slug/keuangan/akun/baru': typeof AppSlugKeuanganAkunBaruRoute
   '/app/$slug/keuangan/transaksi/baru': typeof AppSlugKeuanganTransaksiBaruRoute
+  '/app/keuangan/akun/$akunId/edit': typeof AppKeuanganAkunAkunIdEditRoute
   '/app/keuangan/transaksi/$txId/edit': typeof AppKeuanganTransaksiTxIdEditRoute
+  '/app/$slug/keuangan/akun/': typeof AppSlugKeuanganAkunIndexRoute
   '/app/$slug/keuangan/transaksi/': typeof AppSlugKeuanganTransaksiIndexRoute
+  '/app/$slug/keuangan/akun/$akunId/edit': typeof AppSlugKeuanganAkunAkunIdEditRoute
   '/app/$slug/keuangan/transaksi/$txId/edit': typeof AppSlugKeuanganTransaksiTxIdEditRoute
 }
 export interface FileRoutesByTo {
@@ -440,7 +471,6 @@ export interface FileRoutesByTo {
   '/app/kelembagaan/periode': typeof AppKelembagaanPeriodeRoute
   '/app/kelembagaan/proker': typeof AppKelembagaanProkerRoute
   '/app/kelembagaan/struktur': typeof AppKelembagaanStrukturRoute
-  '/app/keuangan/akun': typeof AppKeuanganAkunRoute
   '/app/keuangan/dana': typeof AppKeuanganDanaRoute
   '/app/keuangan/laporan': typeof AppKeuanganLaporanRoute
   '/app/keuangan/tutup-buku': typeof AppKeuanganTutupBukuRoute
@@ -454,20 +484,25 @@ export interface FileRoutesByTo {
   '/app/$slug/kelembagaan/periode': typeof AppSlugKelembagaanPeriodeRoute
   '/app/$slug/kelembagaan/proker': typeof AppSlugKelembagaanProkerRoute
   '/app/$slug/kelembagaan/struktur': typeof AppSlugKelembagaanStrukturRoute
-  '/app/$slug/keuangan/akun': typeof AppSlugKeuanganAkunRoute
   '/app/$slug/keuangan/dana': typeof AppSlugKeuanganDanaRoute
   '/app/$slug/keuangan/laporan': typeof AppSlugKeuanganLaporanRoute
   '/app/$slug/keuangan/tutup-buku': typeof AppSlugKeuanganTutupBukuRoute
   '/app/$slug/pengaturan/pengurus': typeof AppSlugPengaturanPengurusRoute
   '/app/$slug/pengaturan/profil': typeof AppSlugPengaturanProfilRoute
   '/app/$slug/pengaturan/publikasi': typeof AppSlugPengaturanPublikasiRoute
+  '/app/keuangan/akun/baru': typeof AppKeuanganAkunBaruRoute
   '/app/keuangan/transaksi/baru': typeof AppKeuanganTransaksiBaruRoute
   '/app/$slug/kelembagaan': typeof AppSlugKelembagaanIndexRoute
   '/app/$slug/keuangan': typeof AppSlugKeuanganIndexRoute
+  '/app/keuangan/akun': typeof AppKeuanganAkunIndexRoute
   '/app/keuangan/transaksi': typeof AppKeuanganTransaksiIndexRoute
+  '/app/$slug/keuangan/akun/baru': typeof AppSlugKeuanganAkunBaruRoute
   '/app/$slug/keuangan/transaksi/baru': typeof AppSlugKeuanganTransaksiBaruRoute
+  '/app/keuangan/akun/$akunId/edit': typeof AppKeuanganAkunAkunIdEditRoute
   '/app/keuangan/transaksi/$txId/edit': typeof AppKeuanganTransaksiTxIdEditRoute
+  '/app/$slug/keuangan/akun': typeof AppSlugKeuanganAkunIndexRoute
   '/app/$slug/keuangan/transaksi': typeof AppSlugKeuanganTransaksiIndexRoute
+  '/app/$slug/keuangan/akun/$akunId/edit': typeof AppSlugKeuanganAkunAkunIdEditRoute
   '/app/$slug/keuangan/transaksi/$txId/edit': typeof AppSlugKeuanganTransaksiTxIdEditRoute
 }
 export interface FileRoutesById {
@@ -499,7 +534,6 @@ export interface FileRoutesById {
   '/app/kelembagaan/periode': typeof AppKelembagaanPeriodeRoute
   '/app/kelembagaan/proker': typeof AppKelembagaanProkerRoute
   '/app/kelembagaan/struktur': typeof AppKelembagaanStrukturRoute
-  '/app/keuangan/akun': typeof AppKeuanganAkunRoute
   '/app/keuangan/dana': typeof AppKeuanganDanaRoute
   '/app/keuangan/laporan': typeof AppKeuanganLaporanRoute
   '/app/keuangan/tutup-buku': typeof AppKeuanganTutupBukuRoute
@@ -513,20 +547,25 @@ export interface FileRoutesById {
   '/app/$slug/kelembagaan/periode': typeof AppSlugKelembagaanPeriodeRoute
   '/app/$slug/kelembagaan/proker': typeof AppSlugKelembagaanProkerRoute
   '/app/$slug/kelembagaan/struktur': typeof AppSlugKelembagaanStrukturRoute
-  '/app/$slug/keuangan/akun': typeof AppSlugKeuanganAkunRoute
   '/app/$slug/keuangan/dana': typeof AppSlugKeuanganDanaRoute
   '/app/$slug/keuangan/laporan': typeof AppSlugKeuanganLaporanRoute
   '/app/$slug/keuangan/tutup-buku': typeof AppSlugKeuanganTutupBukuRoute
   '/app/$slug/pengaturan/pengurus': typeof AppSlugPengaturanPengurusRoute
   '/app/$slug/pengaturan/profil': typeof AppSlugPengaturanProfilRoute
   '/app/$slug/pengaturan/publikasi': typeof AppSlugPengaturanPublikasiRoute
+  '/app/keuangan/akun/baru': typeof AppKeuanganAkunBaruRoute
   '/app/keuangan/transaksi/baru': typeof AppKeuanganTransaksiBaruRoute
   '/app/$slug/kelembagaan/': typeof AppSlugKelembagaanIndexRoute
   '/app/$slug/keuangan/': typeof AppSlugKeuanganIndexRoute
+  '/app/keuangan/akun/': typeof AppKeuanganAkunIndexRoute
   '/app/keuangan/transaksi/': typeof AppKeuanganTransaksiIndexRoute
+  '/app/$slug/keuangan/akun/baru': typeof AppSlugKeuanganAkunBaruRoute
   '/app/$slug/keuangan/transaksi/baru': typeof AppSlugKeuanganTransaksiBaruRoute
+  '/app/keuangan/akun/$akunId/edit': typeof AppKeuanganAkunAkunIdEditRoute
   '/app/keuangan/transaksi/$txId/edit': typeof AppKeuanganTransaksiTxIdEditRoute
+  '/app/$slug/keuangan/akun/': typeof AppSlugKeuanganAkunIndexRoute
   '/app/$slug/keuangan/transaksi/': typeof AppSlugKeuanganTransaksiIndexRoute
+  '/app/$slug/keuangan/akun/$akunId/edit': typeof AppSlugKeuanganAkunAkunIdEditRoute
   '/app/$slug/keuangan/transaksi/$txId/edit': typeof AppSlugKeuanganTransaksiTxIdEditRoute
 }
 export interface FileRouteTypes {
@@ -559,7 +598,6 @@ export interface FileRouteTypes {
     | '/app/kelembagaan/periode'
     | '/app/kelembagaan/proker'
     | '/app/kelembagaan/struktur'
-    | '/app/keuangan/akun'
     | '/app/keuangan/dana'
     | '/app/keuangan/laporan'
     | '/app/keuangan/tutup-buku'
@@ -573,20 +611,25 @@ export interface FileRouteTypes {
     | '/app/$slug/kelembagaan/periode'
     | '/app/$slug/kelembagaan/proker'
     | '/app/$slug/kelembagaan/struktur'
-    | '/app/$slug/keuangan/akun'
     | '/app/$slug/keuangan/dana'
     | '/app/$slug/keuangan/laporan'
     | '/app/$slug/keuangan/tutup-buku'
     | '/app/$slug/pengaturan/pengurus'
     | '/app/$slug/pengaturan/profil'
     | '/app/$slug/pengaturan/publikasi'
+    | '/app/keuangan/akun/baru'
     | '/app/keuangan/transaksi/baru'
     | '/app/$slug/kelembagaan/'
     | '/app/$slug/keuangan/'
+    | '/app/keuangan/akun/'
     | '/app/keuangan/transaksi/'
+    | '/app/$slug/keuangan/akun/baru'
     | '/app/$slug/keuangan/transaksi/baru'
+    | '/app/keuangan/akun/$akunId/edit'
     | '/app/keuangan/transaksi/$txId/edit'
+    | '/app/$slug/keuangan/akun/'
     | '/app/$slug/keuangan/transaksi/'
+    | '/app/$slug/keuangan/akun/$akunId/edit'
     | '/app/$slug/keuangan/transaksi/$txId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -611,7 +654,6 @@ export interface FileRouteTypes {
     | '/app/kelembagaan/periode'
     | '/app/kelembagaan/proker'
     | '/app/kelembagaan/struktur'
-    | '/app/keuangan/akun'
     | '/app/keuangan/dana'
     | '/app/keuangan/laporan'
     | '/app/keuangan/tutup-buku'
@@ -625,20 +667,25 @@ export interface FileRouteTypes {
     | '/app/$slug/kelembagaan/periode'
     | '/app/$slug/kelembagaan/proker'
     | '/app/$slug/kelembagaan/struktur'
-    | '/app/$slug/keuangan/akun'
     | '/app/$slug/keuangan/dana'
     | '/app/$slug/keuangan/laporan'
     | '/app/$slug/keuangan/tutup-buku'
     | '/app/$slug/pengaturan/pengurus'
     | '/app/$slug/pengaturan/profil'
     | '/app/$slug/pengaturan/publikasi'
+    | '/app/keuangan/akun/baru'
     | '/app/keuangan/transaksi/baru'
     | '/app/$slug/kelembagaan'
     | '/app/$slug/keuangan'
+    | '/app/keuangan/akun'
     | '/app/keuangan/transaksi'
+    | '/app/$slug/keuangan/akun/baru'
     | '/app/$slug/keuangan/transaksi/baru'
+    | '/app/keuangan/akun/$akunId/edit'
     | '/app/keuangan/transaksi/$txId/edit'
+    | '/app/$slug/keuangan/akun'
     | '/app/$slug/keuangan/transaksi'
+    | '/app/$slug/keuangan/akun/$akunId/edit'
     | '/app/$slug/keuangan/transaksi/$txId/edit'
   id:
     | '__root__'
@@ -669,7 +716,6 @@ export interface FileRouteTypes {
     | '/app/kelembagaan/periode'
     | '/app/kelembagaan/proker'
     | '/app/kelembagaan/struktur'
-    | '/app/keuangan/akun'
     | '/app/keuangan/dana'
     | '/app/keuangan/laporan'
     | '/app/keuangan/tutup-buku'
@@ -683,20 +729,25 @@ export interface FileRouteTypes {
     | '/app/$slug/kelembagaan/periode'
     | '/app/$slug/kelembagaan/proker'
     | '/app/$slug/kelembagaan/struktur'
-    | '/app/$slug/keuangan/akun'
     | '/app/$slug/keuangan/dana'
     | '/app/$slug/keuangan/laporan'
     | '/app/$slug/keuangan/tutup-buku'
     | '/app/$slug/pengaturan/pengurus'
     | '/app/$slug/pengaturan/profil'
     | '/app/$slug/pengaturan/publikasi'
+    | '/app/keuangan/akun/baru'
     | '/app/keuangan/transaksi/baru'
     | '/app/$slug/kelembagaan/'
     | '/app/$slug/keuangan/'
+    | '/app/keuangan/akun/'
     | '/app/keuangan/transaksi/'
+    | '/app/$slug/keuangan/akun/baru'
     | '/app/$slug/keuangan/transaksi/baru'
+    | '/app/keuangan/akun/$akunId/edit'
     | '/app/keuangan/transaksi/$txId/edit'
+    | '/app/$slug/keuangan/akun/'
     | '/app/$slug/keuangan/transaksi/'
+    | '/app/$slug/keuangan/akun/$akunId/edit'
     | '/app/$slug/keuangan/transaksi/$txId/edit'
   fileRoutesById: FileRoutesById
 }
@@ -932,13 +983,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppKeuanganIndexRouteImport
       parentRoute: typeof AppKeuanganRoute
     }
-    '/app/keuangan/akun': {
-      id: '/app/keuangan/akun'
-      path: '/akun'
-      fullPath: '/app/keuangan/akun'
-      preLoaderRoute: typeof AppKeuanganAkunRouteImport
-      parentRoute: typeof AppKeuanganRoute
-    }
     '/app/keuangan/dana': {
       id: '/app/keuangan/dana'
       path: '/dana'
@@ -1023,13 +1067,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSlugKeuanganIndexRouteImport
       parentRoute: typeof AppSlugKeuanganRoute
     }
-    '/app/$slug/keuangan/akun': {
-      id: '/app/$slug/keuangan/akun'
-      path: '/akun'
-      fullPath: '/app/$slug/keuangan/akun'
-      preLoaderRoute: typeof AppSlugKeuanganAkunRouteImport
-      parentRoute: typeof AppSlugKeuanganRoute
-    }
     '/app/$slug/keuangan/dana': {
       id: '/app/$slug/keuangan/dana'
       path: '/dana'
@@ -1072,6 +1109,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSlugPengaturanPublikasiRouteImport
       parentRoute: typeof AppSlugRoute
     }
+    '/app/keuangan/akun/': {
+      id: '/app/keuangan/akun/'
+      path: '/akun'
+      fullPath: '/app/keuangan/akun/'
+      preLoaderRoute: typeof AppKeuanganAkunIndexRouteImport
+      parentRoute: typeof AppKeuanganRoute
+    }
+    '/app/keuangan/akun/baru': {
+      id: '/app/keuangan/akun/baru'
+      path: '/akun/baru'
+      fullPath: '/app/keuangan/akun/baru'
+      preLoaderRoute: typeof AppKeuanganAkunBaruRouteImport
+      parentRoute: typeof AppKeuanganRoute
+    }
     '/app/keuangan/transaksi/': {
       id: '/app/keuangan/transaksi/'
       path: '/transaksi'
@@ -1085,6 +1136,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/keuangan/transaksi/baru'
       preLoaderRoute: typeof AppKeuanganTransaksiBaruRouteImport
       parentRoute: typeof AppKeuanganRoute
+    }
+    '/app/$slug/keuangan/akun/': {
+      id: '/app/$slug/keuangan/akun/'
+      path: '/akun'
+      fullPath: '/app/$slug/keuangan/akun/'
+      preLoaderRoute: typeof AppSlugKeuanganAkunIndexRouteImport
+      parentRoute: typeof AppSlugKeuanganRoute
+    }
+    '/app/$slug/keuangan/akun/baru': {
+      id: '/app/$slug/keuangan/akun/baru'
+      path: '/akun/baru'
+      fullPath: '/app/$slug/keuangan/akun/baru'
+      preLoaderRoute: typeof AppSlugKeuanganAkunBaruRouteImport
+      parentRoute: typeof AppSlugKeuanganRoute
     }
     '/app/$slug/keuangan/transaksi/': {
       id: '/app/$slug/keuangan/transaksi/'
@@ -1100,12 +1165,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSlugKeuanganTransaksiBaruRouteImport
       parentRoute: typeof AppSlugKeuanganRoute
     }
+    '/app/keuangan/akun/$akunId/edit': {
+      id: '/app/keuangan/akun/$akunId/edit'
+      path: '/akun/$akunId/edit'
+      fullPath: '/app/keuangan/akun/$akunId/edit'
+      preLoaderRoute: typeof AppKeuanganAkunAkunIdEditRouteImport
+      parentRoute: typeof AppKeuanganRoute
+    }
     '/app/keuangan/transaksi/$txId/edit': {
       id: '/app/keuangan/transaksi/$txId/edit'
       path: '/transaksi/$txId/edit'
       fullPath: '/app/keuangan/transaksi/$txId/edit'
       preLoaderRoute: typeof AppKeuanganTransaksiTxIdEditRouteImport
       parentRoute: typeof AppKeuanganRoute
+    }
+    '/app/$slug/keuangan/akun/$akunId/edit': {
+      id: '/app/$slug/keuangan/akun/$akunId/edit'
+      path: '/akun/$akunId/edit'
+      fullPath: '/app/$slug/keuangan/akun/$akunId/edit'
+      preLoaderRoute: typeof AppSlugKeuanganAkunAkunIdEditRouteImport
+      parentRoute: typeof AppSlugKeuanganRoute
     }
     '/app/$slug/keuangan/transaksi/$txId/edit': {
       id: '/app/$slug/keuangan/transaksi/$txId/edit'
@@ -1137,24 +1216,28 @@ const AppSlugKelembagaanRouteWithChildren =
   AppSlugKelembagaanRoute._addFileChildren(AppSlugKelembagaanRouteChildren)
 
 interface AppSlugKeuanganRouteChildren {
-  AppSlugKeuanganAkunRoute: typeof AppSlugKeuanganAkunRoute
   AppSlugKeuanganDanaRoute: typeof AppSlugKeuanganDanaRoute
   AppSlugKeuanganLaporanRoute: typeof AppSlugKeuanganLaporanRoute
   AppSlugKeuanganTutupBukuRoute: typeof AppSlugKeuanganTutupBukuRoute
   AppSlugKeuanganIndexRoute: typeof AppSlugKeuanganIndexRoute
+  AppSlugKeuanganAkunBaruRoute: typeof AppSlugKeuanganAkunBaruRoute
   AppSlugKeuanganTransaksiBaruRoute: typeof AppSlugKeuanganTransaksiBaruRoute
+  AppSlugKeuanganAkunIndexRoute: typeof AppSlugKeuanganAkunIndexRoute
   AppSlugKeuanganTransaksiIndexRoute: typeof AppSlugKeuanganTransaksiIndexRoute
+  AppSlugKeuanganAkunAkunIdEditRoute: typeof AppSlugKeuanganAkunAkunIdEditRoute
   AppSlugKeuanganTransaksiTxIdEditRoute: typeof AppSlugKeuanganTransaksiTxIdEditRoute
 }
 
 const AppSlugKeuanganRouteChildren: AppSlugKeuanganRouteChildren = {
-  AppSlugKeuanganAkunRoute: AppSlugKeuanganAkunRoute,
   AppSlugKeuanganDanaRoute: AppSlugKeuanganDanaRoute,
   AppSlugKeuanganLaporanRoute: AppSlugKeuanganLaporanRoute,
   AppSlugKeuanganTutupBukuRoute: AppSlugKeuanganTutupBukuRoute,
   AppSlugKeuanganIndexRoute: AppSlugKeuanganIndexRoute,
+  AppSlugKeuanganAkunBaruRoute: AppSlugKeuanganAkunBaruRoute,
   AppSlugKeuanganTransaksiBaruRoute: AppSlugKeuanganTransaksiBaruRoute,
+  AppSlugKeuanganAkunIndexRoute: AppSlugKeuanganAkunIndexRoute,
   AppSlugKeuanganTransaksiIndexRoute: AppSlugKeuanganTransaksiIndexRoute,
+  AppSlugKeuanganAkunAkunIdEditRoute: AppSlugKeuanganAkunAkunIdEditRoute,
   AppSlugKeuanganTransaksiTxIdEditRoute: AppSlugKeuanganTransaksiTxIdEditRoute,
 }
 
@@ -1204,24 +1287,28 @@ const AppKelembagaanRouteWithChildren = AppKelembagaanRoute._addFileChildren(
 )
 
 interface AppKeuanganRouteChildren {
-  AppKeuanganAkunRoute: typeof AppKeuanganAkunRoute
   AppKeuanganDanaRoute: typeof AppKeuanganDanaRoute
   AppKeuanganLaporanRoute: typeof AppKeuanganLaporanRoute
   AppKeuanganTutupBukuRoute: typeof AppKeuanganTutupBukuRoute
   AppKeuanganIndexRoute: typeof AppKeuanganIndexRoute
+  AppKeuanganAkunBaruRoute: typeof AppKeuanganAkunBaruRoute
   AppKeuanganTransaksiBaruRoute: typeof AppKeuanganTransaksiBaruRoute
+  AppKeuanganAkunIndexRoute: typeof AppKeuanganAkunIndexRoute
   AppKeuanganTransaksiIndexRoute: typeof AppKeuanganTransaksiIndexRoute
+  AppKeuanganAkunAkunIdEditRoute: typeof AppKeuanganAkunAkunIdEditRoute
   AppKeuanganTransaksiTxIdEditRoute: typeof AppKeuanganTransaksiTxIdEditRoute
 }
 
 const AppKeuanganRouteChildren: AppKeuanganRouteChildren = {
-  AppKeuanganAkunRoute: AppKeuanganAkunRoute,
   AppKeuanganDanaRoute: AppKeuanganDanaRoute,
   AppKeuanganLaporanRoute: AppKeuanganLaporanRoute,
   AppKeuanganTutupBukuRoute: AppKeuanganTutupBukuRoute,
   AppKeuanganIndexRoute: AppKeuanganIndexRoute,
+  AppKeuanganAkunBaruRoute: AppKeuanganAkunBaruRoute,
   AppKeuanganTransaksiBaruRoute: AppKeuanganTransaksiBaruRoute,
+  AppKeuanganAkunIndexRoute: AppKeuanganAkunIndexRoute,
   AppKeuanganTransaksiIndexRoute: AppKeuanganTransaksiIndexRoute,
+  AppKeuanganAkunAkunIdEditRoute: AppKeuanganAkunAkunIdEditRoute,
   AppKeuanganTransaksiTxIdEditRoute: AppKeuanganTransaksiTxIdEditRoute,
 }
 
