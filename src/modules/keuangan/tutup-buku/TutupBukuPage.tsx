@@ -1,8 +1,16 @@
-import { Eye, Lock, Unlock } from "lucide-react";
+import { Eye, Lock, MoreHorizontal, Unlock } from "lucide-react";
 import { useState } from "react";
 import { HeadingSmall } from "@/components/heading-small";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
   Select,
@@ -133,7 +141,7 @@ export function TutupBukuPage({
                     <TableHead className="min-w-32 text-right">Pengeluaran (Rp)</TableHead>
                     <TableHead className="min-w-40">Verifikasi Pengawas</TableHead>
                     <TableHead className="w-24">Status</TableHead>
-                    <TableHead className="w-35 text-right">Aksi</TableHead>
+                    <TableHead className="w-32 text-right">Aksi</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -141,6 +149,11 @@ export function TutupBukuPage({
                     const key = `${summary.year}-${summary.month}`;
                     const lock = lockByKey.get(key) ?? null;
                     const future = isFutureMonth(summary.year, summary.month);
+                    const showSnapshot = lock !== null;
+                    const showClose = canClose && summary.lockStatus !== "LOCKED" && !future;
+                    const showUnlock = canUnlock && summary.lockStatus === "LOCKED";
+                    const actionCount =
+                      Number(showSnapshot) + Number(showClose) + Number(showUnlock);
 
                     return (
                       <TableRow key={key}>
@@ -176,8 +189,10 @@ export function TutupBukuPage({
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right">
-                          <div className="flex justify-end gap-2">
-                            {lock && (
+                          {actionCount === 0 ? (
+                            <span className="text-muted-foreground">-</span>
+                          ) : actionCount === 1 ? (
+                            showSnapshot ? (
                               <Button
                                 variant="outline"
                                 size="xs"
@@ -186,14 +201,12 @@ export function TutupBukuPage({
                                 <Eye data-icon="inline-start" />
                                 <span>Lihat Snapshot</span>
                               </Button>
-                            )}
-                            {canClose && summary.lockStatus !== "LOCKED" && !future && (
+                            ) : showClose ? (
                               <Button size="xs" onClick={() => setCloseTarget(summary)}>
                                 <Lock data-icon="inline-start" />
                                 <span>Tutup Buku</span>
                               </Button>
-                            )}
-                            {canUnlock && summary.lockStatus === "LOCKED" && (
+                            ) : (
                               <Button
                                 variant="destructive"
                                 size="xs"
@@ -202,8 +215,52 @@ export function TutupBukuPage({
                                 <Unlock data-icon="inline-start" />
                                 <span>Buka Kembali</span>
                               </Button>
-                            )}
-                          </div>
+                            )
+                          ) : (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger
+                                render={
+                                  <Button
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    aria-label={`Aksi untuk ${MONTH_LABELS[summary.month]} ${summary.year}`}
+                                  />
+                                }
+                              >
+                                <MoreHorizontal />
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-48">
+                                <DropdownMenuGroup>
+                                  {showSnapshot && (
+                                    <DropdownMenuItem onClick={() => setSnapshotLock(lock)}>
+                                      <Eye />
+                                      <span>Lihat Snapshot</span>
+                                    </DropdownMenuItem>
+                                  )}
+                                  {showClose && (
+                                    <DropdownMenuItem onClick={() => setCloseTarget(summary)}>
+                                      <Lock />
+                                      <span>Tutup Buku</span>
+                                    </DropdownMenuItem>
+                                  )}
+                                </DropdownMenuGroup>
+                                {showUnlock && (
+                                  <>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuGroup>
+                                      <DropdownMenuItem
+                                        variant="destructive"
+                                        onClick={() => setUnlockTarget(summary)}
+                                      >
+                                        <Unlock />
+                                        <span>Buka Kembali</span>
+                                      </DropdownMenuItem>
+                                    </DropdownMenuGroup>
+                                  </>
+                                )}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          )}
                         </TableCell>
                       </TableRow>
                     );
