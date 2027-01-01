@@ -1,5 +1,6 @@
 import disposableDomains from "disposable-email-domains/index.json";
 import { getEnv } from "@/lib/env";
+import { extractClientIp } from "@/lib/rate-limit";
 
 const baseDisposableDomainSet = new Set(
   disposableDomains.map((domain) => domain.trim().toLowerCase())
@@ -115,4 +116,34 @@ export async function verifyTurnstileToken(
       message: "Layanan verifikasi keamanan sedang tidak dapat dihubungi. Silakan coba lagi.",
     };
   }
+}
+
+/**
+ * Memverifikasi token Cloudflare Turnstile untuk endpoint HTTP `POST /api/auth/sign-in/email`.
+ * Mengembalikan `Response` 400 bila gagal, atau `null` bila diizinkan/bukan endpoint login.
+ */
+export async function verifyLoginTurnstileRequest(
+  request: Request,
+  config?: VerifyTurnstileConfig
+): Promise<Response | null> {
+  const pathname = new URL(request.url).pathname.replace(/\/+$/, "");
+  if (pathname !== "/api/auth/sign-in/email") {
+    return null;
+  }
+
+  const token = request.headers.get("x-captcha-response") ?? undefined;
+  const clientIp = extractClientIp(request.headers);
+  const turnstile = await verifyTurnstileToken(token, clientIp, config);
+
+  if (!turnstile.ok) {
+    return Response.json(
+      {
+        code: "CAPTCHA_VERIFICATION_FAILED",
+        message: turnstile.message ?? "Verifikasi keamanan gagal.",
+      },
+      { status: 400 }
+    );
+  }
+
+  return null;
 }

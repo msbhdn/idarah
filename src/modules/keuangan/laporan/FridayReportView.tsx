@@ -1,6 +1,9 @@
+import { Eye } from "lucide-react";
+import { useState } from "react";
 import { HeadingSmall } from "@/components/heading-small";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
@@ -12,8 +15,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDate, formatNumber, formatRupiah } from "@/lib/format";
-import type { FridayReportData, FundPeriodRow, ReportVerificationSummary } from "@/types/keuangan";
+import type {
+  FridayReportData,
+  FridayReportLine,
+  FundPeriodRow,
+  ReportVerificationSummary,
+} from "@/types/keuangan";
 import { FUND_RESTRICTION_LABELS, TX_TYPE_LABELS, VERIFICATION_STATUS_LABELS } from "../rules";
+import { txTypeVariant, verificationVariant } from "../transaksi/TransaksiTable";
+import { FridayMutationDetailSheet } from "./FridayMutationDetailSheet";
 
 function VerificationBadges({
   verification,
@@ -144,6 +154,7 @@ export function FridayReportView({
   report: FridayReportData;
   isSummaryOnly: boolean;
 }) {
+  const [detailLine, setDetailLine] = useState<FridayReportLine | null>(null);
   const unrestrictedRows = report.funds.filter((f) => f.restrictionType === "UNRESTRICTED");
   const restrictedRows = report.funds.filter((f) => f.restrictionType === "RESTRICTED");
   const netChange = report.totalIncome - report.totalExpense;
@@ -253,53 +264,42 @@ export function FridayReportView({
                   <TableHeader>
                     <TableRow>
                       <TableHead>Tanggal</TableHead>
-                      <TableHead>No. Tx</TableHead>
-                      <TableHead>Jenis</TableHead>
-                      <TableHead>Pos Dana</TableHead>
-                      <TableHead>Kategori</TableHead>
-                      <TableHead>Keterangan</TableHead>
-                      <TableHead>Pihak / Donatur</TableHead>
+                      <TableHead className="min-w-64">Jenis &amp; Keterangan</TableHead>
                       <TableHead className="text-right">Nominal (Rp)</TableHead>
                       <TableHead>Verifikasi</TableHead>
+                      <TableHead className="w-24 text-right">Aksi</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {report.transactions.map((tx) => (
                       <TableRow key={tx.id}>
                         <TableCell className="whitespace-nowrap">{formatDate(tx.txDate)}</TableCell>
-                        <TableCell className="font-mono text-xs whitespace-nowrap">
-                          {tx.txNumber}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={tx.type === "INCOME" ? "default" : "secondary"}>
-                            {TX_TYPE_LABELS[tx.type]}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="max-w-44 whitespace-normal">{tx.fundName}</TableCell>
-                        <TableCell className="max-w-44 whitespace-normal">
-                          {tx.categoryName ?? "-"}
-                        </TableCell>
-                        <TableCell className="max-w-xs whitespace-normal">
-                          {tx.description}
-                        </TableCell>
-                        <TableCell className="max-w-44 whitespace-normal">
-                          {tx.counterpartyName ?? "-"}
+                        <TableCell className="max-w-md whitespace-normal">
+                          <div className="mb-1 flex flex-wrap items-center gap-1.5">
+                            <Badge variant={txTypeVariant(tx.type)}>
+                              {TX_TYPE_LABELS[tx.type]}
+                            </Badge>
+                          </div>
+                          <div className="line-clamp-2 text-sm">{tx.description}</div>
                         </TableCell>
                         <TableCell className="text-right font-medium tabular-nums whitespace-nowrap">
                           {formatNumber(tx.amount)}
                         </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={
-                              tx.verificationStatus === "VERIFIED"
-                                ? "default"
-                                : tx.verificationStatus === "NEEDS_CLARIFICATION"
-                                  ? "destructive"
-                                  : "outline"
-                            }
-                          >
+                        <TableCell className="whitespace-nowrap">
+                          <Badge variant={verificationVariant(tx.verificationStatus)}>
                             {VERIFICATION_STATUS_LABELS[tx.verificationStatus]}
                           </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            variant="outline"
+                            size="xs"
+                            onClick={() => setDetailLine(tx)}
+                            aria-label={`Lihat detail ${tx.txNumber}`}
+                          >
+                            <Eye data-icon="inline-start" />
+                            <span>Detail</span>
+                          </Button>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -311,6 +311,8 @@ export function FridayReportView({
           </ScrollArea>
         </section>
       )}
+
+      <FridayMutationDetailSheet line={detailLine} onClose={() => setDetailLine(null)} />
     </div>
   );
 }

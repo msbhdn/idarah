@@ -1,19 +1,28 @@
 import { useForm } from "@tanstack/react-form";
 import { Check, Copy, MessageCircle } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { z } from "zod";
-import { Alert } from "@/components/ui/alert";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldSet,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Select,
   SelectContent,
@@ -22,6 +31,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
+import { toast } from "@/components/ui/toast";
 import type { MosqueRole } from "@/db/schema/core";
 import { useServerAction } from "@/hooks/use-server-action";
 import { formatDate } from "@/lib/format";
@@ -48,9 +59,16 @@ export function InviteDialog({
   departments,
   departmentItems,
 }: InviteDialogProps) {
+  const [busy, setBusy] = useState(false);
+
+  function handleOpenChange(nextOpen: boolean) {
+    if (!nextOpen && busy) return;
+    onOpenChange(nextOpen);
+  }
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent className="sm:max-w-md" showCloseButton={!busy}>
         <DialogHeader>
           <DialogTitle>Buat Link Undangan</DialogTitle>
           <DialogDescription>
@@ -63,7 +81,11 @@ export function InviteDialog({
           mosqueName={mosqueName}
           departments={departments}
           departmentItems={departmentItems}
-          onClose={() => onOpenChange(false)}
+          onBusyChange={setBusy}
+          onClose={() => {
+            setBusy(false);
+            onOpenChange(false);
+          }}
         />
       </DialogContent>
     </Dialog>
@@ -75,15 +97,26 @@ function InviteDialogBody({
   mosqueName,
   departments,
   departmentItems,
+  onBusyChange,
   onClose,
-}: Omit<InviteDialogProps, "open" | "onOpenChange"> & { onClose: () => void }) {
-  const { busy, error, run } = useServerAction();
+}: Omit<InviteDialogProps, "open" | "onOpenChange"> & {
+  onBusyChange: (busy: boolean) => void;
+  onClose: () => void;
+}) {
+  const { busy, run } = useServerAction();
   const [createdInvite, setCreatedInvite] = useState<{
     inviteUrl: string;
     role: MosqueRole;
     expiresAt: string;
   } | null>(null);
   const [copied, setCopied] = useState(false);
+  const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
+    };
+  }, []);
 
   const defaultValues: z.input<typeof createInvitationFormSchema> = {
     role: "BENDAHARA",
@@ -98,65 +131,101 @@ function InviteDialogBody({
       onSubmit: createInvitationFormSchema,
     },
     onSubmit: async ({ value }) => {
-      const res = await run(
-        () =>
-          createInvitationFn({
-            data: {
-              slug,
-              role: value.role,
-              departmentId:
-                value.role === "KOORDINATOR_BIDANG" && value.departmentId !== NO_DEPARTMENT_VALUE
-                  ? value.departmentId
-                  : null,
-              email: value.email.trim() || undefined,
-              expiresInDays: value.expiresInDays,
-            },
-          }),
-        { fallbackError: "Gagal membuat link undangan." }
-      );
-      if (res.ok) {
-        setCreatedInvite({
-          inviteUrl: res.data.inviteUrl,
-          role: res.data.role,
-          expiresAt: res.data.expiresAt,
+      onBusyChange(true);
+      try {
+        const res = await run(
+          () =>
+            createInvitationFn({
+              data: {
+                slug,
+                role: value.role,
+                departmentId:
+                  value.role === "KOORDINATOR_BIDANG" && value.departmentId !== NO_DEPARTMENT_VALUE
+                    ? value.departmentId
+                    : null,
+                email: value.email.trim() || undefined,
+                expiresInDays: value.expiresInDays,
+              },
+            }),
+          { fallbackError: "Gagal membuat link undangan." }
+        );
+        if (res.ok) {
+          toast.add({
+            type: "success",
+            title: "Link undangan dibuat",
+            description: `Link undangan untuk role ${ROLE_LABELS[res.data.role]} siap dibagikan.`,
+          });
+          setCreatedInvite({
+            inviteUrl: res.data.inviteUrl,
+            role: res.data.role,
+            expiresAt: res.data.expiresAt,
+          });
+          return;
+        }
+
+        toast.add({
+          type: "error",
+          title: "Gagal membuat link undangan",
+          description: res.error,
         });
+      } finally {
+        onBusyChange(false);
       }
     },
   });
 
   async function handleCopy(text: string) {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
+      copyTimeoutRef.current = setTimeout(() => setCopied(false), 2000);
+      toast.add({
+        type: "success",
+        title: "Link undangan disalin",
+      });
+    } catch {
+      toast.add({
+        type: "error",
+        title: "Gagal menyalin link undangan",
+        description: "Salin link secara manual dari kolom yang tersedia.",
+      });
+    }
   }
 
   if (createdInvite) {
     const waText = `Assalamu'alaikum, silakan bergabung sebagai pengurus ${ROLE_LABELS[createdInvite.role]} di ${mosqueName} melalui link berikut (berlaku hingga ${formatDate(createdInvite.expiresAt)}):\n${createdInvite.inviteUrl}`;
 
     return (
-      <div className="flex flex-col gap-4">
-        <Alert>
-          Link hanya ditampilkan <strong>satu kali</strong>. Salin dan bagikan sekarang sebelum
-          menutup jendela ini.
-        </Alert>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="created-invite-url">
-            Link Undangan ({ROLE_LABELS[createdInvite.role]})
-          </Label>
-          <div className="flex gap-2">
-            <Input id="created-invite-url" readOnly value={createdInvite.inviteUrl} />
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              aria-label="Salin link undangan"
-              onClick={() => handleCopy(createdInvite.inviteUrl)}
-            >
-              {copied ? <Check /> : <Copy />}
-            </Button>
+      <>
+        <ScrollArea className="-mx-4 **:data-[slot=scroll-area-viewport]:max-h-[60vh]">
+          <div className="flex flex-col gap-4 px-4 pt-1 pb-6">
+            <Alert>
+              <AlertDescription>
+                Link hanya ditampilkan <strong>satu kali</strong>. Salin dan bagikan sekarang
+                sebelum menutup jendela ini.
+              </AlertDescription>
+            </Alert>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="created-invite-url">
+                Link Undangan ({ROLE_LABELS[createdInvite.role]})
+              </Label>
+              <div className="flex gap-2">
+                <Input id="created-invite-url" readOnly value={createdInvite.inviteUrl} />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label="Salin link undangan"
+                  onClick={() => void handleCopy(createdInvite.inviteUrl)}
+                >
+                  {copied ? <Check /> : <Copy />}
+                </Button>
+              </div>
+            </div>
           </div>
-        </div>
-        <div className="flex justify-end gap-2">
+        </ScrollArea>
+        <DialogFooter className="flex-wrap gap-2 border-t pt-6">
           <Button
             variant="secondary"
             nativeButton={false}
@@ -171,80 +240,47 @@ function InviteDialogBody({
             <MessageCircle data-icon="inline-start" />
             <span>Kirim via WhatsApp</span>
           </Button>
-          <Button onClick={onClose}>Selesai</Button>
-        </div>
-      </div>
+          <Button className="px-6" onClick={onClose}>
+            Selesai
+          </Button>
+        </DialogFooter>
+      </>
     );
   }
 
   return (
     <form
       noValidate
-      className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         void form.handleSubmit();
       }}
     >
-      {error && <Alert variant="destructive">{error}</Alert>}
-      <FieldGroup className="gap-4">
-        <form.Field name="role">
-          {(field) => {
-            const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-            return (
-              <Field data-invalid={isInvalid}>
-                <FieldLabel htmlFor="inv-role">Role Akses</FieldLabel>
-                <Select
-                  items={ROLE_LABELS}
-                  value={field.state.value}
-                  onValueChange={(v) => {
-                    if (v) field.handleChange(v as MosqueRole);
-                  }}
-                >
-                  <SelectTrigger id="inv-role" className="w-full" aria-invalid={isInvalid}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {ROLE_OPTIONS.map((r) => (
-                        <SelectItem key={r} value={r}>
-                          {ROLE_LABELS[r]}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-                {isInvalid && <FieldError errors={field.state.meta.errors} />}
-              </Field>
-            );
-          }}
-        </form.Field>
-
-        <form.Subscribe selector={(s) => s.values.role}>
-          {(role) =>
-            role === "KOORDINATOR_BIDANG" ? (
-              <form.Field name="departmentId">
+      <ScrollArea className="-mx-4 **:data-[slot=scroll-area-viewport]:max-h-[60vh]">
+        <div className="px-4 pt-1 pb-6">
+          <FieldSet className="min-w-0">
+            <FieldGroup>
+              <form.Field name="role">
                 {(field) => {
                   const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
                   return (
                     <Field data-invalid={isInvalid}>
-                      <FieldLabel htmlFor="inv-dept">Bidang Tugas</FieldLabel>
+                      <FieldLabel htmlFor="inv-role">Role Akses</FieldLabel>
                       <Select
-                        items={departmentItems}
+                        items={ROLE_LABELS}
                         value={field.state.value}
                         onValueChange={(v) => {
-                          if (v) field.handleChange(v);
+                          if (v) field.handleChange(v as MosqueRole);
                         }}
                       >
-                        <SelectTrigger id="inv-dept" className="w-full" aria-invalid={isInvalid}>
-                          <SelectValue placeholder="Pilih bidang" />
+                        <SelectTrigger id="inv-role" className="w-full" aria-invalid={isInvalid}>
+                          <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectGroup>
-                            <SelectItem value={NO_DEPARTMENT_VALUE}>Belum ditugaskan</SelectItem>
-                            {departments.map((d) => (
-                              <SelectItem key={d.id} value={d.id}>
-                                {d.name}
+                            {ROLE_OPTIONS.map((r) => (
+                              <SelectItem key={r} value={r}>
+                                {ROLE_LABELS[r]}
                               </SelectItem>
                             ))}
                           </SelectGroup>
@@ -255,62 +291,112 @@ function InviteDialogBody({
                   );
                 }}
               </form.Field>
-            ) : null
-          }
-        </form.Subscribe>
 
-        <form.Field name="email">
-          {(field) => {
-            const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-            return (
-              <Field data-invalid={isInvalid}>
-                <FieldLabel htmlFor="inv-email">Kunci ke Email (Opsional)</FieldLabel>
-                <Input
-                  id="inv-email"
-                  type="email"
-                  placeholder="pengurus@masjid.id"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  aria-invalid={isInvalid}
-                />
-                {isInvalid && <FieldError errors={field.state.meta.errors} />}
-              </Field>
-            );
-          }}
-        </form.Field>
+              <form.Subscribe selector={(s) => s.values.role}>
+                {(role) =>
+                  role === "KOORDINATOR_BIDANG" ? (
+                    <form.Field name="departmentId">
+                      {(field) => {
+                        const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                        return (
+                          <Field data-invalid={isInvalid}>
+                            <FieldLabel htmlFor="inv-dept">Bidang Tugas</FieldLabel>
+                            <Select
+                              items={departmentItems}
+                              value={field.state.value}
+                              onValueChange={(v) => {
+                                if (v) field.handleChange(v);
+                              }}
+                            >
+                              <SelectTrigger
+                                id="inv-dept"
+                                className="w-full"
+                                aria-invalid={isInvalid}
+                              >
+                                <SelectValue placeholder="Pilih bidang" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectGroup>
+                                  <SelectItem value={NO_DEPARTMENT_VALUE}>
+                                    Belum ditugaskan
+                                  </SelectItem>
+                                  {departments.map((d) => (
+                                    <SelectItem key={d.id} value={d.id}>
+                                      {d.name}
+                                    </SelectItem>
+                                  ))}
+                                </SelectGroup>
+                              </SelectContent>
+                            </Select>
+                            {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                          </Field>
+                        );
+                      }}
+                    </form.Field>
+                  ) : null
+                }
+              </form.Subscribe>
 
-        <form.Field name="expiresInDays">
-          {(field) => {
-            const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
-            return (
-              <Field data-invalid={isInvalid}>
-                <FieldLabel htmlFor="inv-days">Masa Berlaku (Hari)</FieldLabel>
-                <Input
-                  id="inv-days"
-                  type="number"
-                  min={1}
-                  max={30}
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(Number(e.target.value) || 0)}
-                  aria-invalid={isInvalid}
-                />
-                {isInvalid && <FieldError errors={field.state.meta.errors} />}
-              </Field>
-            );
-          }}
-        </form.Field>
-      </FieldGroup>
+              <form.Field name="email">
+                {(field) => {
+                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                  return (
+                    <Field data-invalid={isInvalid}>
+                      <FieldLabel htmlFor="inv-email">Kunci ke Email (Opsional)</FieldLabel>
+                      <Input
+                        id="inv-email"
+                        type="email"
+                        placeholder="pengurus@masjid.id"
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                        aria-invalid={isInvalid}
+                      />
+                      <FieldDescription>
+                        Kosongkan agar link dapat digunakan siapa saja yang menerimanya.
+                      </FieldDescription>
+                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                    </Field>
+                  );
+                }}
+              </form.Field>
 
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onClose}>
+              <form.Field name="expiresInDays">
+                {(field) => {
+                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                  return (
+                    <Field data-invalid={isInvalid}>
+                      <FieldLabel htmlFor="inv-days">Masa Berlaku (Hari)</FieldLabel>
+                      <Input
+                        id="inv-days"
+                        type="number"
+                        min={1}
+                        max={30}
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(Number(e.target.value) || 0)}
+                        aria-invalid={isInvalid}
+                      />
+                      <FieldDescription>Berlaku 1 sampai 30 hari sejak dibuat.</FieldDescription>
+                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                    </Field>
+                  );
+                }}
+              </form.Field>
+            </FieldGroup>
+          </FieldSet>
+        </div>
+      </ScrollArea>
+
+      <DialogFooter className="border-t pt-6">
+        <Button type="button" variant="outline" className="px-4" disabled={busy} onClick={onClose}>
           Batal
         </Button>
-        <Button type="submit" disabled={busy}>
-          {busy ? "Membuat..." : "Buat Link"}
+        <Button type="submit" className="px-6" disabled={busy}>
+          {busy && <Spinner data-icon="inline-start" />}
+          <span>{busy ? "Membuat..." : "Buat Link"}</span>
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

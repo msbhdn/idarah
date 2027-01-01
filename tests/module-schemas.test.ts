@@ -25,6 +25,7 @@ import {
   acceptInvitationFormSchema,
   createDirectAccountFormSchema,
   createInvitationFormSchema,
+  editMemberAccessFormSchema,
 } from "@/modules/pengurus/schemas";
 import {
   createAccountFormSchema,
@@ -32,6 +33,7 @@ import {
   createTransactionFormSchema,
   createTransactionSchema,
   transactionFormSchema,
+  transaksiSearchSchema,
   unlockPeriodFormSchema,
   verifyTransactionFormSchema,
   voidTransactionFormSchema,
@@ -224,6 +226,27 @@ describe("pengurus schemas", () => {
         name: "Budi",
         email: "budi@masjid.id",
         password: "short",
+      }).success
+    ).toBe(false);
+  });
+
+  test("editMemberAccessFormSchema validates role and departmentId", () => {
+    expect(
+      editMemberAccessFormSchema.safeParse({
+        role: "KOORDINATOR_BIDANG",
+        departmentId: "dept-1",
+      }).success
+    ).toBe(true);
+    expect(
+      editMemberAccessFormSchema.safeParse({
+        role: "ADMIN_KETUA",
+        departmentId: "__NONE__",
+      }).success
+    ).toBe(true);
+    expect(
+      editMemberAccessFormSchema.safeParse({
+        role: "SUPER_ADMIN",
+        departmentId: "",
       }).success
     ).toBe(false);
   });
@@ -614,6 +637,52 @@ describe("keuangan schemas", () => {
     expect(
       unlockPeriodFormSchema.safeParse({ reason: "Ada koreksi transaksi akhir bulan" }).success
     ).toBe(true);
+  });
+
+  test("transaksiSearchSchema parses valid params, trims q, and catches invalid values", () => {
+    expect(
+      transaksiSearchSchema.parse({
+        page: "2",
+        pageSize: "50",
+        q: "  infaq jumat  ",
+        type: "INCOME",
+        fundId: uuidA,
+        accountId: uuidB,
+        verificationStatus: "NEEDS_CLARIFICATION",
+        status: "POSTED",
+      })
+    ).toEqual({
+      page: 2,
+      pageSize: 50,
+      q: "infaq jumat",
+      type: "INCOME",
+      fundId: uuidA,
+      accountId: uuidB,
+      verificationStatus: "NEEDS_CLARIFICATION",
+      status: "POSTED",
+    });
+
+    expect(
+      transaksiSearchSchema.parse({
+        page: "0",
+        pageSize: "30",
+        q: "a".repeat(121),
+        type: "INVALID",
+        fundId: "bukan-uuid",
+        accountId: "123",
+        verificationStatus: "UNKNOWN",
+        status: "DELETED",
+      })
+    ).toEqual({
+      page: undefined,
+      pageSize: undefined,
+      q: undefined,
+      type: undefined,
+      fundId: undefined,
+      accountId: undefined,
+      verificationStatus: undefined,
+      status: undefined,
+    });
   });
 });
 

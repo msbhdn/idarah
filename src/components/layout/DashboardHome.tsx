@@ -115,55 +115,57 @@ export function DashboardHome({
         </Alert>
       )}
 
-      <div
-        className={`grid gap-4 ${financeSummary ? "md:grid-cols-2 lg:grid-cols-4" : "md:grid-cols-3"}`}
-      >
-        {financeSummary && (
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription>Total Saldo Keuangan</CardDescription>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Wallet className="h-4 w-4 shrink-0 text-primary" />
-                <span>{formatRupiah(financeSummary.totalBalance)}</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="space-y-1 text-xs text-muted-foreground">
-                <p>
-                  Tidak Terikat: {formatRupiah(financeSummary.unrestrictedBalance)} · Terikat:{" "}
-                  {formatRupiah(financeSummary.restrictedBalance)}
+      {financeSummary && (
+        <div className="flex flex-col gap-4 rounded-2xl border border-secondary/60 bg-secondary/15 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+              <Wallet
+                className="size-4 shrink-0 text-primary dark:text-secondary"
+                aria-hidden="true"
+              />
+              <span>Total Saldo Keuangan</span>
+            </div>
+            <p className="text-xs text-muted-foreground tabular-nums">
+              Tidak Terikat: {formatRupiah(financeSummary.unrestrictedBalance)} · Terikat:{" "}
+              {formatRupiah(financeSummary.restrictedBalance)}
+            </p>
+            {financeSummary.canViewTransactions &&
+              (financeSummary.unverifiedCount > 0 ||
+                financeSummary.needsClarificationCount > 0) && (
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  {financeSummary.unverifiedCount} belum diverifikasi ·{" "}
+                  {financeSummary.needsClarificationCount} perlu klarifikasi
                 </p>
-                {financeSummary.canViewTransactions &&
-                  (financeSummary.unverifiedCount > 0 ||
-                    financeSummary.needsClarificationCount > 0) && (
-                    <p>
-                      {financeSummary.unverifiedCount} belum diverifikasi ·{" "}
-                      {financeSummary.needsClarificationCount} perlu klarifikasi
-                    </p>
-                  )}
-              </div>
-              <Button
-                render={<Link to={financePath} />}
-                nativeButton={false}
-                size="sm"
-                variant="outline"
-              >
-                Buka Keuangan
-              </Button>
-            </CardContent>
-          </Card>
-        )}
+              )}
+          </div>
+          <div className="flex flex-col gap-2 sm:items-end">
+            <p className="text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">
+              {formatRupiah(financeSummary.totalBalance)}
+            </p>
+            <Button
+              render={<Link to={financePath} />}
+              nativeButton={false}
+              size="sm"
+              variant="outline"
+              className="w-fit bg-background/80"
+            >
+              Buka Keuangan
+            </Button>
+          </div>
+        </div>
+      )}
 
+      <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Periode Aktif</CardDescription>
             <CardTitle className="flex items-center gap-2 text-base">
-              <Calendar className="h-4 w-4 text-primary" />
+              <Calendar className="size-4 text-primary dark:text-secondary" aria-hidden="true" />
               <span>{overview.activePeriod ? overview.activePeriod.name : "Belum Diatur"}</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground tabular-nums">
               {overview.activeDepartmentCount} bidang aktif terdaftar.
             </p>
             <Button
@@ -182,13 +184,16 @@ export function DashboardHome({
             <CardDescription>
               {overview.isDepartmentScoped ? "Program Kerja Bidang Anda" : "Program Kerja (Proker)"}
             </CardDescription>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <ClipboardList className="h-4 w-4 text-primary" />
+            <CardTitle className="flex items-center gap-2 text-base tabular-nums">
+              <ClipboardList
+                className="size-4 text-primary dark:text-secondary"
+                aria-hidden="true"
+              />
               <span>{totalPrograms} Program</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground tabular-nums">
               {overview.programCounts.SUBMITTED} diajukan · {overview.programCounts.IN_PROGRESS}{" "}
               berjalan · {overview.programCounts.COMPLETED} selesai.
             </p>
@@ -207,7 +212,7 @@ export function DashboardHome({
           <CardHeader className="pb-2">
             <CardDescription>Manajemen Pengurus</CardDescription>
             <CardTitle className="flex items-center gap-2 text-base">
-              <Users className="h-4 w-4 text-primary" />
+              <Users className="size-4 text-primary dark:text-secondary" aria-hidden="true" />
               <span>Tanpa Wajib SMTP</span>
             </CardTitle>
           </CardHeader>
@@ -238,7 +243,7 @@ export function DashboardHome({
             Status implementasi modul pada Idarah ({mode === "saas" ? "SaaS" : "Self-Host"}).
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm">
+        <CardContent className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
           {[
             { phase: "Fase 1", title: "Kelembagaan & Proker", active: true, status: "Aktif" },
             {
@@ -252,16 +257,19 @@ export function DashboardHome({
           ].map((item) => (
             <div
               key={item.phase}
-              className={`rounded-md border p-3 space-y-1 ${
-                item.active ? "bg-primary/5 border-primary/40" : "bg-muted/30"
+              className={`space-y-1.5 rounded-xl border p-3.5 ${
+                item.active ? "border-primary/40 bg-primary/5" : "bg-muted/30"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
                 <Badge variant={item.active ? "default" : "outline"}>{item.phase}</Badge>
                 {item.active && (
-                  <div className="flex items-center gap-1 text-xs font-medium text-primary">
+                  <div className="flex items-center gap-1 text-xs font-medium text-primary dark:text-secondary">
                     {item.status && item.status !== "Aktif" && <span>{item.status}</span>}
-                    <CheckCircle2 className="h-4 w-4 text-primary" />
+                    <CheckCircle2
+                      className="size-4 text-primary dark:text-secondary"
+                      aria-hidden="true"
+                    />
                   </div>
                 )}
               </div>

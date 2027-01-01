@@ -1,5 +1,7 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { Heading } from "@/components/heading";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const TABS = [
   { key: "profil", label: "Profil & Logo" },
@@ -24,33 +26,54 @@ const SAAS_TO: Record<
   publikasi: "/app/$slug/pengaturan/publikasi",
 };
 
-const TAB_CLASS =
-  "px-3 py-1.5 rounded-md text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors [&.active]:bg-primary [&.active]:text-primary-foreground";
-
 export function PengaturanNav({ slug, children }: { slug?: string; children: ReactNode }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const basePath = slug ? `/app/${slug}/pengaturan` : "/app/pengaturan";
+  const activeTab =
+    TABS.find((tab) => {
+      const href = `${basePath}/${tab.key}`;
+      return pathname === href || pathname.startsWith(`${href}/`);
+    })?.key ?? null;
+
   return (
     <div className="space-y-6">
-      <div className="space-y-3 border-b pb-3">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">Pengaturan Masjid</h2>
-          <p className="text-sm text-muted-foreground">
-            Kelola profil resmi, logo masjid, dan preferensi transparansi halaman publik.
-          </p>
+      <Heading
+        title="Pengaturan Masjid"
+        description="Kelola profil resmi, logo masjid, dan preferensi transparansi halaman publik."
+      />
+
+      <Tabs
+        value={activeTab}
+        className="sticky top-14 z-10 ml-[calc(50%-50cqi)] w-[100cqi] border-b bg-background"
+      >
+        <div className="no-scrollbar mx-auto w-full max-w-6xl overflow-x-auto overflow-y-hidden">
+          <div className="w-max px-4 lg:px-6">
+            <TabsList variant="line" className="group-data-horizontal/tabs:h-12 px-0 pb-1">
+              {TABS.map((tab) =>
+                slug ? (
+                  <TabsTrigger
+                    key={tab.key}
+                    nativeButton={false}
+                    render={<Link to={SAAS_TO[tab.key]} params={{ slug }} />}
+                    value={tab.key}
+                  >
+                    {tab.label}
+                  </TabsTrigger>
+                ) : (
+                  <TabsTrigger
+                    key={tab.key}
+                    nativeButton={false}
+                    render={<Link to={SELF_HOST_TO[tab.key]} />}
+                    value={tab.key}
+                  >
+                    {tab.label}
+                  </TabsTrigger>
+                )
+              )}
+            </TabsList>
+          </div>
         </div>
-        <nav className="flex flex-wrap gap-1.5" aria-label="Submenu Pengaturan Masjid">
-          {TABS.map((tab) =>
-            slug ? (
-              <Link key={tab.key} to={SAAS_TO[tab.key]} params={{ slug }} className={TAB_CLASS}>
-                {tab.label}
-              </Link>
-            ) : (
-              <Link key={tab.key} to={SELF_HOST_TO[tab.key]} className={TAB_CLASS}>
-                {tab.label}
-              </Link>
-            )
-          )}
-        </nav>
-      </div>
+      </Tabs>
       {children}
     </div>
   );

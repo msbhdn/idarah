@@ -29,7 +29,7 @@ export const Route = createFileRoute("/donate")({
 });
 
 function DonatePage() {
-  const { saweriaUrl, comments, hasMore, totalCount } = Route.useLoaderData();
+  const { saweriaUrl, comments, hasMore, totalCount, turnstileSiteKey } = Route.useLoaderData();
 
   return (
     <PublicEditorialLayout
@@ -52,7 +52,6 @@ function DonatePage() {
               <Button
                 render={<a href={saweriaUrl} target="_blank" rel="noopener noreferrer" />}
                 nativeButton={false}
-                className="rounded-full"
               >
                 Dukung via Saweria
                 <ExternalLink className="size-4" aria-hidden="true" />
@@ -71,6 +70,7 @@ function DonatePage() {
         initialComments={comments}
         initialHasMore={hasMore}
         initialTotalCount={totalCount}
+        turnstileSiteKey={turnstileSiteKey}
       />
     </PublicEditorialLayout>
   );

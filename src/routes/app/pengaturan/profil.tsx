@@ -25,7 +25,7 @@ function SelfHostProfilMasjidRoute() {
   return (
     <DashboardShell
       mode="self-host"
-      mosque={data.mosque}
+      mosque={{ ...data.mosque, logoUrl: data.mosque.logoUrl ?? active.mosqueLogoUrl }}
       role={active.role}
       userName={boot.user!.name}
       userEmail={boot.user!.email}

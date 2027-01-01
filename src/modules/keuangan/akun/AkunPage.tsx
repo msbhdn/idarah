@@ -1,3 +1,4 @@
+import { useNavigate } from "@tanstack/react-router";
 import { Plus, Search, X } from "lucide-react";
 import { useState } from "react";
 import { HeadingSmall } from "@/components/heading-small";
@@ -20,23 +21,19 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { formatNumber, formatRupiah } from "@/lib/format";
 import type { FinancialAccountItem } from "@/types/keuangan";
 import { ACCOUNT_TYPE_LABELS } from "../rules";
-import { AkunFormDialog, type ActiveFundOption } from "./AkunFormDialog";
 import { AkunTable } from "./AkunTable";
 
 export function AkunPage({
   slug,
   canManage,
   accounts,
-  activeFunds,
 }: {
   slug?: string;
   canManage: boolean;
   accounts: FinancialAccountItem[];
-  activeFunds: ActiveFundOption[];
 }) {
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editing, setEditing] = useState<FinancialAccountItem | null>(null);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const filtered = accounts.filter((a) => {
@@ -62,13 +59,22 @@ export function AkunPage({
   const inactiveCount = accounts.length - activeCount;
 
   function openCreate() {
-    setEditing(null);
-    setDialogOpen(true);
+    if (slug) {
+      void navigate({ to: "/app/$slug/keuangan/akun/baru", params: { slug } });
+      return;
+    }
+    void navigate({ to: "/app/keuangan/akun/baru" });
   }
 
   function openEdit(account: FinancialAccountItem) {
-    setEditing(account);
-    setDialogOpen(true);
+    if (slug) {
+      void navigate({
+        to: "/app/$slug/keuangan/akun/$akunId/edit",
+        params: { slug, akunId: account.id },
+      });
+      return;
+    }
+    void navigate({ to: "/app/keuangan/akun/$akunId/edit", params: { akunId: account.id } });
   }
 
   return (
@@ -186,14 +192,6 @@ export function AkunPage({
           <ScrollBar orientation="horizontal" className="px-4" />
         </ScrollArea>
       </div>
-
-      <AkunFormDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        slug={slug}
-        editing={editing}
-        activeFunds={activeFunds}
-      />
     </div>
   );
 }

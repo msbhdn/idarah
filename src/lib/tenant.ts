@@ -187,6 +187,7 @@ export async function getUserActiveMemberships(userId: string, dbOrTx: DbOrTx = 
       mosqueId: mosques.id,
       mosqueSlug: mosques.slug,
       mosqueName: mosques.name,
+      mosqueLogoFileId: mosques.logoFileId,
       role: mosqueMembers.role,
       departmentId: mosqueMembers.departmentId,
     })

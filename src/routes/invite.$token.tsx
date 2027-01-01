@@ -64,7 +64,7 @@ function InviteAcceptPage() {
             render={<Link to="/login" />}
             nativeButton={false}
             variant="outline"
-            className="mt-2 h-11 w-full rounded-full"
+            className="mt-2 h-11 w-full"
           >
             Ke Halaman Masuk
           </Button>
@@ -161,18 +161,14 @@ function InviteLoggedInForm({
           bawah untuk menerima undangan.
         </Alert>
       )}
-      <Button
-        type="submit"
-        className="h-11 w-full rounded-full"
-        disabled={busy || user.quotaReached}
-      >
+      <Button type="submit" className="h-11 w-full" disabled={busy || user.quotaReached}>
         {busy ? "Memproses..." : "Terima Undangan & Masuk"}
       </Button>
       {user.quotaReached && (
         <Button
           type="button"
           variant="outline"
-          className="h-11 w-full rounded-full"
+          className="h-11 w-full"
           disabled={busy}
           onClick={() => {
             void run(
@@ -353,7 +349,7 @@ function InviteGuestForm({
       </FieldGroup>
       <Button
         type="submit"
-        className="h-11 w-full rounded-full"
+        className="h-11 w-full"
         disabled={busy || (mode === "saas" && Boolean(turnstileSiteKey) && !turnstileToken)}
       >
         {busy ? "Memproses..." : "Terima Undangan & Masuk"}

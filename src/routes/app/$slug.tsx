@@ -25,6 +25,7 @@ function SaasTenantLayout() {
         id: active.mosqueId,
         name: active.mosqueName,
         slug: active.mosqueSlug,
+        logoUrl: active.mosqueLogoUrl,
       }}
       role={active.role}
       userName={boot.user!.name}

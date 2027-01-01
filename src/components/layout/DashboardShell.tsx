@@ -41,6 +41,7 @@ export interface DashboardShellProps {
     id: string;
     name: string;
     slug: string;
+    logoUrl?: string | null;
   };
   role: MosqueRole;
   userName: string;
@@ -49,6 +50,7 @@ export interface DashboardShellProps {
     mosqueId: string;
     mosqueSlug: string;
     mosqueName: string;
+    mosqueLogoUrl?: string | null;
     role: MosqueRole;
   }>;
   defaultSidebarOpen?: boolean;

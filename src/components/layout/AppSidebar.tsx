@@ -64,14 +64,33 @@ export interface AppSidebarProps {
     id: string;
     name: string;
     slug: string;
+    logoUrl?: string | null;
   };
   role: MosqueRole;
   memberships: Array<{
     mosqueId: string;
     mosqueSlug: string;
     mosqueName: string;
+    mosqueLogoUrl?: string | null;
     role: MosqueRole;
   }>;
+}
+
+function MosqueBrandIcon({ name, logoUrl }: { name: string; logoUrl?: string | null }) {
+  if (logoUrl) {
+    return (
+      <img
+        src={logoUrl}
+        alt={`Logo ${name}`}
+        className="aspect-square size-8 shrink-0 rounded-lg border border-border object-cover"
+      />
+    );
+  }
+  return (
+    <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+      <Building2 className="size-4" />
+    </div>
+  );
 }
 
 export function AppSidebar({ mode, mosque, role, memberships }: AppSidebarProps) {
@@ -128,9 +147,7 @@ export function AppSidebar({ mode, mosque, role, memberships }: AppSidebarProps)
                     />
                   }
                 >
-                  <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                    <Building2 className="size-4" />
-                  </div>
+                  <MosqueBrandIcon name={mosque.name} logoUrl={mosque.logoUrl} />
                   <div className="grid flex-1 text-left text-sm leading-tight">
                     <span className="truncate font-semibold">{mosque.name}</span>
                     <span className="truncate text-xs text-sidebar-foreground/70">Idarah DKM</span>
@@ -189,9 +206,7 @@ export function AppSidebar({ mode, mosque, role, memberships }: AppSidebarProps)
                 tooltip={mosque.name}
                 render={<Link to={basePath} onClick={() => setOpenMobile(false)} />}
               >
-                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                  <Building2 className="size-4" />
-                </div>
+                <MosqueBrandIcon name={mosque.name} logoUrl={mosque.logoUrl} />
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-semibold">{mosque.name}</span>
                   <span className="truncate text-xs text-sidebar-foreground/70">Idarah DKM</span>

@@ -74,7 +74,7 @@ export function PublicMosquePage({
               nativeButton={false}
               size="sm"
               variant="outline"
-              className="hidden sm:inline-flex rounded-full px-4"
+              className="hidden sm:inline-flex"
             >
               {authLabel}
             </Button>
@@ -118,7 +118,7 @@ export function PublicMosquePage({
                   render={<Link to={authTo} />}
                   nativeButton={false}
                   variant="outline"
-                  className="w-full rounded-full"
+                  className="w-full"
                   onClick={() => setMenuOpen(false)}
                 >
                   {authLabel}

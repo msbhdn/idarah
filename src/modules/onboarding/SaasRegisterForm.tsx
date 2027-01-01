@@ -138,7 +138,7 @@ export function SaasRegisterForm({
               render={<Link to="/app" />}
               nativeButton={false}
               variant="outline"
-              className="mt-2 h-11 w-full rounded-full"
+              className="mt-2 h-11 w-full"
             >
               Kembali ke Dashboard
             </Button>
@@ -454,7 +454,7 @@ export function SaasRegisterForm({
           {(acceptTerms) => (
             <Button
               type="submit"
-              className="h-11 w-full rounded-full"
+              className="h-11 w-full"
               disabled={
                 busy ||
                 !acceptTerms ||

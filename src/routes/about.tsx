@@ -37,7 +37,7 @@ function AboutPage() {
       <EditorialMarkdown sections={aboutDoc.sections} />
 
       <div className="border-t border-border pt-6">
-        <Button render={<Link to="/donate" />} nativeButton={false} className="rounded-full">
+        <Button render={<Link to="/donate" />} nativeButton={false}>
           <HeartHandshake className="size-4" aria-hidden="true" />
           Dukung Keberlangsungan Idarah
         </Button>

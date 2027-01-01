@@ -1,13 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import {
+  buildPaginationItems,
   canEditTransaction,
   computeAccountBalances,
   computeFundBalances,
+  computePaginationMeta,
+  DEFAULT_TX_PAGE_SIZE,
   extractYearMonth,
   formatTxNumber,
   getCurrentJakartaYearMonth,
   isFutureMonth,
   isLinkableWorkProgramStatus,
+  TX_PAGE_SIZES,
   validateTransferRule,
   type BalanceTxInput,
 } from "@/modules/keuangan/rules";
@@ -231,5 +235,75 @@ describe("computeAccountBalances & computeFundBalances", () => {
     const totalFunds = [...fundBalances.values()].reduce((sum, v) => sum + v, 0);
     expect(totalAccounts).toBe(1_300_000);
     expect(totalFunds).toBe(totalAccounts);
+  });
+});
+
+describe("pagination helpers", () => {
+  test("exports expected page size constants", () => {
+    expect(TX_PAGE_SIZES).toEqual([10, 20, 50]);
+    expect(DEFAULT_TX_PAGE_SIZE).toBe(20);
+  });
+
+  test("computePaginationMeta handles empty, exact multiples, partial last page, and clamping", () => {
+    expect(computePaginationMeta(0, 1, 20)).toEqual({
+      page: 1,
+      pageSize: 20,
+      totalCount: 0,
+      totalPages: 1,
+      startItem: 0,
+      endItem: 0,
+    });
+    expect(computePaginationMeta(0, 5, 20)).toEqual({
+      page: 1,
+      pageSize: 20,
+      totalCount: 0,
+      totalPages: 1,
+      startItem: 0,
+      endItem: 0,
+    });
+    expect(computePaginationMeta(40, 2, 20)).toEqual({
+      page: 2,
+      pageSize: 20,
+      totalCount: 40,
+      totalPages: 2,
+      startItem: 21,
+      endItem: 40,
+    });
+    expect(computePaginationMeta(45, 3, 20)).toEqual({
+      page: 3,
+      pageSize: 20,
+      totalCount: 45,
+      totalPages: 3,
+      startItem: 41,
+      endItem: 45,
+    });
+    expect(computePaginationMeta(45, 0, 20)).toEqual({
+      page: 1,
+      pageSize: 20,
+      totalCount: 45,
+      totalPages: 3,
+      startItem: 1,
+      endItem: 20,
+    });
+    expect(computePaginationMeta(45, 99, 20)).toEqual({
+      page: 3,
+      pageSize: 20,
+      totalCount: 45,
+      totalPages: 3,
+      startItem: 41,
+      endItem: 45,
+    });
+  });
+
+  test("buildPaginationItems handles <= 7 pages, edges, middle, and gap === 2", () => {
+    expect(buildPaginationItems(1, 1)).toEqual([1]);
+    expect(buildPaginationItems(3, 5)).toEqual([1, 2, 3, 4, 5]);
+    expect(buildPaginationItems(4, 7)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(buildPaginationItems(1, 10)).toEqual([1, 2, "ellipsis", 10]);
+    expect(buildPaginationItems(2, 10)).toEqual([1, 2, 3, "ellipsis", 10]);
+    expect(buildPaginationItems(4, 10)).toEqual([1, 2, 3, 4, 5, "ellipsis", 10]);
+    expect(buildPaginationItems(5, 10)).toEqual([1, "ellipsis", 4, 5, 6, "ellipsis", 10]);
+    expect(buildPaginationItems(7, 10)).toEqual([1, "ellipsis", 6, 7, 8, 9, 10]);
+    expect(buildPaginationItems(10, 10)).toEqual([1, "ellipsis", 9, 10]);
   });
 });

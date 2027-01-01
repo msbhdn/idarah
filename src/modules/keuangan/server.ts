@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
-import { and, asc, desc, eq, gte, inArray, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { getDb, type DbOrTx } from "@/db/index";
@@ -35,6 +35,9 @@ import type {
   LinkableWorkProgramOption,
   MonthVerificationSummary,
   PeriodLockItem,
+  TransactionEditBlockReason,
+  TransactionsFilterSummary,
+  TransactionsPaginationMeta,
 } from "@/types/keuangan";
 import { tenantTargetSchema } from "../kelembagaan/schemas";
 import {
@@ -50,6 +53,8 @@ import {
   canEditTransaction,
   computeAccountBalances,
   computeFundBalances,
+  computePaginationMeta,
+  DEFAULT_TX_PAGE_SIZE,
   extractYearMonth,
   formatTxNumber,
   getCurrentJakartaYearMonth,
@@ -65,6 +70,7 @@ import {
   createFundSchema,
   createTransactionSchema,
   financialTxTypeSchema,
+  txPageSizeSchema,
   unlockPeriodSchema,
   updateAccountSchema,
   updateCategorySchema,
@@ -78,6 +84,9 @@ const LINKABLE_PROGRAM_STATUSES: WorkProgramStatus[] = ["APPROVED", "IN_PROGRESS
 
 const listTransactionsFilterSchema = tenantTargetSchema
   .extend({
+    q: z.string().trim().max(120).optional(),
+    page: z.number().int().min(1).optional(),
+    pageSize: txPageSizeSchema.optional(),
     type: financialTxTypeSchema.optional(),
     fundId: z.uuid().optional(),
     accountId: z.uuid().optional(),
@@ -90,6 +99,179 @@ const listTransactionsFilterSchema = tenantTargetSchema
     message: "Filter bulan wajib disertai tahun.",
     path: ["year"],
   });
+
+function escapeLikePattern(input: string): string {
+  return input.replace(/[\\%_]/g, "\\$&");
+}
+
+function createTxQueryAliases() {
+  return {
+    destAccount: alias(financialAccounts, "dest_account"),
+    destFund: alias(funds, "dest_fund"),
+    creator: alias(users, "tx_creator"),
+    verifier: alias(users, "tx_verifier"),
+    voider: alias(users, "tx_voider"),
+  };
+}
+
+function selectTransactionsWithJoins(
+  db: DbOrTx,
+  aliases: ReturnType<typeof createTxQueryAliases>,
+  isDepartmentScoped: boolean,
+  mosqueId: string
+) {
+  const { destAccount, destFund, creator, verifier, voider } = aliases;
+  const baseQuery = db
+    .select({
+      id: financialTransactions.id,
+      txNumber: financialTransactions.txNumber,
+      type: financialTransactions.type,
+      txDate: financialTransactions.txDate,
+      accountId: financialTransactions.accountId,
+      accountName: financialAccounts.name,
+      accountType: financialAccounts.accountType,
+      destinationAccountId: financialTransactions.destinationAccountId,
+      destinationAccountName: destAccount.name,
+      fundId: financialTransactions.fundId,
+      fundName: funds.name,
+      fundRestrictionType: funds.restrictionType,
+      destinationFundId: financialTransactions.destinationFundId,
+      destinationFundName: destFund.name,
+      destinationFundRestrictionType: destFund.restrictionType,
+      categoryId: financialTransactions.categoryId,
+      categoryName: transactionCategories.name,
+      amount: financialTransactions.amount,
+      description: financialTransactions.description,
+      workProgramId: financialTransactions.workProgramId,
+      workProgramTitle: workPrograms.title,
+      counterpartyName: financialTransactions.counterpartyName,
+      attachmentFileId: financialTransactions.attachmentFileId,
+      attachmentFileName: files.originalName,
+      attachmentMimeType: files.mimeType,
+      attachmentSizeBytes: files.sizeBytes,
+      status: financialTransactions.status,
+      voidReason: financialTransactions.voidReason,
+      voidedByName: voider.name,
+      voidedAt: financialTransactions.voidedAt,
+      verificationStatus: financialTransactions.verificationStatus,
+      verifiedByName: verifier.name,
+      verifiedAt: financialTransactions.verifiedAt,
+      verificationNote: financialTransactions.verificationNote,
+      createdByName: creator.name,
+      createdAt: financialTransactions.createdAt,
+    })
+    .from(financialTransactions)
+    .innerJoin(financialAccounts, eq(financialTransactions.accountId, financialAccounts.id))
+    .leftJoin(destAccount, eq(financialTransactions.destinationAccountId, destAccount.id))
+    .innerJoin(funds, eq(financialTransactions.fundId, funds.id))
+    .leftJoin(destFund, eq(financialTransactions.destinationFundId, destFund.id))
+    .leftJoin(
+      transactionCategories,
+      eq(financialTransactions.categoryId, transactionCategories.id)
+    );
+
+  const joinedQuery = isDepartmentScoped
+    ? baseQuery.innerJoin(
+        workPrograms,
+        and(
+          eq(financialTransactions.workProgramId, workPrograms.id),
+          eq(workPrograms.mosqueId, mosqueId)
+        )
+      )
+    : baseQuery.leftJoin(workPrograms, eq(financialTransactions.workProgramId, workPrograms.id));
+
+  return joinedQuery
+    .leftJoin(files, eq(financialTransactions.attachmentFileId, files.id))
+    .leftJoin(creator, eq(financialTransactions.createdBy, creator.id))
+    .leftJoin(verifier, eq(financialTransactions.verifiedBy, verifier.id))
+    .leftJoin(voider, eq(financialTransactions.voidedBy, voider.id));
+}
+
+async function loadTransactionMasterOptions(
+  db: DbOrTx,
+  mosqueId: string,
+  isDepartmentScoped: boolean,
+  departmentId: string | null
+) {
+  const {
+    accounts: accountRows,
+    funds: fundRows,
+    accountBalances,
+    fundBalances,
+  } = await getBalancesForMosque(db, mosqueId);
+
+  const categories = await db
+    .select()
+    .from(transactionCategories)
+    .where(eq(transactionCategories.mosqueId, mosqueId))
+    .orderBy(
+      asc(transactionCategories.type),
+      desc(transactionCategories.isActive),
+      asc(transactionCategories.name)
+    );
+
+  const programConditions: SQL[] = [
+    eq(workPrograms.mosqueId, mosqueId),
+    inArray(workPrograms.status, LINKABLE_PROGRAM_STATUSES),
+  ];
+  if (isDepartmentScoped && departmentId) {
+    programConditions.push(eq(workPrograms.departmentId, departmentId));
+  }
+
+  const programRows: LinkableWorkProgramOption[] =
+    isDepartmentScoped && !departmentId
+      ? []
+      : await db
+          .select({
+            id: workPrograms.id,
+            title: workPrograms.title,
+            departmentId: workPrograms.departmentId,
+            departmentName: departments.name,
+            status: workPrograms.status,
+            budgetAmount: workPrograms.budgetAmount,
+          })
+          .from(workPrograms)
+          .innerJoin(departments, eq(workPrograms.departmentId, departments.id))
+          .where(and(...programConditions))
+          .orderBy(asc(workPrograms.title));
+
+  const lockRows = await db
+    .select({ year: financialPeriodLocks.year, month: financialPeriodLocks.month })
+    .from(financialPeriodLocks)
+    .where(
+      and(eq(financialPeriodLocks.mosqueId, mosqueId), eq(financialPeriodLocks.status, "LOCKED"))
+    );
+  const lockedMonths = lockRows.map((l) => toYearMonthKey(l.year, l.month));
+  const lockedMonthSet = new Set(lockedMonths);
+
+  const accounts: FinancialAccountItem[] = accountRows.map((a) => ({
+    id: a.id,
+    name: a.name,
+    accountType: a.accountType,
+    accountNumber: a.accountNumber,
+    accountHolder: a.accountHolder,
+    isActive: a.isActive,
+    balance: accountBalances.get(a.id) ?? 0,
+  }));
+
+  const fundItems: FundItem[] = fundRows.map((f) => ({
+    id: f.id,
+    name: f.name,
+    restrictionType: f.restrictionType,
+    description: f.description,
+    isActive: f.isActive,
+    balance: fundBalances.get(f.id) ?? 0,
+  }));
+
+  return {
+    accounts,
+    funds: fundItems,
+    categories,
+    workPrograms: programRows,
+    lockedMonths,
+    lockedMonthSet,
+  };
+}
 
 function isPgUniqueViolation(err: unknown): boolean {
   if (!err || typeof err !== "object") return false;
@@ -309,6 +491,101 @@ export const listFinanceAccountsFn = createServerFn({ method: "GET" })
       activeFunds: fundRows
         .filter((f) => f.isActive)
         .map((f) => ({ id: f.id, name: f.name, restrictionType: f.restrictionType })),
+    };
+  });
+
+const accountFormDataInputSchema = tenantTargetSchema.extend({
+  accountId: z.string().trim().min(1).optional(),
+});
+
+export const getFinanceAccountFormDataFn = createServerFn({ method: "GET" })
+  .validator(accountFormDataInputSchema.optional())
+  .handler(async ({ data }) => {
+    const headers = new Headers(getRequestHeaders());
+    const requiredPermission = data?.accountId ? "finance_master:update" : "finance_master:create";
+    const { mosque, member } = await requireMosqueAccess(
+      headers,
+      { slug: data?.slug },
+      requiredPermission
+    );
+    const role = member.role as MosqueRole;
+    const db = getDb();
+    const mosqueInfo = { id: mosque.id, name: mosque.name, slug: mosque.slug };
+
+    if (!data?.accountId) {
+      const activeFunds: Pick<FundItem, "id" | "name" | "restrictionType">[] = await db
+        .select({
+          id: funds.id,
+          name: funds.name,
+          restrictionType: funds.restrictionType,
+        })
+        .from(funds)
+        .where(and(eq(funds.mosqueId, mosque.id), eq(funds.isActive, true)))
+        .orderBy(asc(funds.name));
+
+      return {
+        mosque: mosqueInfo,
+        role,
+        account: null as Pick<
+          FinancialAccountItem,
+          "id" | "name" | "accountType" | "accountNumber" | "accountHolder" | "isActive"
+        > | null,
+        activeFunds,
+        notFound: false,
+      };
+    }
+
+    const parsedId = z.uuid().safeParse(data.accountId);
+    if (!parsedId.success) {
+      return {
+        mosque: mosqueInfo,
+        role,
+        account: null as Pick<
+          FinancialAccountItem,
+          "id" | "name" | "accountType" | "accountNumber" | "accountHolder" | "isActive"
+        > | null,
+        activeFunds: [] as Pick<FundItem, "id" | "name" | "restrictionType">[],
+        notFound: true,
+      };
+    }
+
+    const [row] = await db
+      .select({
+        id: financialAccounts.id,
+        name: financialAccounts.name,
+        accountType: financialAccounts.accountType,
+        accountNumber: financialAccounts.accountNumber,
+        accountHolder: financialAccounts.accountHolder,
+        isActive: financialAccounts.isActive,
+      })
+      .from(financialAccounts)
+      .where(
+        and(eq(financialAccounts.id, parsedId.data), eq(financialAccounts.mosqueId, mosque.id))
+      )
+      .limit(1);
+
+    if (!row) {
+      return {
+        mosque: mosqueInfo,
+        role,
+        account: null as Pick<
+          FinancialAccountItem,
+          "id" | "name" | "accountType" | "accountNumber" | "accountHolder" | "isActive"
+        > | null,
+        activeFunds: [] as Pick<FundItem, "id" | "name" | "restrictionType">[],
+        notFound: true,
+      };
+    }
+
+    return {
+      mosque: mosqueInfo,
+      role,
+      account: row as Pick<
+        FinancialAccountItem,
+        "id" | "name" | "accountType" | "accountNumber" | "accountHolder" | "isActive"
+      > | null,
+      activeFunds: [] as Pick<FundItem, "id" | "name" | "restrictionType">[],
+      notFound: false,
     };
   });
 
@@ -792,62 +1069,47 @@ export const listTransactionsFn = createServerFn({ method: "GET" })
 
     const isDepartmentScoped = !canReadAll && canReadOwn;
     const db = getDb();
+    const requestedPage = data?.page ?? 1;
+    const requestedPageSize = data?.pageSize ?? DEFAULT_TX_PAGE_SIZE;
 
-    const {
-      accounts,
-      funds: fundRows,
-      accountBalances,
-      fundBalances,
-    } = await getBalancesForMosque(db, mosque.id);
-
-    const categories = await db
-      .select()
-      .from(transactionCategories)
-      .where(eq(transactionCategories.mosqueId, mosque.id))
-      .orderBy(
-        asc(transactionCategories.type),
-        desc(transactionCategories.isActive),
-        asc(transactionCategories.name)
-      );
-
-    const programConditions: SQL[] = [
-      eq(workPrograms.mosqueId, mosque.id),
-      inArray(workPrograms.status, LINKABLE_PROGRAM_STATUSES),
-    ];
-    if (isDepartmentScoped && member.departmentId) {
-      programConditions.push(eq(workPrograms.departmentId, member.departmentId));
-    }
-
-    const programRows: LinkableWorkProgramOption[] =
-      isDepartmentScoped && !member.departmentId
-        ? []
-        : await db
-            .select({
-              id: workPrograms.id,
-              title: workPrograms.title,
-              departmentId: workPrograms.departmentId,
-              departmentName: departments.name,
-              status: workPrograms.status,
-              budgetAmount: workPrograms.budgetAmount,
-            })
-            .from(workPrograms)
-            .innerJoin(departments, eq(workPrograms.departmentId, departments.id))
-            .where(and(...programConditions))
-            .orderBy(asc(workPrograms.title));
-
-    const lockRows = await db
-      .select({ year: financialPeriodLocks.year, month: financialPeriodLocks.month })
-      .from(financialPeriodLocks)
-      .where(
-        and(eq(financialPeriodLocks.mosqueId, mosque.id), eq(financialPeriodLocks.status, "LOCKED"))
-      );
-    const lockedMonths = lockRows.map((l) => toYearMonthKey(l.year, l.month));
-    const lockedMonthSet = new Set(lockedMonths);
+    const master = await loadTransactionMasterOptions(
+      db,
+      mosque.id,
+      isDepartmentScoped,
+      member.departmentId
+    );
 
     let transactions: FinancialTransactionItem[] = [];
+    let pagination: TransactionsPaginationMeta = computePaginationMeta(0, 1, requestedPageSize);
+    let summary: TransactionsFilterSummary = {
+      totalIncome: 0,
+      totalExpense: 0,
+      verifiedCount: 0,
+      unverifiedCount: 0,
+      clarificationCount: 0,
+    };
+
     if (!isDepartmentScoped || member.departmentId) {
+      const aliases = createTxQueryAliases();
+      const { destAccount, destFund } = aliases;
       const conditions: SQL[] = [eq(financialTransactions.mosqueId, mosque.id)];
 
+      if (data?.q && data.q.length > 0) {
+        const pattern = `%${escapeLikePattern(data.q)}%`;
+        conditions.push(
+          or(
+            ilike(financialTransactions.txNumber, pattern),
+            ilike(financialTransactions.description, pattern),
+            ilike(financialTransactions.counterpartyName, pattern),
+            ilike(workPrograms.title, pattern),
+            ilike(financialAccounts.name, pattern),
+            ilike(destAccount.name, pattern),
+            ilike(funds.name, pattern),
+            ilike(destFund.name, pattern),
+            ilike(transactionCategories.name, pattern)
+          )!
+        );
+      }
       if (data?.type) conditions.push(eq(financialTransactions.type, data.type));
       if (data?.status) conditions.push(eq(financialTransactions.status, data.status));
       if (data?.verificationStatus) {
@@ -886,50 +1148,16 @@ export const listTransactionsFn = createServerFn({ method: "GET" })
         conditions.push(eq(workPrograms.departmentId, member.departmentId));
       }
 
-      const destAccount = alias(financialAccounts, "dest_account");
-      const destFund = alias(funds, "dest_fund");
-      const creator = alias(users, "tx_creator");
-      const verifier = alias(users, "tx_verifier");
-      const voider = alias(users, "tx_voider");
+      const whereClause = and(...conditions);
 
-      const baseQuery = db
+      const aggBaseQuery = db
         .select({
-          id: financialTransactions.id,
-          txNumber: financialTransactions.txNumber,
-          type: financialTransactions.type,
-          txDate: financialTransactions.txDate,
-          accountId: financialTransactions.accountId,
-          accountName: financialAccounts.name,
-          accountType: financialAccounts.accountType,
-          destinationAccountId: financialTransactions.destinationAccountId,
-          destinationAccountName: destAccount.name,
-          fundId: financialTransactions.fundId,
-          fundName: funds.name,
-          fundRestrictionType: funds.restrictionType,
-          destinationFundId: financialTransactions.destinationFundId,
-          destinationFundName: destFund.name,
-          destinationFundRestrictionType: destFund.restrictionType,
-          categoryId: financialTransactions.categoryId,
-          categoryName: transactionCategories.name,
-          amount: financialTransactions.amount,
-          description: financialTransactions.description,
-          workProgramId: financialTransactions.workProgramId,
-          workProgramTitle: workPrograms.title,
-          counterpartyName: financialTransactions.counterpartyName,
-          attachmentFileId: financialTransactions.attachmentFileId,
-          attachmentFileName: files.originalName,
-          attachmentMimeType: files.mimeType,
-          attachmentSizeBytes: files.sizeBytes,
-          status: financialTransactions.status,
-          voidReason: financialTransactions.voidReason,
-          voidedByName: voider.name,
-          voidedAt: financialTransactions.voidedAt,
-          verificationStatus: financialTransactions.verificationStatus,
-          verifiedByName: verifier.name,
-          verifiedAt: financialTransactions.verifiedAt,
-          verificationNote: financialTransactions.verificationNote,
-          createdByName: creator.name,
-          createdAt: financialTransactions.createdAt,
+          totalCount: sql<number>`count(*)::int`,
+          totalIncome: sql<string>`coalesce(sum(${financialTransactions.amount}) filter (where ${financialTransactions.status} = 'POSTED' and ${financialTransactions.type} = 'INCOME'), 0)::bigint`,
+          totalExpense: sql<string>`coalesce(sum(${financialTransactions.amount}) filter (where ${financialTransactions.status} = 'POSTED' and ${financialTransactions.type} = 'EXPENSE'), 0)::bigint`,
+          verifiedCount: sql<number>`count(*) filter (where ${financialTransactions.status} = 'POSTED' and ${financialTransactions.verificationStatus} = 'VERIFIED')::int`,
+          unverifiedCount: sql<number>`count(*) filter (where ${financialTransactions.status} = 'POSTED' and ${financialTransactions.verificationStatus} = 'UNVERIFIED')::int`,
+          clarificationCount: sql<number>`count(*) filter (where ${financialTransactions.status} = 'POSTED' and ${financialTransactions.verificationStatus} = 'NEEDS_CLARIFICATION')::int`,
         })
         .from(financialTransactions)
         .innerJoin(financialAccounts, eq(financialTransactions.accountId, financialAccounts.id))
@@ -941,51 +1169,49 @@ export const listTransactionsFn = createServerFn({ method: "GET" })
           eq(financialTransactions.categoryId, transactionCategories.id)
         );
 
-      const joinedQuery = isDepartmentScoped
-        ? baseQuery.innerJoin(
+      const aggJoinedQuery = isDepartmentScoped
+        ? aggBaseQuery.innerJoin(
             workPrograms,
             and(
               eq(financialTransactions.workProgramId, workPrograms.id),
               eq(workPrograms.mosqueId, mosque.id)
             )
           )
-        : baseQuery.leftJoin(
+        : aggBaseQuery.leftJoin(
             workPrograms,
             eq(financialTransactions.workProgramId, workPrograms.id)
           );
 
-      const rows = await joinedQuery
-        .leftJoin(files, eq(financialTransactions.attachmentFileId, files.id))
-        .leftJoin(creator, eq(financialTransactions.createdBy, creator.id))
-        .leftJoin(verifier, eq(financialTransactions.verifiedBy, verifier.id))
-        .leftJoin(voider, eq(financialTransactions.voidedBy, voider.id))
-        .where(and(...conditions))
-        .orderBy(desc(financialTransactions.txDate), desc(financialTransactions.createdAt));
+      const [aggRow] = await aggJoinedQuery.where(whereClause);
+      const totalCount = aggRow?.totalCount ?? 0;
 
-      transactions = rows.map((row) => ({
-        ...row,
-        isPeriodLocked: lockedMonthSet.has(row.txDate.slice(0, 7)),
-      }));
+      summary = {
+        totalIncome: Number(aggRow?.totalIncome ?? 0),
+        totalExpense: Number(aggRow?.totalExpense ?? 0),
+        verifiedCount: aggRow?.verifiedCount ?? 0,
+        unverifiedCount: aggRow?.unverifiedCount ?? 0,
+        clarificationCount: aggRow?.clarificationCount ?? 0,
+      };
+
+      pagination = computePaginationMeta(totalCount, requestedPage, requestedPageSize);
+
+      if (totalCount > 0) {
+        const rows = await selectTransactionsWithJoins(db, aliases, isDepartmentScoped, mosque.id)
+          .where(whereClause)
+          .orderBy(
+            desc(financialTransactions.txDate),
+            desc(financialTransactions.createdAt),
+            desc(financialTransactions.id)
+          )
+          .limit(pagination.pageSize)
+          .offset((pagination.page - 1) * pagination.pageSize);
+
+        transactions = rows.map((row) => ({
+          ...row,
+          isPeriodLocked: master.lockedMonthSet.has(row.txDate.slice(0, 7)),
+        }));
+      }
     }
-
-    const accountItems: FinancialAccountItem[] = accounts.map((a) => ({
-      id: a.id,
-      name: a.name,
-      accountType: a.accountType,
-      accountNumber: a.accountNumber,
-      accountHolder: a.accountHolder,
-      isActive: a.isActive,
-      balance: accountBalances.get(a.id) ?? 0,
-    }));
-
-    const fundItems: FundItem[] = fundRows.map((f) => ({
-      id: f.id,
-      name: f.name,
-      restrictionType: f.restrictionType,
-      description: f.description,
-      isActive: f.isActive,
-      balance: fundBalances.get(f.id) ?? 0,
-    }));
 
     return {
       mosque: { id: mosque.id, name: mosque.name, slug: mosque.slug },
@@ -996,11 +1222,96 @@ export const listTransactionsFn = createServerFn({ method: "GET" })
       canVerify: hasPermission(role, "transaction:verify"),
       isDepartmentScoped,
       transactions,
-      accounts: accountItems,
-      funds: fundItems,
-      categories,
-      workPrograms: programRows,
-      lockedMonths,
+      accounts: master.accounts,
+      funds: master.funds,
+      categories: master.categories,
+      workPrograms: master.workPrograms,
+      lockedMonths: master.lockedMonths,
+      pagination,
+      summary,
+    };
+  });
+
+const transactionFormDataInputSchema = tenantTargetSchema.extend({
+  transactionId: z.string().trim().min(1).optional(),
+});
+
+export const getTransactionFormDataFn = createServerFn({ method: "GET" })
+  .validator(transactionFormDataInputSchema.optional())
+  .handler(async ({ data }) => {
+    const headers = new Headers(getRequestHeaders());
+    const requiredPermission = data?.transactionId ? "transaction:update" : "transaction:create";
+    const { mosque, member } = await requireMosqueAccess(
+      headers,
+      { slug: data?.slug },
+      requiredPermission
+    );
+    const role = member.role as MosqueRole;
+    const db = getDb();
+
+    const master = await loadTransactionMasterOptions(db, mosque.id, false, null);
+    const baseResult = {
+      mosque: { id: mosque.id, name: mosque.name, slug: mosque.slug },
+      role,
+      accounts: master.accounts,
+      funds: master.funds,
+      categories: master.categories,
+      workPrograms: master.workPrograms,
+    };
+
+    if (!data?.transactionId) {
+      return {
+        ...baseResult,
+        transaction: null as FinancialTransactionItem | null,
+        editBlockReason: null as TransactionEditBlockReason | null,
+      };
+    }
+
+    const parsedId = z.uuid().safeParse(data.transactionId);
+    if (!parsedId.success) {
+      return {
+        ...baseResult,
+        transaction: null as FinancialTransactionItem | null,
+        editBlockReason: "NOT_FOUND" as TransactionEditBlockReason,
+      };
+    }
+
+    const aliases = createTxQueryAliases();
+    const [row] = await selectTransactionsWithJoins(db, aliases, false, mosque.id)
+      .where(
+        and(
+          eq(financialTransactions.mosqueId, mosque.id),
+          eq(financialTransactions.id, parsedId.data)
+        )
+      )
+      .limit(1);
+
+    if (!row) {
+      return {
+        ...baseResult,
+        transaction: null as FinancialTransactionItem | null,
+        editBlockReason: "NOT_FOUND" as TransactionEditBlockReason,
+      };
+    }
+
+    const transaction: FinancialTransactionItem = {
+      ...row,
+      isPeriodLocked: master.lockedMonthSet.has(row.txDate.slice(0, 7)),
+    };
+
+    let editBlockReason: TransactionEditBlockReason | null = null;
+    if (transaction.status === "VOIDED") {
+      editBlockReason = "VOIDED";
+    } else if (transaction.verificationStatus === "VERIFIED") {
+      editBlockReason = "VERIFIED";
+    } else if (transaction.isPeriodLocked) {
+      editBlockReason = "PERIOD_LOCKED";
+    }
+
+    return {
+      ...baseResult,
+      transaction,
+      editBlockReason,
     };
   });
 
