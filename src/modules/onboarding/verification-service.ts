@@ -1,5 +1,5 @@
 import { hashPassword } from "better-auth/crypto";
-import { and, eq, gt, lte, sql } from "drizzle-orm";
+import { and, eq, gt, lte, ne, or, sql } from "drizzle-orm";
 import { getDb, type DbOrTx } from "@/db/index";
 import {
   pendingRegistrations,
@@ -204,11 +204,17 @@ export async function createPendingRegistrationAndSendEmail(
         expiresAt,
         updatedAt: now,
       },
+      setWhere: or(
+        ne(pendingRegistrations.kind, "DIRECT_CREATE"),
+        lte(pendingRegistrations.expiresAt, sql`NOW()`)
+      ),
     })
     .returning({ id: pendingRegistrations.id, tokenHash: pendingRegistrations.tokenHash });
 
   if (!saved) {
-    throw new Error("Gagal menyiapkan verifikasi email. Silakan coba lagi.");
+    throw new Error(
+      "Email ini sedang dalam proses aktivasi akun pengurus oleh sebuah masjid. Periksa kotak masuk email Anda atau minta Admin/Ketua masjid membatalkannya."
+    );
   }
 
   try {

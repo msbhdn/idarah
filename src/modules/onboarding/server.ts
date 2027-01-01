@@ -750,7 +750,10 @@ export const completeEmailVerificationFn = createServerFn({ method: "POST" })
           return {
             ok: false,
             code: "EXPIRED",
-            message: "Tautan verifikasi sudah kedaluwarsa. Silakan ulangi pendaftaran.",
+            message:
+              pending.kind === "DIRECT_CREATE"
+                ? "Tautan verifikasi sudah kedaluwarsa. Minta Admin/Ketua masjid untuk membuat ulang akun Anda."
+                : "Tautan verifikasi sudah kedaluwarsa. Silakan ulangi pendaftaran.",
           };
         }
 
@@ -855,6 +858,14 @@ export const completeEmailVerificationFn = createServerFn({ method: "POST" })
           await tx.delete(pendingRegistrations).where(eq(pendingRegistrations.id, pending.id));
           return { ok: true, userId: user.id, mosqueSlug: mosque.slug };
         } else if (pending.kind === "INVITE_ACCEPT") {
+          if (!pending.passwordHash) {
+            return {
+              ok: false,
+              code: "INVALID",
+              message: "Data verifikasi tidak lengkap. Silakan ulangi pendaftaran.",
+            };
+          }
+
           const payload = pending.payload as PendingInviteAcceptPayload;
           const [invite] = await tx
             .update(mosqueInvitations)
@@ -890,14 +901,6 @@ export const completeEmailVerificationFn = createServerFn({ method: "POST" })
               ok: false,
               code: "INVITE_UNAVAILABLE",
               message: "Masjid untuk undangan ini sudah tidak tersedia.",
-            };
-          }
-
-          if (!pending.passwordHash) {
-            return {
-              ok: false,
-              code: "INVALID",
-              message: "Data verifikasi tidak lengkap. Silakan ulangi pendaftaran.",
             };
           }
 
