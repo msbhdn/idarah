@@ -292,3 +292,42 @@ export const rateLimits = pgTable(
   },
   (table) => [index("rate_limits_reset_at_idx").on(table.resetAt)]
 );
+
+export const userAvatars = pgTable(
+  "user_avatars",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    storageDriver: text("storage_driver").notNull(),
+    storageKey: text("storage_key").notNull(),
+    originalName: text("original_name").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("user_avatars_user_id_idx").on(table.userId)]
+);
+
+export const pendingEmailChanges = pgTable(
+  "pending_email_changes",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .unique()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    newEmail: text("new_email").notNull(),
+    resendCount: integer("resend_count").notNull().default(0),
+    lastSentAt: timestamp("last_sent_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("pending_email_changes_expires_at_idx").on(table.expiresAt),
+    index("pending_email_changes_new_email_idx").on(table.newEmail),
+  ]
+);

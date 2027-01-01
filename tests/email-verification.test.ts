@@ -6,7 +6,7 @@ import {
   verifyTurnstileToken,
 } from "@/lib/anti-spam";
 import { signBetterAuthCookieValue } from "@/lib/auth/session";
-import { buildVerificationEmail } from "@/lib/email/templates";
+import { buildEmailChangeVerificationEmail, buildVerificationEmail } from "@/lib/email/templates";
 import { canUserCreateAdditionalMosque, MAX_ACTIVE_MOSQUES_PER_USER } from "@/lib/mosque-quota";
 
 describe("disposable email detection", () => {
@@ -81,6 +81,31 @@ describe("buildVerificationEmail", () => {
     expect(email.html).toContain("<strong>Masjid Al-Ikhlas &amp; Co</strong>");
     expect(email.html).toContain("<strong>Sekretaris &lt;Admin&gt;</strong>");
     expect(email.html).not.toContain("<Admin>");
+    expect(email.subject).not.toContain("\u2014");
+    expect(email.html).not.toContain("\u2014");
+    expect(email.text).not.toContain("\u2014");
+  });
+});
+
+describe("buildEmailChangeVerificationEmail", () => {
+  test("builds escaped Indonesian HTML and plain-text email with 1 jam expiry and no em dash", () => {
+    const email = buildEmailChangeVerificationEmail({
+      recipientName: 'Hasan <img src=x onerror="alert(1)">',
+      newEmail: "baru+test@example.com",
+      verifyUrl: "https://idarah.id/verify-email-change?token=tok-abc",
+      expiresInMinutes: 60,
+    });
+
+    expect(email.subject).toBe("Verifikasi Perubahan Email - Akun Idarah");
+    expect(email.text).toContain("https://idarah.id/verify-email-change?token=tok-abc");
+    expect(email.text).toContain("baru+test@example.com");
+    expect(email.text).toContain("1 jam");
+    expect(email.text).toContain("tidak akan berubah sebelum tautan ini dibuka dan dikonfirmasi");
+    expect(email.text).toContain("sesi di perangkat lain akan dikeluarkan");
+    expect(email.html).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;");
+    expect(email.html).not.toContain("<img");
+    expect(email.html).toContain("<strong>baru+test@example.com</strong>");
+    expect(email.html).toContain("1 jam");
     expect(email.subject).not.toContain("\u2014");
     expect(email.html).not.toContain("\u2014");
     expect(email.text).not.toContain("\u2014");

@@ -5,12 +5,12 @@ import { useRef, useState } from "react";
 import type { z } from "zod";
 import { AuthSplitLayout } from "@/components/layout/PublicChrome";
 import { TurnstileWidget } from "@/components/turnstile-widget";
-import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
+import { toast } from "@/components/ui/toast";
 import { useServerAction } from "@/hooks/use-server-action";
 import { RegisterPreviewPanel } from "./AuthShowcasePanels";
 import { PendingVerificationNotice } from "./PendingVerificationNotice";
@@ -45,7 +45,7 @@ export function SaasRegisterForm({
   turnstileSiteKey = null,
 }: SaasRegisterFormProps) {
   const router = useRouter();
-  const { busy, error, run } = useServerAction();
+  const { busy, run } = useServerAction();
   const slugEditedRef = useRef(false);
   const [pending, setPending] = useState<PendingVerificationResponse | null>(null);
   const [turnstileToken, setTurnstileToken] = useState("");
@@ -92,15 +92,30 @@ export function SaasRegisterForm({
         { fallbackError: "Gagal mendaftarkan masjid.", invalidate: false }
       );
       if (!outcome.ok) {
+        toast.add({
+          type: "error",
+          title: "Gagal mendaftarkan masjid",
+          description: outcome.error,
+        });
         if (!userEmail && turnstileSiteKey) {
           setTurnstileResetKey((prev) => prev + 1);
         }
         return;
       }
       if (outcome.data.status === "PENDING_VERIFICATION") {
+        toast.add({
+          type: "success",
+          title: "Email verifikasi terkirim",
+          description: "Periksa kotak masuk Anda untuk mengaktifkan akun dan masjid.",
+        });
         setPending(outcome.data);
         return;
       }
+      toast.add({
+        type: "success",
+        title: "Masjid berhasil didaftarkan",
+        description: `${outcome.data.mosqueName} siap dikelola.`,
+      });
       await router.invalidate();
       await router.navigate({ to: `/app/${outcome.data.mosqueSlug}` });
     },
@@ -200,7 +215,6 @@ export function SaasRegisterForm({
           void form.handleSubmit();
         }}
       >
-        {error && <Alert variant="destructive">{error}</Alert>}
         <FieldGroup className="gap-5">
           <form.Field name="mosqueName">
             {(field) => {

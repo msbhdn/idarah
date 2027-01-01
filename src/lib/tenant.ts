@@ -31,6 +31,7 @@ export const RESERVED_SLUGS = new Set([
   "keuangan",
   "pengawasan",
   "pengaturan",
+  "profil",
 ]);
 
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

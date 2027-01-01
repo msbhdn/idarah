@@ -3,11 +3,11 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { AlertCircle, CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { AuthEditorialShell } from "@/components/layout/PublicChrome";
-import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/toast";
 import { useServerAction } from "@/hooks/use-server-action";
 import { ROLE_LABELS } from "@/lib/rbac";
 import type { MosqueRole } from "@/db/schema/core";
@@ -17,9 +17,21 @@ import { useSlugAvailability } from "./use-slug-availability";
 
 export type VerificationPreviewData =
   | { status: "INVALID" }
-  | { status: "EXPIRED"; kind: "SAAS_REGISTER" | "INVITE_ACCEPT" | "DIRECT_CREATE" }
+  | {
+      status: "EXPIRED";
+      kind: "SAAS_REGISTER" | "INVITE_ACCEPT" | "DIRECT_CREATE" | "EMAIL_CHANGE";
+    }
   | { status: "ALREADY_REGISTERED"; email: string }
+  | { status: "EMAIL_TAKEN"; newEmail: string }
   | { status: "INVITE_UNAVAILABLE"; mosqueName: string }
+  | {
+      status: "VALID";
+      kind: "EMAIL_CHANGE";
+      name: string;
+      currentEmail: string;
+      newEmail: string;
+      expiresAt: string;
+    }
   | {
       status: "VALID";
       kind: "SAAS_REGISTER";
@@ -58,8 +70,7 @@ interface VerifyEmailViewProps {
 /** Halaman konfirmasi aktivasi akun email dengan pemulihan konflik slug langsung. */
 export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
   const router = useRouter();
-  const { busy, error, run } = useServerAction();
-  const [customError, setCustomError] = useState<string | null>(null);
+  const { busy, run } = useServerAction();
   const initialSlugConflict =
     preview.status === "VALID" && preview.kind === "SAAS_REGISTER" && preview.slugConflict;
   const [needsSlugChange, setNeedsSlugChange] = useState(initialSlugConflict);
@@ -89,7 +100,12 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
 
     if (preview.status === "EXPIRED") {
       title = "Tautan Kedaluwarsa";
-      if (preview.kind === "DIRECT_CREATE") {
+      if (preview.kind === "EMAIL_CHANGE") {
+        message =
+          "Tautan verifikasi perubahan email sudah kedaluwarsa. Silakan ajukan ulang dari halaman Profil Saya.";
+        ctaTo = "/login";
+        ctaLabel = "Ke Halaman Masuk";
+      } else if (preview.kind === "DIRECT_CREATE") {
         message =
           "Tautan verifikasi sudah kedaluwarsa. Minta Admin/Ketua masjid untuk membuat ulang akun Anda.";
         ctaTo = "/login";
@@ -104,6 +120,11 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
         ctaTo = "/register";
         ctaLabel = "Daftar Ulang";
       }
+    } else if (preview.status === "EMAIL_TAKEN") {
+      title = "Email Sudah Digunakan";
+      message = `Alamat email ${preview.newEmail} sudah digunakan oleh akun lain. Silakan gunakan alamat email yang berbeda.`;
+      ctaTo = "/login";
+      ctaLabel = "Ke Halaman Masuk";
     } else if (preview.status === "ALREADY_REGISTERED") {
       title = "Akun Sudah Aktif";
       message = `Email ${preview.email} sudah terdaftar dan aktif. Silakan masuk melalui halaman masuk.`;
@@ -141,12 +162,11 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
 
   const isRegister = preview.kind === "SAAS_REGISTER";
   const isDirectCreate = preview.kind === "DIRECT_CREATE";
+  const isEmailChange = preview.kind === "EMAIL_CHANGE";
   const submitBlocked =
     busy || (isRegister && needsSlugChange && slugAvailability.status !== "available");
-  const visibleError = customError ?? error;
 
   async function handleActivate() {
-    setCustomError(null);
     const res = await run(
       () =>
         completeEmailVerificationFn({
@@ -155,13 +175,52 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
             ...(isRegister && needsSlugChange ? { slugOverride: slugInput.trim() } : {}),
           },
         }),
-      { fallbackError: "Gagal mengaktifkan akun.", invalidate: false }
+      {
+        fallbackError: isEmailChange
+          ? "Gagal memperbarui alamat email."
+          : "Gagal mengaktifkan akun.",
+        invalidate: false,
+      }
     );
 
-    if (!res.ok) return;
+    if (!res.ok) {
+      toast.add({
+        type: "error",
+        title: isEmailChange ? "Gagal memperbarui email" : "Gagal mengaktifkan akun",
+        description: res.error,
+      });
+      return;
+    }
 
     const outcome = res.data;
     if (outcome.ok) {
+      if (outcome.kind === "EMAIL_CHANGE") {
+        if (outcome.isLoggedInSameUser) {
+          toast.add({
+            type: "success",
+            title: "Alamat email diperbarui",
+            description: "Alamat email akun Anda berhasil diperbarui.",
+          });
+          await router.invalidate();
+          await router.navigate({
+            to: outcome.redirectSlug ? `/app/${outcome.redirectSlug}/profil` : "/app",
+          });
+        } else {
+          toast.add({
+            type: "success",
+            title: "Alamat email diperbarui",
+            description: "Silakan masuk menggunakan alamat email baru Anda.",
+          });
+          await router.navigate({ to: "/login" });
+        }
+        return;
+      }
+
+      toast.add({
+        type: "success",
+        title: isRegister ? "Akun dan masjid aktif" : "Undangan diterima",
+        description: isRegister ? "Selamat datang di Idarah." : "Akun pengurus Anda telah aktif.",
+      });
       await router.invalidate();
       await router.navigate({ to: `/app/${outcome.mosqueSlug}` });
       return;
@@ -173,11 +232,13 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
         outcome.code === "SLUG_TAKEN" ? "taken" : "invalid",
         outcome.message
       );
-      setCustomError(outcome.message);
-      return;
     }
 
-    setCustomError(outcome.message);
+    toast.add({
+      type: "error",
+      title: isEmailChange ? "Perubahan email belum berhasil" : "Aktivasi belum berhasil",
+      description: outcome.message,
+    });
   }
 
   return (
@@ -188,14 +249,16 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
         </div>
         <div className="space-y-1.5">
           <h1 className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">
-            Konfirmasi Aktivasi Akun
+            {isEmailChange ? "Konfirmasi Perubahan Email" : "Konfirmasi Aktivasi Akun"}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {isRegister
-              ? "Tekan tombol di bawah untuk mengaktifkan akun dan ruang kerja masjid Anda."
-              : isDirectCreate
-                ? "Atur kata sandi baru untuk memverifikasi email dan mengaktifkan akun pengurus Anda."
-                : "Tekan tombol di bawah untuk mengaktifkan akun dan bergabung sebagai pengurus."}
+            {isEmailChange
+              ? "Tekan tombol di bawah untuk memperbarui alamat email akun Anda. Sesi di perangkat lain akan otomatis dikeluarkan."
+              : isRegister
+                ? "Tekan tombol di bawah untuk mengaktifkan akun dan ruang kerja masjid Anda."
+                : isDirectCreate
+                  ? "Atur kata sandi baru untuk memverifikasi email dan mengaktifkan akun pengurus Anda."
+                  : "Tekan tombol di bawah untuk mengaktifkan akun dan bergabung sebagai pengurus."}
           </p>
         </div>
       </div>
@@ -205,36 +268,51 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
           <span className="text-muted-foreground">Nama</span>
           <span className="font-medium text-foreground">{preview.name}</span>
         </div>
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-muted-foreground">Email</span>
-          <span className="truncate font-medium text-foreground">{preview.email}</span>
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-muted-foreground">Masjid</span>
-          <span className="font-medium text-foreground">{preview.mosqueName}</span>
-        </div>
-        {preview.kind === "INVITE_ACCEPT" || preview.kind === "DIRECT_CREATE" ? (
+        {preview.kind === "EMAIL_CHANGE" ? (
           <>
             <div className="flex items-center justify-between gap-3">
-              <span className="text-muted-foreground">Peran</span>
-              <Badge variant="secondary">{ROLE_LABELS[preview.role]}</Badge>
+              <span className="text-muted-foreground">Email Saat Ini</span>
+              <span className="truncate font-medium text-foreground">{preview.currentEmail}</span>
             </div>
-            {preview.kind === "DIRECT_CREATE" &&
-              preview.role === "KOORDINATOR_BIDANG" &&
-              preview.departmentName && (
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-muted-foreground">Bidang</span>
-                  <Badge variant="outline">{preview.departmentName}</Badge>
-                </div>
-              )}
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-muted-foreground">Email Baru</span>
+              <span className="truncate font-medium text-foreground">{preview.newEmail}</span>
+            </div>
           </>
         ) : (
-          !needsSlugChange && (
+          <>
             <div className="flex items-center justify-between gap-3">
-              <span className="text-muted-foreground">Slug Publik</span>
-              <code className="text-xs font-medium text-foreground">/{preview.slug}</code>
+              <span className="text-muted-foreground">Email</span>
+              <span className="truncate font-medium text-foreground">{preview.email}</span>
             </div>
-          )
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-muted-foreground">Masjid</span>
+              <span className="font-medium text-foreground">{preview.mosqueName}</span>
+            </div>
+            {preview.kind === "INVITE_ACCEPT" || preview.kind === "DIRECT_CREATE" ? (
+              <>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-muted-foreground">Peran</span>
+                  <Badge variant="secondary">{ROLE_LABELS[preview.role]}</Badge>
+                </div>
+                {preview.kind === "DIRECT_CREATE" &&
+                  preview.role === "KOORDINATOR_BIDANG" &&
+                  preview.departmentName && (
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-muted-foreground">Bidang</span>
+                      <Badge variant="outline">{preview.departmentName}</Badge>
+                    </div>
+                  )}
+              </>
+            ) : (
+              !needsSlugChange && (
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-muted-foreground">Slug Publik</span>
+                  <code className="text-xs font-medium text-foreground">/{preview.slug}</code>
+                </div>
+              )
+            )}
+          </>
         )}
       </div>
 
@@ -249,8 +327,6 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
             void handleActivate();
           }}
         >
-          {visibleError && <Alert variant="destructive">{visibleError}</Alert>}
-
           {isRegister && needsSlugChange && (
             <Field
               className="gap-2"
@@ -300,7 +376,13 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
           )}
 
           <Button type="submit" className="h-11 w-full" disabled={submitBlocked}>
-            {busy ? "Mengaktifkan..." : "Aktifkan Akun"}
+            {isEmailChange
+              ? busy
+                ? "Memperbarui..."
+                : "Konfirmasi Perubahan Email"
+              : busy
+                ? "Mengaktifkan..."
+                : "Aktifkan Akun"}
           </Button>
         </form>
       )}
@@ -310,8 +392,7 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
 
 function DirectCreateActivationForm({ token }: { token: string }) {
   const router = useRouter();
-  const { busy, error, run } = useServerAction();
-  const [customError, setCustomError] = useState<string | null>(null);
+  const { busy, run } = useServerAction();
 
   const form = useForm({
     defaultValues: {
@@ -322,7 +403,6 @@ function DirectCreateActivationForm({ token }: { token: string }) {
       onSubmit: completeDirectVerificationFormSchema,
     },
     onSubmit: async ({ value }) => {
-      setCustomError(null);
       const res = await run(
         () =>
           completeEmailVerificationFn({
@@ -334,20 +414,38 @@ function DirectCreateActivationForm({ token }: { token: string }) {
         { fallbackError: "Gagal mengaktifkan akun.", invalidate: false }
       );
 
-      if (!res.ok) return;
+      if (!res.ok) {
+        toast.add({
+          type: "error",
+          title: "Gagal mengaktifkan akun",
+          description: res.error,
+        });
+        return;
+      }
 
       const outcome = res.data;
-      if (outcome.ok) {
+      if (outcome.ok && outcome.kind === "REGISTRATION") {
+        toast.add({
+          type: "success",
+          title: "Akun berhasil diaktifkan",
+          description: "Kata sandi telah disimpan dan akun Anda siap digunakan.",
+        });
         await router.invalidate();
         await router.navigate({ to: `/app/${outcome.mosqueSlug}` });
         return;
       }
 
-      setCustomError(outcome.message);
+      if (outcome.ok) {
+        return;
+      }
+
+      toast.add({
+        type: "error",
+        title: "Gagal mengaktifkan akun",
+        description: outcome.message,
+      });
     },
   });
-
-  const visibleError = customError ?? error;
 
   return (
     <form
@@ -359,8 +457,6 @@ function DirectCreateActivationForm({ token }: { token: string }) {
         void form.handleSubmit();
       }}
     >
-      {visibleError && <Alert variant="destructive">{visibleError}</Alert>}
-
       <FieldGroup className="gap-4">
         <form.Field name="password">
           {(field) => {

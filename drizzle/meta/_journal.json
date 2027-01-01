@@ -57,6 +57,13 @@
       "when": 1798799180711,
       "tag": "0007_salty_invisible_woman",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798804663580,
+      "tag": "0008_sticky_daredevil",
+      "breakpoints": true
     }
   ]
 }

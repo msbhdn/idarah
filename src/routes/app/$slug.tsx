@@ -30,6 +30,7 @@ function SaasTenantLayout() {
       role={active.role}
       userName={boot.user!.name}
       userEmail={boot.user!.email}
+      userImage={boot.user!.image}
       memberships={boot.memberships}
       defaultSidebarOpen={boot.sidebarOpen}
     >

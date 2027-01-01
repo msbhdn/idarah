@@ -3,11 +3,11 @@ import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { Building2 } from "lucide-react";
 import type { z } from "zod";
 import { AuthEditorialShell } from "@/components/layout/PublicChrome";
-import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
+import { toast } from "@/components/ui/toast";
 import { useServerAction } from "@/hooks/use-server-action";
 import { setupSelfHostFormSchema } from "@/modules/onboarding/schemas";
 import { getAppBootStateFn, setupSelfHostMosqueFn } from "@/modules/onboarding/server";
@@ -28,7 +28,7 @@ export const Route = createFileRoute("/setup")({
 
 function SetupPage() {
   const router = useRouter();
-  const { busy, error, run } = useServerAction();
+  const { busy, run } = useServerAction();
 
   const defaultValues: z.input<typeof setupSelfHostFormSchema> = {
     mosqueName: "",
@@ -45,7 +45,7 @@ function SetupPage() {
       onSubmit: setupSelfHostFormSchema,
     },
     onSubmit: async ({ value }) => {
-      await run(
+      const outcome = await run(
         async () => {
           await setupSelfHostMosqueFn({
             data: {
@@ -57,10 +57,23 @@ function SetupPage() {
               adminPassword: value.adminPassword,
             },
           });
-          await router.navigate({ to: "/app" });
         },
         { fallbackError: "Gagal melakukan setup awal.", invalidate: false }
       );
+      if (!outcome.ok) {
+        toast.add({
+          type: "error",
+          title: "Gagal melakukan setup awal",
+          description: outcome.error,
+        });
+        return;
+      }
+      toast.add({
+        type: "success",
+        title: "Setup awal selesai",
+        description: "Profil masjid dan akun Admin/Ketua berhasil dibuat.",
+      });
+      await router.navigate({ to: "/app" });
     },
   });
 
@@ -89,7 +102,6 @@ function SetupPage() {
           void form.handleSubmit();
         }}
       >
-        {error && <Alert variant="destructive">{error}</Alert>}
         <FieldGroup className="gap-5">
           <form.Field name="mosqueName">
             {(field) => {

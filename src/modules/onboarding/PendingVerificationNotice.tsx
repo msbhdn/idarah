@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { MailCheck } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import { useServerAction } from "@/hooks/use-server-action";
 import { resendVerificationEmailFn } from "./server";
 import type { PendingVerificationResponse } from "./verification-service";
@@ -19,8 +19,7 @@ export function PendingVerificationNotice({
 }: PendingVerificationNoticeProps) {
   const [cooldown, setCooldown] = useState(pending.resendCooldownSeconds);
   const [remainingResends, setRemainingResends] = useState(pending.maxResends);
-  const [notice, setNotice] = useState<string | null>(null);
-  const { busy, error, run } = useServerAction();
+  const { busy, run } = useServerAction();
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -31,16 +30,25 @@ export function PendingVerificationNotice({
   }, [cooldown]);
 
   async function handleResend() {
-    setNotice(null);
     const res = await run(() => resendVerificationEmailFn({ data: { email: pending.email } }), {
       fallbackError: "Gagal mengirim ulang email verifikasi.",
       invalidate: false,
     });
-    if (res.ok) {
-      setCooldown(res.data.cooldownSeconds);
-      setRemainingResends(res.data.remainingResends);
-      setNotice("Tautan verifikasi baru telah dikirim. Tautan sebelumnya tidak berlaku lagi.");
+    if (!res.ok) {
+      toast.add({
+        type: "error",
+        title: "Gagal mengirim ulang email",
+        description: res.error,
+      });
+      return;
     }
+    setCooldown(res.data.cooldownSeconds);
+    setRemainingResends(res.data.remainingResends);
+    toast.add({
+      type: "success",
+      title: "Tautan verifikasi dikirim ulang",
+      description: "Tautan baru telah dikirim. Tautan sebelumnya tidak berlaku lagi.",
+    });
   }
 
   const resendDisabled = busy || cooldown > 0 || remainingResends <= 0;
@@ -67,13 +75,6 @@ export function PendingVerificationNotice({
           Jika belum terlihat di kotak masuk, periksa folder spam atau promosi.
         </p>
       </div>
-
-      {error && (
-        <Alert variant="destructive" className="w-full text-left">
-          {error}
-        </Alert>
-      )}
-      {notice && <Alert className="w-full text-left">{notice}</Alert>}
 
       <div className="flex w-full flex-col gap-3">
         <Button
