@@ -16,7 +16,7 @@ export function LandingNavbar({ user }: { user: { email: string } | null }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+    <header className="sticky top-0 z-30 border-b border-border bg-background">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <PublicBrand />
 
@@ -36,25 +36,14 @@ export function LandingNavbar({ user }: { user: { email: string } | null }) {
 
           <div className="hidden items-center gap-2 sm:flex">
             {user ? (
-              <>
-                <Button
-                  render={<Link to="/register" />}
-                  nativeButton={false}
-                  variant="ghost"
-                  size="sm"
-                  className="rounded-full"
-                >
-                  Daftar Masjid
-                </Button>
-                <Button
-                  render={<Link to="/app" />}
-                  nativeButton={false}
-                  size="sm"
-                  className="rounded-full px-4"
-                >
-                  Dashboard Saya
-                </Button>
-              </>
+              <Button
+                render={<Link to="/app" />}
+                nativeButton={false}
+                size="sm"
+                className="rounded-full px-4"
+              >
+                Dashboard Saya
+              </Button>
             ) : (
               <>
                 <Button
@@ -116,25 +105,14 @@ export function LandingNavbar({ user }: { user: { email: string } | null }) {
 
             <div className="mt-3 flex flex-col gap-2 border-t border-border pt-3 sm:hidden">
               {user ? (
-                <>
-                  <Button
-                    render={<Link to="/app" />}
-                    nativeButton={false}
-                    className="w-full rounded-full"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    Dashboard Saya
-                  </Button>
-                  <Button
-                    render={<Link to="/register" />}
-                    nativeButton={false}
-                    variant="secondary"
-                    className="w-full rounded-full"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    Daftar Masjid
-                  </Button>
-                </>
+                <Button
+                  render={<Link to="/app" />}
+                  nativeButton={false}
+                  className="w-full rounded-full"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Dashboard Saya
+                </Button>
               ) : (
                 <>
                   <Button

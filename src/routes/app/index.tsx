@@ -1,14 +1,27 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
-import { Building2, LogOut, Plus } from "lucide-react";
+import { LogOut } from "lucide-react";
+import { useState } from "react";
 import { DashboardHome } from "@/components/layout/DashboardHome";
 import { DashboardShell } from "@/components/layout/DashboardShell";
+import { AuthSplitLayout } from "@/components/layout/PublicChrome";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import type { MosqueRole } from "@/db/schema/core";
 import { authClient } from "@/lib/auth/client";
 import { canUserCreateAdditionalMosque, MAX_ACTIVE_MOSQUES_PER_USER } from "@/lib/mosque-quota";
 import { ROLE_LABELS } from "@/lib/rbac";
 import { getDashboardOverviewFn } from "@/modules/kelembagaan/server";
+import { LoginShowcasePanel } from "@/modules/onboarding/AuthShowcasePanels";
 
 export const Route = createFileRoute("/app/")({
   loader: async ({ context }) => {
@@ -87,80 +100,143 @@ function AppIndexPage() {
     );
   }
 
-  const canAddMosque = canUserCreateAdditionalMosque(boot.memberships);
+  return (
+    <SaasMosquePicker
+      userName={boot.user!.name}
+      userEmail={boot.user!.email}
+      memberships={boot.memberships}
+    />
+  );
+}
+
+interface SaasMosquePickerProps {
+  userName: string;
+  userEmail: string;
+  memberships: Array<{
+    mosqueId: string;
+    mosqueSlug: string;
+    mosqueName: string;
+    role: MosqueRole;
+  }>;
+}
+
+function SaasMosquePicker({ userName, userEmail, memberships }: SaasMosquePickerProps) {
+  const router = useRouter();
+  const [selectedSlug, setSelectedSlug] = useState(memberships[0]?.mosqueSlug ?? "");
+  const canAddMosque = canUserCreateAdditionalMosque(memberships);
+  const selectedMembership = memberships.find((m) => m.mosqueSlug === selectedSlug) ?? null;
+
+  const selectItems = memberships.map((m) => ({
+    value: m.mosqueSlug,
+    label: `${m.mosqueName} (${ROLE_LABELS[m.role]})`,
+  }));
 
   return (
-    <div className="min-h-screen bg-muted/30 p-4 lg:p-8">
-      <div className="max-w-3xl mx-auto space-y-6">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">Pilih Masjid</h1>
-            <p className="text-sm text-muted-foreground">
-              Masuk sebagai {boot.user!.name} ({boot.user!.email}) - {boot.memberships.length}/
-              {MAX_ACTIVE_MOSQUES_PER_USER} masjid aktif
+    <AuthSplitLayout
+      aside={<LoginShowcasePanel />}
+      asideClassName="bg-zinc-950 bg-none p-0 xl:p-0"
+      topRightSlot={
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={async () => {
+            await authClient.signOut();
+            await router.navigate({ to: "/login" });
+          }}
+        >
+          <LogOut data-icon="inline-start" />
+          <span>Keluar</span>
+        </Button>
+      }
+    >
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Pilih Masjid</h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">
+          Masuk sebagai {userName} ({userEmail}) - {memberships.length}/
+          {MAX_ACTIVE_MOSQUES_PER_USER} masjid aktif.
+        </p>
+      </div>
+
+      {memberships.length === 0 ? (
+        <div className="mt-8 space-y-5">
+          <div className="rounded-xl border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
+            <p className="font-medium text-foreground">Belum Tergabung ke Masjid</p>
+            <p className="mt-1 leading-relaxed">
+              Daftarkan masjid baru atau buka tautan undangan dari Admin/Ketua masjid Anda.
             </p>
           </div>
-          <div className="flex gap-2">
-            {canAddMosque && (
-              <Button
-                render={<Link to="/register" />}
-                nativeButton={false}
-                variant="outline"
-                size="sm"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Daftar Masjid Baru</span>
-                <span className="text-xs text-muted-foreground">
-                  ({boot.memberships.length}/{MAX_ACTIVE_MOSQUES_PER_USER})
-                </span>
-              </Button>
-            )}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={async () => {
-                await authClient.signOut();
-                await router.navigate({ to: "/login" });
-              }}
-            >
-              <LogOut className="h-4 w-4" />
-            </Button>
-          </div>
+          <Button
+            render={<Link to="/register" />}
+            nativeButton={false}
+            className="h-11 w-full rounded-full"
+          >
+            Daftarkan Masjid Baru
+          </Button>
         </div>
+      ) : (
+        <form
+          className="mt-8 flex flex-col gap-6"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!selectedSlug) return;
+            void router.navigate({
+              to: "/app/$slug",
+              params: { slug: selectedSlug },
+            });
+          }}
+        >
+          <FieldGroup className="gap-5">
+            <Field className="gap-2">
+              <FieldLabel htmlFor="select-mosque">Pilih Masjid</FieldLabel>
+              <Select
+                items={selectItems}
+                value={selectedSlug}
+                onValueChange={(value) => setSelectedSlug(value ?? "")}
+              >
+                <SelectTrigger id="select-mosque" className="h-11 w-full">
+                  <SelectValue placeholder="Pilih masjid yang ingin dikelola" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {memberships.map((m) => (
+                      <SelectItem key={m.mosqueId} value={m.mosqueSlug}>
+                        {m.mosqueName} ({ROLE_LABELS[m.role]})
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              {selectedMembership && (
+                <FieldDescription className="flex items-center justify-between gap-2 text-xs">
+                  <code>/{selectedMembership.mosqueSlug}</code>
+                  <Badge variant="secondary">{ROLE_LABELS[selectedMembership.role]}</Badge>
+                </FieldDescription>
+              )}
+            </Field>
+          </FieldGroup>
 
-        {boot.memberships.length === 0 ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>Belum Tergabung ke Masjid</CardTitle>
-              <CardDescription>
-                Daftarkan masjid baru atau buka link undangan dari Admin/Ketua masjid Anda.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button render={<Link to="/register" />} nativeButton={false}>
-                Daftarkan Masjid Baru
-              </Button>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {boot.memberships.map((m) => (
-              <Link key={m.mosqueId} to="/app/$slug" params={{ slug: m.mosqueSlug }}>
-                <Card className="hover:border-primary transition-colors cursor-pointer h-full">
-                  <CardHeader>
-                    <div className="flex items-center justify-between gap-2">
-                      <Building2 className="h-5 w-5 text-primary" />
-                      <Badge variant="secondary">{ROLE_LABELS[m.role]}</Badge>
-                    </div>
-                    <CardTitle className="text-lg pt-2">{m.mosqueName}</CardTitle>
-                    <CardDescription>/{m.mosqueSlug}</CardDescription>
-                  </CardHeader>
-                </Card>
-              </Link>
-            ))}
-          </div>
+          <Button type="submit" className="h-11 w-full rounded-full" disabled={!selectedSlug}>
+            Masuk ke Dashboard
+          </Button>
+        </form>
+      )}
+
+      <div className="mt-6 flex flex-col gap-2 text-center text-sm text-muted-foreground">
+        {canAddMosque && memberships.length > 0 && (
+          <p>
+            Ingin mengelola masjid lain?{" "}
+            <Link
+              to="/register"
+              className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+            >
+              Daftar masjid baru ({memberships.length}/{MAX_ACTIVE_MOSQUES_PER_USER})
+            </Link>
+          </p>
         )}
+        <Link to="/" className="text-xs underline underline-offset-4 hover:text-foreground">
+          Kembali ke beranda Idarah
+        </Link>
       </div>
-    </div>
+    </AuthSplitLayout>
   );
 }

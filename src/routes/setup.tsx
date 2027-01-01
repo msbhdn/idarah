@@ -195,7 +195,7 @@ function SetupPage() {
               const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
               return (
                 <Field className="gap-2" data-invalid={isInvalid}>
-                  <FieldLabel htmlFor="s-apw">Password (min. 8 karakter)</FieldLabel>
+                  <FieldLabel htmlFor="s-apw">Kata Sandi (min. 8 karakter)</FieldLabel>
                   <Input
                     id="s-apw"
                     type="password"

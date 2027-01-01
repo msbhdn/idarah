@@ -338,7 +338,7 @@ export function SaasRegisterForm({
                   const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
                   return (
                     <Field className="gap-2" data-invalid={isInvalid}>
-                      <FieldLabel htmlFor="a-email">Email Login</FieldLabel>
+                      <FieldLabel htmlFor="a-email">Email</FieldLabel>
                       <Input
                         id="a-email"
                         type="email"
@@ -359,7 +359,7 @@ export function SaasRegisterForm({
                   const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
                   return (
                     <Field className="gap-2" data-invalid={isInvalid}>
-                      <FieldLabel htmlFor="a-pw">Password (min. 8 karakter)</FieldLabel>
+                      <FieldLabel htmlFor="a-pw">Kata Sandi (min. 8 karakter)</FieldLabel>
                       <Input
                         id="a-pw"
                         type="password"

@@ -31,11 +31,11 @@ export function PublicMosquePage({
   ];
 
   const authTo = isLoggedIn ? "/app" : "/login";
-  const authLabel = isLoggedIn ? "Buka Dashboard" : "Login Pengurus";
+  const authLabel = isLoggedIn ? "Buka Dashboard" : "Masuk Pengurus";
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+      <header className="sticky top-0 z-30 border-b border-border bg-background">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2.5 min-w-0">
             {mosque.logoUrl ? (

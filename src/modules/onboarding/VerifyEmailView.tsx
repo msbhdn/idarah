@@ -79,20 +79,20 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
       title = "Tautan Kedaluwarsa";
       message =
         preview.kind === "INVITE_ACCEPT"
-          ? "Tautan verifikasi sudah kedaluwarsa. Buka kembali link undangan dari pengurus untuk mendaftar ulang."
+          ? "Tautan verifikasi sudah kedaluwarsa. Buka kembali tautan undangan dari pengurus untuk mendaftar ulang."
           : "Tautan verifikasi sudah kedaluwarsa. Silakan lakukan pendaftaran kembali.";
       ctaTo = preview.kind === "INVITE_ACCEPT" ? "/login" : "/register";
-      ctaLabel = preview.kind === "INVITE_ACCEPT" ? "Ke Halaman Login" : "Daftar Ulang";
+      ctaLabel = preview.kind === "INVITE_ACCEPT" ? "Ke Halaman Masuk" : "Daftar Ulang";
     } else if (preview.status === "ALREADY_REGISTERED") {
       title = "Akun Sudah Aktif";
-      message = `Email ${preview.email} sudah terdaftar dan aktif. Silakan masuk melalui halaman login.`;
+      message = `Email ${preview.email} sudah terdaftar dan aktif. Silakan masuk melalui halaman masuk.`;
       ctaTo = "/login";
       ctaLabel = "Masuk Sekarang";
     } else if (preview.status === "INVITE_UNAVAILABLE") {
       title = "Undangan Tidak Tersedia";
-      message = `Link undangan untuk ${preview.mosqueName} sudah digunakan, kedaluwarsa, atau dicabut sebelum verifikasi selesai.`;
+      message = `Tautan undangan untuk ${preview.mosqueName} sudah digunakan, kedaluwarsa, atau dicabut sebelum verifikasi selesai.`;
       ctaTo = "/login";
-      ctaLabel = "Ke Halaman Login";
+      ctaLabel = "Ke Halaman Masuk";
     }
 
     return (

@@ -264,14 +264,14 @@ function ModulePreviewBody({ activeKey }: { activeKey: ModuleKey }) {
         />
         <div>
           <p className="font-medium text-foreground">Tautan Undangan WhatsApp</p>
-          <p className="text-muted-foreground">Tanpa SMTP · Berlaku 7 hari</p>
+          <p className="text-muted-foreground">Berlaku 1-30 hari · Self-Host tanpa SMTP</p>
         </div>
       </div>
     </>
   );
 }
 
-export function ModuleShowcaseSection() {
+export function ModuleShowcaseSection({ isLoggedIn = false }: { isLoggedIn?: boolean }) {
   const [activeKey, setActiveKey] = useState<ModuleKey>("keuangan");
   const activeModule =
     SHOWCASE_MODULES.find((item) => item.key === activeKey) ?? SHOWCASE_MODULES[1];
@@ -349,7 +349,7 @@ export function ModuleShowcaseSection() {
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/30 px-4 py-3 text-xs sm:px-5">
               <span className="text-muted-foreground">{activeModule.caption}</span>
               <Link
-                to="/register"
+                to={isLoggedIn ? "/app" : "/register"}
                 className="inline-flex shrink-0 items-center gap-1 font-medium text-foreground transition-colors hover:text-primary"
               >
                 Mulai sekarang
