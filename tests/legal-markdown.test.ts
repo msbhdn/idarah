@@ -61,7 +61,12 @@ describe("parseLegalMarkdown", () => {
     });
   });
 
-  test("parses actual terms.md and privacy.md documents", () => {
+  test("parses actual terms.md and privacy.md documents without forbidden terms", () => {
+    for (const raw of [termsRaw, privacyRaw]) {
+      expect(raw).not.toContain("\u2014");
+      expect(raw).not.toMatch(/\b(?:saas|self[- ]?host|smtp|server email|email server)\b/i);
+    }
+
     const terms = parseLegalMarkdown(termsRaw);
     expect(terms.meta.title.length).toBeGreaterThan(0);
     expect(terms.meta.version).toMatch(/^\d{4}-\d{2}-\d{2}$/);

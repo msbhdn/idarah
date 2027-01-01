@@ -19,7 +19,7 @@ Kami ingin menghadirkan alat bantu tata kelola yang mudah digunakan oleh masjid 
 
 ## Proyek Terbuka (Open-Source)
 
-Idarah dikembangkan secara terbuka di [github.com/msbhdn/idarah](https://github.com/msbhdn/idarah). Pengurus, pengembang, maupun kontributor dapat meninjau kode sumber, memasang aplikasi secara mandiri (`self-host`), atau ikut memberikan kontribusi perbaikan agar manfaatnya semakin luas.
+Idarah dikembangkan secara terbuka di [github.com/msbhdn/idarah](https://github.com/msbhdn/idarah). Pengurus, pengembang, maupun kontributor dapat meninjau kode sumber, memasang aplikasi secara mandiri pada infrastruktur sendiri, atau ikut memberikan kontribusi perbaikan agar manfaatnya semakin luas.
 
 ## Pengelolaan Mandiri & Dukungan
 
