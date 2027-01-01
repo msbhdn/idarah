@@ -31,6 +31,7 @@ function SelfHostKeuanganLayout() {
       role={active.role}
       userName={boot.user!.name}
       userEmail={boot.user!.email}
+      userImage={boot.user!.image}
       defaultSidebarOpen={boot.sidebarOpen}
     >
       <KeuanganNav role={active.role}>

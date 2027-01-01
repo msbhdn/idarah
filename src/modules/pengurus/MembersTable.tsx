@@ -1,4 +1,5 @@
 import { KeyRound, MoreHorizontal, Pencil, UserCheck, UserX } from "lucide-react";
+import { UserAvatar } from "@/components/user-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -70,11 +71,16 @@ export function MembersTable({
           return (
             <TableRow key={m.memberId} className={m.isActive ? "" : "opacity-65"}>
               <TableCell className="max-w-xs whitespace-normal">
-                <div className="flex flex-wrap items-center gap-1.5 font-medium">
-                  <span>{m.name}</span>
-                  {isSelf && <Badge variant="outline">Anda</Badge>}
+                <div className="flex items-center gap-2.5">
+                  <UserAvatar name={m.name} image={m.image} size="sm" />
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5 font-medium">
+                      <span>{m.name}</span>
+                      {isSelf && <Badge variant="outline">Anda</Badge>}
+                    </div>
+                    <div className="text-xs text-muted-foreground">{m.email}</div>
+                  </div>
                 </div>
-                <div className="text-xs text-muted-foreground">{m.email}</div>
               </TableCell>
               <TableCell>
                 <div className="flex flex-col items-start gap-1">

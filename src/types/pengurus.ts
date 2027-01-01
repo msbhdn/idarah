@@ -10,6 +10,7 @@ export interface PengurusMemberItem {
   userId: string;
   name: string;
   email: string;
+  image: string | null;
   role: MosqueRole;
   departmentId: string | null;
   departmentName: string | null;

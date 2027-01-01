@@ -93,6 +93,7 @@ export const listMembersAndInvitationsFn = createServerFn({ method: "GET" })
         userId: users.id,
         name: users.name,
         email: users.email,
+        image: users.image,
         role: mosqueMembers.role,
         departmentId: mosqueMembers.departmentId,
         departmentName: departments.name,
