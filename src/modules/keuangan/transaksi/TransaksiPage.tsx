@@ -95,7 +95,9 @@ export function TransaksiPage({
   const [prevSearchQ, setPrevSearchQ] = useState(searchQ);
   if (searchQ !== prevSearchQ) {
     setPrevSearchQ(searchQ);
-    setSearchDraft(searchQ);
+    if (searchDraft.trim() === prevSearchQ) {
+      setSearchDraft(searchQ);
+    }
   }
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 

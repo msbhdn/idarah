@@ -220,6 +220,8 @@ function TransaksiFormBody({
 }) {
   const router = useRouter();
   const { busy, run } = useServerAction();
+  const [navigating, setNavigating] = useState(false);
+  const isSubmitting = busy || navigating;
   const [existingFileId, setExistingFileId] = useState<string | null>(
     editing?.attachmentFileId ?? null
   );
@@ -308,6 +310,7 @@ function TransaksiFormBody({
     defaultValues,
     validators: { onSubmit: formSchema },
     onSubmit: async ({ value }) => {
+      if (navigating) return;
       const res = await run(
         async () => {
           if (value.type === "TRANSFER") {
@@ -376,6 +379,7 @@ function TransaksiFormBody({
         { fallbackError: "Gagal menyimpan transaksi.", invalidate: false }
       );
       if (res.ok) {
+        setNavigating(true);
         toast.add({
           type: "success",
           title: mode === "edit" ? "Transaksi diperbarui" : "Transaksi dicatat",
@@ -383,8 +387,12 @@ function TransaksiFormBody({
             ? `Transaksi ${editing.txNumber} berhasil diperbarui.`
             : `Transaksi "${value.description}" berhasil disimpan.`,
         });
-        await router.invalidate();
-        onSuccess();
+        try {
+          await router.invalidate();
+          onSuccess();
+        } catch {
+          setNavigating(false);
+        }
         return;
       }
 
@@ -797,13 +805,23 @@ function TransaksiFormBody({
       </CardContent>
 
       <CardFooter className="flex-col-reverse justify-end gap-2 border-t sm:flex-row">
-        <Button type="button" variant="outline" className="px-4" disabled={busy} onClick={onCancel}>
+        <Button
+          type="button"
+          variant="outline"
+          className="px-4"
+          disabled={isSubmitting}
+          onClick={onCancel}
+        >
           Batal
         </Button>
-        <Button type="submit" className="px-6" disabled={busy}>
-          {busy && <Spinner data-icon="inline-start" />}
+        <Button type="submit" className="px-6" disabled={isSubmitting}>
+          {isSubmitting && <Spinner data-icon="inline-start" />}
           <span>
-            {busy ? "Menyimpan..." : mode === "edit" ? "Simpan Perubahan" : "Catat Transaksi"}
+            {isSubmitting
+              ? "Menyimpan..."
+              : mode === "edit"
+                ? "Simpan Perubahan"
+                : "Catat Transaksi"}
           </span>
         </Button>
       </CardFooter>
