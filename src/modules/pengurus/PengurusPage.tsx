@@ -79,7 +79,11 @@ export function PengurusPage({
         onCreated={setCredentialResult}
       />
 
-      <CredentialResultDialog result={credentialResult} onClose={() => setCredentialResult(null)} />
+      <CredentialResultDialog
+        result={credentialResult}
+        mosqueName={mosque.name}
+        onClose={() => setCredentialResult(null)}
+      />
     </div>
   );
 }
