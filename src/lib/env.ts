@@ -16,6 +16,13 @@ export const envSchema = z
     S3_REGION: z.string().min(1).optional(),
     S3_ACCESS_KEY_ID: z.string().min(1).optional(),
     S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+    SAWERIA_URL: z
+      .url("SAWERIA_URL harus berupa URL valid")
+      .refine(
+        (val) => val.startsWith("https://") || val.startsWith("http://"),
+        "SAWERIA_URL harus menggunakan protokol http atau https"
+      )
+      .optional(),
   })
   .superRefine((val, ctx) => {
     if (val.STORAGE_DRIVER === "local") {
@@ -69,6 +76,7 @@ export function getEnv(): AppEnv {
     S3_REGION: process.env.S3_REGION || undefined,
     S3_ACCESS_KEY_ID: process.env.S3_ACCESS_KEY_ID || undefined,
     S3_SECRET_ACCESS_KEY: process.env.S3_SECRET_ACCESS_KEY || undefined,
+    SAWERIA_URL: process.env.SAWERIA_URL?.trim() || undefined,
   });
 
   if (!parsed.success) {
