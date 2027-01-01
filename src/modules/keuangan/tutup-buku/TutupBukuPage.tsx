@@ -31,7 +31,12 @@ import {
 } from "@/components/ui/table";
 import { formatDate, formatNumber } from "@/lib/format";
 import type { MonthVerificationSummary, PeriodLockItem } from "@/types/keuangan";
-import { isFutureMonth, MONTH_LABELS, PERIOD_LOCK_STATUS_LABELS } from "../rules";
+import {
+  getCurrentJakartaYearMonth,
+  isFutureMonth,
+  MONTH_LABELS,
+  PERIOD_LOCK_STATUS_LABELS,
+} from "../rules";
 import { ClosePeriodDialog } from "./ClosePeriodDialog";
 import { PeriodSnapshotDialog } from "./PeriodSnapshotDialog";
 import { UnlockPeriodDialog } from "./UnlockPeriodDialog";
@@ -64,16 +69,24 @@ export function TutupBukuPage({
   locks: PeriodLockItem[];
   monthSummaries: MonthVerificationSummary[];
 }) {
-  const [yearFilter, setYearFilter] = useState<string>(ALL_YEARS);
+  const years = Array.from(new Set(monthSummaries.map((s) => s.year))).sort((a, b) => b - a);
+  const currentYear = getCurrentJakartaYearMonth().year;
+  const defaultYearFilter = years.includes(currentYear)
+    ? String(currentYear)
+    : years[0] !== undefined
+      ? String(years[0])
+      : ALL_YEARS;
+  const [yearFilter, setYearFilter] = useState<string>(defaultYearFilter);
   const [closeTarget, setCloseTarget] = useState<MonthVerificationSummary | null>(null);
   const [unlockTarget, setUnlockTarget] = useState<MonthVerificationSummary | null>(null);
   const [snapshotLock, setSnapshotLock] = useState<PeriodLockItem | null>(null);
 
-  const years = Array.from(new Set(monthSummaries.map((s) => s.year))).sort((a, b) => b - a);
   const effectiveYearFilter =
-    years.length > 1 && yearFilter !== ALL_YEARS && years.includes(Number(yearFilter))
-      ? yearFilter
-      : ALL_YEARS;
+    years.length <= 1
+      ? ALL_YEARS
+      : yearFilter === ALL_YEARS || years.includes(Number(yearFilter))
+        ? yearFilter
+        : defaultYearFilter;
 
   const yearItems: Record<string, string> = {
     [ALL_YEARS]: "Semua Tahun",
