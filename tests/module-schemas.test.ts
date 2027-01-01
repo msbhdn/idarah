@@ -27,6 +27,7 @@ import {
   createDirectAccountFormSchema,
   createInvitationFormSchema,
   editMemberAccessFormSchema,
+  pendingDirectAccountTargetSchema,
 } from "@/modules/pengurus/schemas";
 import {
   createAccountFormSchema,
@@ -248,6 +249,27 @@ describe("pengurus schemas", () => {
       editMemberAccessFormSchema.safeParse({
         role: "SUPER_ADMIN",
         departmentId: "",
+      }).success
+    ).toBe(false);
+  });
+
+  test("pendingDirectAccountTargetSchema validates UUID pendingId with optional slug", () => {
+    const validId = "550e8400-e29b-41d4-a716-446655440000";
+    expect(
+      pendingDirectAccountTargetSchema.safeParse({
+        slug: "masjid-al-ikhlas",
+        pendingId: validId,
+      }).success
+    ).toBe(true);
+    expect(
+      pendingDirectAccountTargetSchema.safeParse({
+        pendingId: validId,
+      }).success
+    ).toBe(true);
+    expect(
+      pendingDirectAccountTargetSchema.safeParse({
+        slug: "masjid-al-ikhlas",
+        pendingId: "bukan-uuid",
       }).success
     ).toBe(false);
   });

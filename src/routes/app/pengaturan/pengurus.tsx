@@ -31,12 +31,14 @@ function SelfHostPengurusRoute() {
       defaultSidebarOpen={boot.sidebarOpen}
     >
       <PengurusPage
+        mode={data.mode}
         mosque={data.mosque}
         canManage={data.canManage}
         currentUserId={data.currentUserId}
         departments={data.departments}
         members={data.members}
         invitations={data.invitations}
+        pendingDirectAccounts={data.pendingDirectAccounts}
       />
     </DashboardShell>
   );

@@ -6,8 +6,10 @@ import {
   mosqueInvitations,
   mosqueMembers,
   mosques,
+  pendingRegistrations,
   users,
   type MosqueRole,
+  type PendingDirectCreatePayload,
 } from "@/db/schema/core";
 import { departments } from "@/db/schema/kelembagaan";
 import { auditService } from "@/lib/audit";
@@ -20,6 +22,7 @@ import {
   updateCredentialPasswordAndRevokeSessions,
 } from "@/lib/auth/credentials";
 import { getAuth } from "@/lib/auth/index";
+import { sendVerificationEmail } from "@/lib/email/index";
 import { getEnv, getTurnstileSiteKey, isSaas } from "@/lib/env";
 import { hasPermission, ROLE_LABELS } from "@/lib/rbac";
 import {
@@ -31,13 +34,24 @@ import {
 } from "@/lib/tenant";
 import {
   buildSilentPendingResponse,
+  buildVerifyEmailUrl,
+  createPendingDirectAccountAndSendEmail,
   createPendingRegistrationAndSendEmail,
+  directResendMosqueLimiter,
+  MAX_RESEND_COUNT,
+  purgeExpiredPendingRegistrations,
+  RESEND_COOLDOWN_MS,
+  RESEND_COOLDOWN_SECONDS,
+  VERIFICATION_TTL_MINUTES,
+  VERIFICATION_TTL_MS,
 } from "@/modules/onboarding/verification-service";
+import type { PengurusPendingDirectItem } from "@/types/pengurus";
 import {
   acceptInvitationSchema,
   createDirectAccountSchema,
   createInvitationSchema,
   invitationPreviewSchema,
+  pendingDirectAccountTargetSchema,
   resetPasswordSchema,
   revokeInvitationSchema,
   tenantTargetSchema,
@@ -124,13 +138,62 @@ export const listMembersAndInvitationsFn = createServerFn({ method: "GET" })
       .where(and(eq(departments.mosqueId, mosque.id), eq(departments.isActive, true)))
       .orderBy(asc(departments.sortOrder), asc(departments.name));
 
+    const mode = getEnv().DEPLOYMENT_MODE;
+    let pendingDirectAccounts: PengurusPendingDirectItem[] = [];
+
+    if (isSaas()) {
+      const departmentNameById = new Map(departmentRows.map((d) => [d.id, d.name]));
+      const pendingRows = await db
+        .select({
+          id: pendingRegistrations.id,
+          name: pendingRegistrations.name,
+          email: pendingRegistrations.email,
+          payload: pendingRegistrations.payload,
+          resendCount: pendingRegistrations.resendCount,
+          lastSentAt: pendingRegistrations.lastSentAt,
+          expiresAt: pendingRegistrations.expiresAt,
+          createdAt: pendingRegistrations.createdAt,
+        })
+        .from(pendingRegistrations)
+        .where(
+          and(
+            eq(pendingRegistrations.kind, "DIRECT_CREATE"),
+            sql`${pendingRegistrations.payload}->>'mosqueId' = ${mosque.id}`,
+            gt(pendingRegistrations.expiresAt, sql`NOW()`)
+          )
+        )
+        .orderBy(desc(pendingRegistrations.createdAt));
+
+      pendingDirectAccounts = pendingRows.map((row) => {
+        const payload = row.payload as PendingDirectCreatePayload;
+        return {
+          id: row.id,
+          name: row.name,
+          email: row.email,
+          role: payload.role,
+          departmentId: payload.departmentId,
+          departmentName:
+            (payload.departmentId ? departmentNameById.get(payload.departmentId) : undefined) ??
+            payload.departmentName ??
+            null,
+          resendCount: row.resendCount,
+          maxResends: MAX_RESEND_COUNT,
+          lastSentAt: row.lastSentAt,
+          expiresAt: row.expiresAt,
+          createdAt: row.createdAt,
+        };
+      });
+    }
+
     return {
+      mode,
       mosque: { id: mosque.id, name: mosque.name, slug: mosque.slug },
       canManage: hasPermission(member.role as MosqueRole, "users:create"),
       currentUserId: member.userId,
       departments: departmentRows,
       members,
       invitations,
+      pendingDirectAccounts,
     };
   });
 
@@ -555,6 +618,58 @@ export const createMemberAccountDirectFn = createServerFn({ method: "POST" })
       );
     }
 
+    if (isSaas()) {
+      const scopedDepartmentId = await resolveScopedDepartmentId(
+        db,
+        mosque.id,
+        data.role,
+        data.departmentId
+      );
+      let departmentName: string | null = null;
+      if (scopedDepartmentId) {
+        const [dept] = await db
+          .select({ name: departments.name })
+          .from(departments)
+          .where(and(eq(departments.id, scopedDepartmentId), eq(departments.mosqueId, mosque.id)))
+          .limit(1);
+        departmentName = dept?.name ?? null;
+      }
+
+      const pending = await createPendingDirectAccountAndSendEmail({
+        mosqueId: mosque.id,
+        mosqueName: mosque.name,
+        actorUserId: actor.id,
+        name: data.name,
+        email,
+        role: data.role,
+        departmentId: scopedDepartmentId,
+        departmentName,
+      });
+
+      await auditService.record(db, {
+        mosqueId: mosque.id,
+        actorUserId: actor.id,
+        action: "MEMBER_DIRECT_VERIFICATION_SENT",
+        entityType: "PENDING_REGISTRATION",
+        entityId: pending.id,
+        afterData: {
+          email: pending.email,
+          name: pending.name,
+          role: data.role,
+          departmentId: scopedDepartmentId,
+          expiresAt: pending.expiresAt,
+        },
+      });
+
+      return {
+        status: "PENDING_VERIFICATION" as const,
+        email: pending.email,
+        name: pending.name,
+        role: data.role,
+        expiresAt: pending.expiresAt,
+      };
+    }
+
     const tempPassword = generateTemporaryPassword();
 
     await db.transaction(async (tx) => {
@@ -601,11 +716,210 @@ export const createMemberAccountDirectFn = createServerFn({ method: "POST" })
     });
 
     return {
+      status: "CREATED" as const,
       email,
       name: data.name,
       role: data.role,
       temporaryPassword: tempPassword,
     };
+  });
+
+/** Mengirim ulang email verifikasi akun pengurus buatan admin dengan rotasi token dan batas jeda. */
+export const resendDirectAccountVerificationFn = createServerFn({ method: "POST" })
+  .validator(pendingDirectAccountTargetSchema)
+  .handler(async ({ data }) => {
+    const headers = new Headers(getRequestHeaders());
+    const { mosque, user: actor } = await requireMosqueAccess(
+      headers,
+      { slug: data.slug },
+      "users:create"
+    );
+
+    if (!isSaas()) {
+      throw new Error("Verifikasi email hanya berlaku pada mode layanan bersama.");
+    }
+
+    if (!(await directResendMosqueLimiter.check(mosque.id)).allowed) {
+      throw new Error(
+        "Terlalu banyak permintaan kirim ulang email untuk masjid ini. Silakan coba beberapa saat lagi."
+      );
+    }
+
+    const db = getDb();
+    await purgeExpiredPendingRegistrations(db);
+
+    const [pending] = await db
+      .select()
+      .from(pendingRegistrations)
+      .where(
+        and(
+          eq(pendingRegistrations.id, data.pendingId),
+          eq(pendingRegistrations.kind, "DIRECT_CREATE"),
+          sql`${pendingRegistrations.payload}->>'mosqueId' = ${mosque.id}`,
+          gt(pendingRegistrations.expiresAt, sql`NOW()`)
+        )
+      )
+      .limit(1);
+
+    if (!pending) {
+      throw new Error(
+        "Permintaan verifikasi tidak ditemukan atau sudah kedaluwarsa. Silakan buat ulang akun pengurus."
+      );
+    }
+
+    if (pending.resendCount >= MAX_RESEND_COUNT) {
+      throw new Error(
+        "Batas kirim ulang email (3 kali) telah tercapai. Batalkan lalu buat ulang jika pengurus belum menerima email."
+      );
+    }
+
+    const elapsedMs = Date.now() - pending.lastSentAt.getTime();
+    if (elapsedMs < RESEND_COOLDOWN_MS) {
+      const waitSec = Math.ceil((RESEND_COOLDOWN_MS - elapsedMs) / 1000);
+      throw new Error(`Tunggu ${waitSec} detik sebelum mengirim ulang email verifikasi.`);
+    }
+
+    const rawToken = generateInviteToken();
+    const newTokenHash = await hashToken(rawToken);
+    const now = new Date();
+    const newExpiresAt = new Date(now.getTime() + VERIFICATION_TTL_MS);
+    const newResendCount = pending.resendCount + 1;
+
+    const [updated] = await db
+      .update(pendingRegistrations)
+      .set({
+        tokenHash: newTokenHash,
+        resendCount: newResendCount,
+        lastSentAt: now,
+        expiresAt: newExpiresAt,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(pendingRegistrations.id, pending.id),
+          eq(pendingRegistrations.tokenHash, pending.tokenHash)
+        )
+      )
+      .returning({ id: pendingRegistrations.id });
+
+    if (!updated) {
+      throw new Error(
+        "Permintaan verifikasi sedang diperbarui atau sudah tidak tersedia. Silakan muat ulang halaman."
+      );
+    }
+
+    const payload = pending.payload as PendingDirectCreatePayload;
+
+    try {
+      await sendVerificationEmail(pending.email, {
+        recipientName: pending.name,
+        verifyUrl: buildVerifyEmailUrl(rawToken),
+        kind: "DIRECT_CREATE",
+        mosqueName: mosque.name,
+        roleLabel: ROLE_LABELS[payload.role],
+        expiresInMinutes: VERIFICATION_TTL_MINUTES,
+      });
+    } catch (err) {
+      console.error("[EMAIL:direct_resend_failed]", err);
+      await db
+        .update(pendingRegistrations)
+        .set({
+          tokenHash: pending.tokenHash,
+          resendCount: pending.resendCount,
+          lastSentAt: pending.lastSentAt,
+          expiresAt: pending.expiresAt,
+          updatedAt: pending.updatedAt,
+        })
+        .where(
+          and(
+            eq(pendingRegistrations.id, pending.id),
+            eq(pendingRegistrations.tokenHash, newTokenHash)
+          )
+        )
+        .catch(() => {});
+      throw new Error("Gagal mengirim ulang email verifikasi. Silakan coba beberapa saat lagi.", {
+        cause: err,
+      });
+    }
+
+    await auditService.record(db, {
+      mosqueId: mosque.id,
+      actorUserId: actor.id,
+      action: "MEMBER_DIRECT_VERIFICATION_RESENT",
+      entityType: "PENDING_REGISTRATION",
+      entityId: pending.id,
+      afterData: {
+        email: pending.email,
+        role: payload.role,
+        resendCount: newResendCount,
+        expiresAt: newExpiresAt.toISOString(),
+      },
+    });
+
+    return {
+      ok: true as const,
+      email: pending.email,
+      expiresAt: newExpiresAt.toISOString(),
+      resendCount: newResendCount,
+      remainingResends: Math.max(0, MAX_RESEND_COUNT - newResendCount),
+      cooldownSeconds: RESEND_COOLDOWN_SECONDS,
+    };
+  });
+
+/** Membatalkan permintaan verifikasi akun pengurus buatan admin yang masih tertunda. */
+export const cancelDirectAccountVerificationFn = createServerFn({ method: "POST" })
+  .validator(pendingDirectAccountTargetSchema)
+  .handler(async ({ data }) => {
+    const headers = new Headers(getRequestHeaders());
+    const { mosque, user } = await requireMosqueAccess(
+      headers,
+      { slug: data.slug },
+      "users:delete"
+    );
+
+    if (!isSaas()) {
+      throw new Error("Verifikasi email hanya berlaku pada mode layanan bersama.");
+    }
+
+    const db = getDb();
+    await db.transaction(async (tx) => {
+      const [deleted] = await tx
+        .delete(pendingRegistrations)
+        .where(
+          and(
+            eq(pendingRegistrations.id, data.pendingId),
+            eq(pendingRegistrations.kind, "DIRECT_CREATE"),
+            sql`${pendingRegistrations.payload}->>'mosqueId' = ${mosque.id}`
+          )
+        )
+        .returning({
+          id: pendingRegistrations.id,
+          email: pendingRegistrations.email,
+          name: pendingRegistrations.name,
+          payload: pendingRegistrations.payload,
+        });
+
+      if (!deleted) {
+        throw new Error("Permintaan verifikasi tidak ditemukan atau sudah diproses.");
+      }
+
+      const payload = deleted.payload as PendingDirectCreatePayload;
+      await auditService.record(tx, {
+        mosqueId: mosque.id,
+        actorUserId: user.id,
+        action: "MEMBER_DIRECT_VERIFICATION_CANCELED",
+        entityType: "PENDING_REGISTRATION",
+        entityId: deleted.id,
+        beforeData: {
+          email: deleted.email,
+          name: deleted.name,
+          role: payload.role,
+          departmentId: payload.departmentId,
+        },
+      });
+    });
+
+    return { ok: true as const };
   });
 
 export const updateMemberRoleOrStatusFn = createServerFn({ method: "POST" })

@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { MosqueRole } from "@/db/schema/core";
 import { formatNumber } from "@/lib/format";
 import { ROLE_LABELS } from "@/lib/rbac";
@@ -31,6 +32,7 @@ import { InvitationsTable } from "./InvitationsTable";
 import { InviteDialog } from "./InviteDialog";
 import { ResetPasswordConfirmDialog, ToggleMemberStatusDialog } from "./MemberActionDialogs";
 import { MembersTable, NO_DEPARTMENT_VALUE, ROLE_OPTIONS } from "./MembersTable";
+import { PendingDirectAccountsTable } from "./PendingDirectAccountsTable";
 
 const ALL_FILTER = "ALL";
 
@@ -50,15 +52,18 @@ const STATUS_FILTER_ITEMS: Record<StatusFilter, string> = {
 
 export function PengurusPage({
   slug,
+  mode,
   mosque,
   canManage,
   currentUserId,
   departments,
   members,
   invitations,
+  pendingDirectAccounts,
 }: PengurusPageProps) {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [directOpen, setDirectOpen] = useState(false);
+  const [pendingTab, setPendingTab] = useState<"invitations" | "pending">("invitations");
   const [credentialResult, setCredentialResult] = useState<CredentialResult | null>(null);
   const [editingMember, setEditingMember] = useState<PengurusMemberItem | null>(null);
   const [resetTarget, setResetTarget] = useState<PengurusMemberItem | null>(null);
@@ -108,7 +113,7 @@ export function PengurusPage({
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <Heading
           title="Pengurus & Undangan"
-          description={`Kelola hak akses pengurus ${mosque.name} tanpa wajib server email/SMTP.`}
+          description={`Kelola hak akses pengurus ${mosque.name} melalui tautan undangan atau pembuatan akun langsung.`}
         />
         {canManage && (
           <div className="flex flex-wrap gap-2">
@@ -158,30 +163,57 @@ export function PengurusPage({
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardDescription>Link Undangan Aktif</CardDescription>
-            <CardTitle className="text-xl tabular-nums">
-              {formatNumber(invitations.length)} Undangan
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-2 border-t pt-3 text-xs">
-              <div className="flex items-center justify-between gap-0.5">
-                <span className="text-muted-foreground">Khusus Email</span>
-                <span className="text-sm font-semibold tabular-nums">
-                  {formatNumber(emailLockedCount)}
-                </span>
+        {mode === "saas" ? (
+          <Card>
+            <CardHeader>
+              <CardDescription>Undangan & Verifikasi Tertunda</CardDescription>
+              <CardTitle className="text-xl tabular-nums">
+                {formatNumber(invitations.length + pendingDirectAccounts.length)} Tertunda
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-2 border-t pt-3 text-xs">
+                <div className="flex items-center justify-between gap-0.5">
+                  <span className="text-muted-foreground">Link Undangan Aktif</span>
+                  <span className="text-sm font-semibold tabular-nums">
+                    {formatNumber(invitations.length)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-0.5">
+                  <span className="text-muted-foreground">Verifikasi Akun</span>
+                  <span className="text-sm font-semibold tabular-nums">
+                    {formatNumber(pendingDirectAccounts.length)}
+                  </span>
+                </div>
               </div>
-              <div className="flex items-center justify-between gap-0.5">
-                <span className="text-muted-foreground">Terbuka</span>
-                <span className="text-sm font-semibold tabular-nums">
-                  {formatNumber(openInviteCount)}
-                </span>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardDescription>Link Undangan Aktif</CardDescription>
+              <CardTitle className="text-xl tabular-nums">
+                {formatNumber(invitations.length)} Undangan
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-2 border-t pt-3 text-xs">
+                <div className="flex items-center justify-between gap-0.5">
+                  <span className="text-muted-foreground">Khusus Email</span>
+                  <span className="text-sm font-semibold tabular-nums">
+                    {formatNumber(emailLockedCount)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-0.5">
+                  <span className="text-muted-foreground">Terbuka</span>
+                  <span className="text-sm font-semibold tabular-nums">
+                    {formatNumber(openInviteCount)}
+                  </span>
+                </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       <section className="flex flex-col gap-6">
@@ -301,13 +333,50 @@ export function PengurusPage({
 
       <Separator />
 
-      <section className="flex flex-col gap-6">
-        <HeadingSmall
-          title="Link Undangan Aktif"
-          description="Token undangan disimpan sebagai hash SHA-256 dan hanya berlaku satu kali."
-        />
-        <InvitationsTable slug={slug} canManage={canManage} invitations={invitations} />
-      </section>
+      {mode === "saas" ? (
+        <section className="flex flex-col gap-6">
+          <HeadingSmall
+            title="Undangan & Verifikasi Tertunda"
+            description="Kelola tautan undangan sekali pakai dan akun pengurus yang menunggu verifikasi email (berlaku 1 jam)."
+          />
+          <Tabs
+            value={pendingTab}
+            onValueChange={(value) => {
+              if (value === "invitations" || value === "pending") {
+                setPendingTab(value);
+              }
+            }}
+            className="gap-4"
+          >
+            <TabsList>
+              <TabsTrigger value="invitations">
+                Link Undangan ({formatNumber(invitations.length)})
+              </TabsTrigger>
+              <TabsTrigger value="pending">
+                Verifikasi Akun ({formatNumber(pendingDirectAccounts.length)})
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="invitations">
+              <InvitationsTable slug={slug} canManage={canManage} invitations={invitations} />
+            </TabsContent>
+            <TabsContent value="pending">
+              <PendingDirectAccountsTable
+                slug={slug}
+                canManage={canManage}
+                items={pendingDirectAccounts}
+              />
+            </TabsContent>
+          </Tabs>
+        </section>
+      ) : (
+        <section className="flex flex-col gap-6">
+          <HeadingSmall
+            title="Link Undangan Aktif"
+            description="Token undangan disimpan sebagai hash SHA-256 dan hanya berlaku satu kali."
+          />
+          <InvitationsTable slug={slug} canManage={canManage} invitations={invitations} />
+        </section>
+      )}
 
       <InviteDialog
         open={inviteOpen}
@@ -322,9 +391,11 @@ export function PengurusPage({
         open={directOpen}
         onOpenChange={setDirectOpen}
         slug={slug}
+        mode={mode}
         departments={departments}
         departmentItems={departmentItems}
         onCreated={setCredentialResult}
+        onPendingCreated={() => setPendingTab("pending")}
       />
 
       <EditMemberAccessDialog

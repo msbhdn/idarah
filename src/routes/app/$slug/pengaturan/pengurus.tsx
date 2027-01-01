@@ -15,12 +15,14 @@ function SaasPengurusRoute() {
   return (
     <PengurusPage
       slug={slug}
+      mode={data.mode}
       mosque={data.mosque}
       canManage={data.canManage}
       currentUserId={data.currentUserId}
       departments={data.departments}
       members={data.members}
       invitations={data.invitations}
+      pendingDirectAccounts={data.pendingDirectAccounts}
     />
   );
 }

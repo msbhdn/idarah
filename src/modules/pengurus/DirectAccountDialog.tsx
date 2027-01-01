@@ -36,18 +36,22 @@ interface DirectAccountDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   slug?: string;
+  mode: "saas" | "self-host";
   departments: PengurusDepartmentItem[];
   departmentItems: Record<string, string>;
   onCreated: (result: CredentialResult) => void;
+  onPendingCreated?: () => void;
 }
 
 export function DirectAccountDialog({
   open,
   onOpenChange,
   slug,
+  mode,
   departments,
   departmentItems,
   onCreated,
+  onPendingCreated,
 }: DirectAccountDialogProps) {
   const [busy, setBusy] = useState(false);
 
@@ -62,15 +66,19 @@ export function DirectAccountDialog({
         <DialogHeader>
           <DialogTitle>Buat Akun Pengurus Langsung</DialogTitle>
           <DialogDescription>
-            Sistem akan membuat password sementara yang wajib diganti saat login pertama pengurus.
+            {mode === "saas"
+              ? "Sistem akan mengirim tautan verifikasi email (berlaku 1 jam). Pengurus akan membuat kata sandi sendiri saat aktivasi akun."
+              : "Sistem akan membuat password sementara yang wajib diganti saat login pertama pengurus."}
           </DialogDescription>
         </DialogHeader>
         <DirectAccountFormBody
           key={open ? "open" : "closed"}
           slug={slug}
+          mode={mode}
           departments={departments}
           departmentItems={departmentItems}
           onCreated={onCreated}
+          onPendingCreated={onPendingCreated}
           onBusyChange={setBusy}
           onClose={() => {
             setBusy(false);
@@ -84,9 +92,11 @@ export function DirectAccountDialog({
 
 function DirectAccountFormBody({
   slug,
+  mode,
   departments,
   departmentItems,
   onCreated,
+  onPendingCreated,
   onBusyChange,
   onClose,
 }: Omit<DirectAccountDialogProps, "open" | "onOpenChange"> & {
@@ -127,6 +137,17 @@ function DirectAccountFormBody({
           { fallbackError: "Gagal membuat akun pengurus." }
         );
         if (res.ok) {
+          if (res.data.status === "PENDING_VERIFICATION") {
+            toast.add({
+              type: "success",
+              title: "Email verifikasi dikirim",
+              description: `Tautan aktivasi berlaku 1 jam telah dikirim ke ${res.data.email}.`,
+            });
+            onPendingCreated?.();
+            onClose();
+            return;
+          }
+
           toast.add({
             type: "success",
             title: "Akun pengurus dibuat",
@@ -291,7 +312,15 @@ function DirectAccountFormBody({
         </Button>
         <Button type="submit" className="px-6" disabled={busy}>
           {busy && <Spinner data-icon="inline-start" />}
-          <span>{busy ? "Menyimpan..." : "Buat Akun"}</span>
+          <span>
+            {busy
+              ? mode === "saas"
+                ? "Mengirim..."
+                : "Menyimpan..."
+              : mode === "saas"
+                ? "Buat & Kirim Verifikasi"
+                : "Buat Akun"}
+          </span>
         </Button>
       </DialogFooter>
     </form>
