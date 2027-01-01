@@ -3,10 +3,10 @@ import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { KeyRound } from "lucide-react";
 import type { z } from "zod";
 import { AuthEditorialShell } from "@/components/layout/PublicChrome";
-import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/toast";
 import { useServerAction } from "@/hooks/use-server-action";
 import { completeFirstPasswordFormSchema } from "@/modules/onboarding/schemas";
 import { completeFirstPasswordChangeFn, getAppBootStateFn } from "@/modules/onboarding/server";
@@ -31,7 +31,7 @@ export const Route = createFileRoute("/change-password")({
 function ChangePasswordPage() {
   const { email } = Route.useLoaderData();
   const router = useRouter();
-  const { busy, error, run } = useServerAction();
+  const { busy, run } = useServerAction();
 
   const defaultValues: z.input<typeof completeFirstPasswordFormSchema> = {
     currentPassword: "",
@@ -45,23 +45,36 @@ function ChangePasswordPage() {
       onSubmit: completeFirstPasswordFormSchema,
     },
     onSubmit: async ({ value }) => {
-      await run(
+      const outcome = await run(
         async () => {
-          const res = await completeFirstPasswordChangeFn({
+          return completeFirstPasswordChangeFn({
             data: {
               currentPassword: value.currentPassword,
               newPassword: value.newPassword,
             },
           });
-          await router.invalidate();
-          if (res.mode === "saas" && res.redirectSlug) {
-            await router.navigate({ to: `/app/${res.redirectSlug}` });
-          } else {
-            await router.navigate({ to: "/app" });
-          }
         },
         { fallbackError: "Gagal mengganti kata sandi.", invalidate: false }
       );
+      if (!outcome.ok) {
+        toast.add({
+          type: "error",
+          title: "Gagal mengganti kata sandi",
+          description: outcome.error,
+        });
+        return;
+      }
+      toast.add({
+        type: "success",
+        title: "Kata sandi berhasil diperbarui",
+        description: "Kata sandi baru telah disimpan.",
+      });
+      await router.invalidate();
+      if (outcome.data.mode === "saas" && outcome.data.redirectSlug) {
+        await router.navigate({ to: `/app/${outcome.data.redirectSlug}` });
+      } else {
+        await router.navigate({ to: "/app" });
+      }
     },
   });
 
@@ -90,7 +103,6 @@ function ChangePasswordPage() {
           void form.handleSubmit();
         }}
       >
-        {error && <Alert variant="destructive">{error}</Alert>}
         <FieldGroup className="gap-5">
           <form.Field name="currentPassword">
             {(field) => {

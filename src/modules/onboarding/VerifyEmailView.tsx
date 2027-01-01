@@ -3,11 +3,11 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { AlertCircle, CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { AuthEditorialShell } from "@/components/layout/PublicChrome";
-import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/toast";
 import { useServerAction } from "@/hooks/use-server-action";
 import { ROLE_LABELS } from "@/lib/rbac";
 import type { MosqueRole } from "@/db/schema/core";
@@ -58,8 +58,7 @@ interface VerifyEmailViewProps {
 /** Halaman konfirmasi aktivasi akun email dengan pemulihan konflik slug langsung. */
 export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
   const router = useRouter();
-  const { busy, error, run } = useServerAction();
-  const [customError, setCustomError] = useState<string | null>(null);
+  const { busy, run } = useServerAction();
   const initialSlugConflict =
     preview.status === "VALID" && preview.kind === "SAAS_REGISTER" && preview.slugConflict;
   const [needsSlugChange, setNeedsSlugChange] = useState(initialSlugConflict);
@@ -143,10 +142,8 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
   const isDirectCreate = preview.kind === "DIRECT_CREATE";
   const submitBlocked =
     busy || (isRegister && needsSlugChange && slugAvailability.status !== "available");
-  const visibleError = customError ?? error;
 
   async function handleActivate() {
-    setCustomError(null);
     const res = await run(
       () =>
         completeEmailVerificationFn({
@@ -158,10 +155,22 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
       { fallbackError: "Gagal mengaktifkan akun.", invalidate: false }
     );
 
-    if (!res.ok) return;
+    if (!res.ok) {
+      toast.add({
+        type: "error",
+        title: "Gagal mengaktifkan akun",
+        description: res.error,
+      });
+      return;
+    }
 
     const outcome = res.data;
     if (outcome.ok) {
+      toast.add({
+        type: "success",
+        title: isRegister ? "Akun dan masjid aktif" : "Undangan diterima",
+        description: isRegister ? "Selamat datang di Idarah." : "Akun pengurus Anda telah aktif.",
+      });
       await router.invalidate();
       await router.navigate({ to: `/app/${outcome.mosqueSlug}` });
       return;
@@ -173,11 +182,13 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
         outcome.code === "SLUG_TAKEN" ? "taken" : "invalid",
         outcome.message
       );
-      setCustomError(outcome.message);
-      return;
     }
 
-    setCustomError(outcome.message);
+    toast.add({
+      type: "error",
+      title: "Aktivasi belum berhasil",
+      description: outcome.message,
+    });
   }
 
   return (
@@ -249,8 +260,6 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
             void handleActivate();
           }}
         >
-          {visibleError && <Alert variant="destructive">{visibleError}</Alert>}
-
           {isRegister && needsSlugChange && (
             <Field
               className="gap-2"
@@ -310,8 +319,7 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
 
 function DirectCreateActivationForm({ token }: { token: string }) {
   const router = useRouter();
-  const { busy, error, run } = useServerAction();
-  const [customError, setCustomError] = useState<string | null>(null);
+  const { busy, run } = useServerAction();
 
   const form = useForm({
     defaultValues: {
@@ -322,7 +330,6 @@ function DirectCreateActivationForm({ token }: { token: string }) {
       onSubmit: completeDirectVerificationFormSchema,
     },
     onSubmit: async ({ value }) => {
-      setCustomError(null);
       const res = await run(
         () =>
           completeEmailVerificationFn({
@@ -334,20 +341,34 @@ function DirectCreateActivationForm({ token }: { token: string }) {
         { fallbackError: "Gagal mengaktifkan akun.", invalidate: false }
       );
 
-      if (!res.ok) return;
+      if (!res.ok) {
+        toast.add({
+          type: "error",
+          title: "Gagal mengaktifkan akun",
+          description: res.error,
+        });
+        return;
+      }
 
       const outcome = res.data;
       if (outcome.ok) {
+        toast.add({
+          type: "success",
+          title: "Akun berhasil diaktifkan",
+          description: "Kata sandi telah disimpan dan akun Anda siap digunakan.",
+        });
         await router.invalidate();
         await router.navigate({ to: `/app/${outcome.mosqueSlug}` });
         return;
       }
 
-      setCustomError(outcome.message);
+      toast.add({
+        type: "error",
+        title: "Gagal mengaktifkan akun",
+        description: outcome.message,
+      });
     },
   });
-
-  const visibleError = customError ?? error;
 
   return (
     <form
@@ -359,8 +380,6 @@ function DirectCreateActivationForm({ token }: { token: string }) {
         void form.handleSubmit();
       }}
     >
-      {visibleError && <Alert variant="destructive">{visibleError}</Alert>}
-
       <FieldGroup className="gap-4">
         <form.Field name="password">
           {(field) => {

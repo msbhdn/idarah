@@ -10,8 +10,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/toast";
 import { useServerAction } from "@/hooks/use-server-action";
 import { authClient } from "@/lib/auth/client";
+import { translateBetterAuthError } from "@/lib/auth/errors";
 import { ROLE_LABELS } from "@/lib/rbac";
 import { PendingVerificationNotice } from "@/modules/onboarding/PendingVerificationNotice";
 import type { PendingVerificationResponse } from "@/modules/onboarding/verification-service";
@@ -92,11 +94,16 @@ function InviteAcceptPage() {
 
       <div className="mt-8">
         {preview.loggedInUser ? (
-          <InviteLoggedInForm token={token} user={preview.loggedInUser} />
+          <InviteLoggedInForm
+            token={token}
+            mosqueName={preview.mosqueName}
+            user={preview.loggedInUser}
+          />
         ) : (
           <InviteGuestForm
             key={token}
             token={token}
+            mosqueName={preview.mosqueName}
             lockedEmail={preview.lockedEmail}
             mode={preview.mode}
             turnstileSiteKey={preview.turnstileSiteKey}
@@ -110,9 +117,11 @@ function InviteAcceptPage() {
 
 function InviteLoggedInForm({
   token,
+  mosqueName,
   user,
 }: {
   token: string;
+  mosqueName: string;
   user: {
     id: string;
     name: string;
@@ -123,7 +132,7 @@ function InviteLoggedInForm({
   };
 }) {
   const router = useRouter();
-  const { busy, error, run } = useServerAction();
+  const { busy, run } = useServerAction();
 
   return (
     <form
@@ -131,22 +140,36 @@ function InviteLoggedInForm({
       onSubmit={(e) => {
         e.preventDefault();
         if (user.quotaReached) return;
-        void run(
-          async () => {
-            const res = await acceptInvitationFn({ data: { token } });
-            if (res.status !== "COMPLETED") return;
-            await router.invalidate();
-            if (res.mode === "saas") {
-              await router.navigate({ to: `/app/${res.mosqueSlug}` });
-            } else {
-              await router.navigate({ to: "/app" });
-            }
-          },
-          { fallbackError: "Gagal menerima undangan.", invalidate: false }
-        );
+        void (async () => {
+          const outcome = await run(
+            async () => {
+              return acceptInvitationFn({ data: { token } });
+            },
+            { fallbackError: "Gagal menerima undangan.", invalidate: false }
+          );
+          if (!outcome.ok) {
+            toast.add({
+              type: "error",
+              title: "Gagal menerima undangan",
+              description: outcome.error,
+            });
+            return;
+          }
+          if (outcome.data.status !== "COMPLETED") return;
+          toast.add({
+            type: "success",
+            title: "Undangan diterima",
+            description: `Anda resmi bergabung ke ${mosqueName}.`,
+          });
+          await router.invalidate();
+          if (outcome.data.mode === "saas") {
+            await router.navigate({ to: `/app/${outcome.data.mosqueSlug}` });
+          } else {
+            await router.navigate({ to: "/app" });
+          }
+        })();
       }}
     >
-      {error && <Alert variant="destructive">{error}</Alert>}
       {user.quotaReached ? (
         <Alert variant="destructive">
           Akun <strong>{user.email}</strong> sudah tergabung di{" "}
@@ -171,13 +194,25 @@ function InviteLoggedInForm({
           className="h-11 w-full"
           disabled={busy}
           onClick={() => {
-            void run(
-              async () => {
-                await authClient.signOut();
-                await router.invalidate();
-              },
-              { fallbackError: "Gagal keluar dari akun.", invalidate: false }
-            );
+            void (async () => {
+              const outcome = await run(
+                async () => {
+                  const res = await authClient.signOut();
+                  if (res?.error) {
+                    throw new Error(translateBetterAuthError(res.error, "Gagal keluar dari akun."));
+                  }
+                  await router.invalidate();
+                },
+                { fallbackError: "Gagal keluar dari akun.", invalidate: false }
+              );
+              if (!outcome.ok) {
+                toast.add({
+                  type: "error",
+                  title: "Gagal keluar dari akun",
+                  description: outcome.error,
+                });
+              }
+            })();
           }}
         >
           Keluar &amp; Gunakan Akun Lain
@@ -189,19 +224,21 @@ function InviteLoggedInForm({
 
 function InviteGuestForm({
   token,
+  mosqueName,
   lockedEmail,
   mode,
   turnstileSiteKey,
   onPending,
 }: {
   token: string;
+  mosqueName: string;
   lockedEmail: string | null;
   mode: "saas" | "self-host";
   turnstileSiteKey: string | null;
   onPending: (pending: PendingVerificationResponse) => void;
 }) {
   const router = useRouter();
-  const { busy, error, run } = useServerAction();
+  const { busy, run } = useServerAction();
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
@@ -234,15 +271,30 @@ function InviteGuestForm({
         { fallbackError: "Gagal menerima undangan.", invalidate: false }
       );
       if (!outcome.ok) {
+        toast.add({
+          type: "error",
+          title: "Gagal menerima undangan",
+          description: outcome.error,
+        });
         if (mode === "saas" && turnstileSiteKey) {
           setTurnstileResetKey((prev) => prev + 1);
         }
         return;
       }
       if (outcome.data.status === "PENDING_VERIFICATION") {
+        toast.add({
+          type: "success",
+          title: "Email verifikasi terkirim",
+          description: "Periksa kotak masuk Anda untuk mengaktifkan akun pengurus.",
+        });
         onPending(outcome.data);
         return;
       }
+      toast.add({
+        type: "success",
+        title: "Undangan diterima",
+        description: `Akun pengurus Anda di ${mosqueName} telah aktif.`,
+      });
       await router.invalidate();
       if (outcome.data.mode === "saas") {
         await router.navigate({ to: `/app/${outcome.data.mosqueSlug}` });
@@ -261,7 +313,6 @@ function InviteGuestForm({
         void form.handleSubmit();
       }}
     >
-      {error && <Alert variant="destructive">{error}</Alert>}
       <FieldGroup className="gap-5">
         <form.Field name="name">
           {(field) => {

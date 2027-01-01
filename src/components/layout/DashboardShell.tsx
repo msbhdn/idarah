@@ -16,9 +16,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { toast } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { MosqueRole } from "@/db/schema/core";
 import { authClient } from "@/lib/auth/client";
+import { translateBetterAuthError } from "@/lib/auth/errors";
 import { getTimeGreeting } from "@/lib/format";
 import { ROLE_LABELS } from "@/lib/rbac";
 
@@ -72,8 +74,24 @@ export function DashboardShell({
   const greeting = useSyncExternalStore(subscribeGreeting, getClientGreeting, getServerGreeting);
 
   async function handleLogout() {
-    await authClient.signOut();
-    await router.navigate({ to: "/login" });
+    try {
+      const res = await authClient.signOut();
+      if (res?.error) {
+        toast.add({
+          type: "error",
+          title: "Gagal keluar",
+          description: translateBetterAuthError(res.error, "Gagal keluar dari akun."),
+        });
+        return;
+      }
+      await router.navigate({ to: "/login" });
+    } catch (err) {
+      toast.add({
+        type: "error",
+        title: "Gagal keluar",
+        description: translateBetterAuthError(err, "Gagal keluar dari akun."),
+      });
+    }
   }
 
   return (

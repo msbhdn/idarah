@@ -23,6 +23,7 @@ import {
   hashToken,
   normalizeEmail,
 } from "@/lib/auth/credentials";
+import { translateBetterAuthError } from "@/lib/auth/errors";
 import { getAuth } from "@/lib/auth/index";
 import { createAuthenticatedSessionCookie } from "@/lib/auth/session";
 import { sendVerificationEmail } from "@/lib/email/index";
@@ -1070,14 +1071,18 @@ export const completeFirstPasswordChangeFn = createServerFn({ method: "POST" })
       allowMustChangePassword: true,
     });
 
-    await getAuth().api.changePassword({
-      body: {
-        currentPassword: data.currentPassword,
-        newPassword: data.newPassword,
-        revokeOtherSessions: true,
-      },
-      headers,
-    });
+    try {
+      await getAuth().api.changePassword({
+        body: {
+          currentPassword: data.currentPassword,
+          newPassword: data.newPassword,
+          revokeOtherSessions: true,
+        },
+        headers,
+      });
+    } catch (err) {
+      throw new Error(translateBetterAuthError(err, "Gagal mengganti kata sandi."), { cause: err });
+    }
 
     const db = getDb();
     await db

@@ -4,12 +4,13 @@ import { useState } from "react";
 import type { z } from "zod";
 import { AuthSplitLayout } from "@/components/layout/PublicChrome";
 import { TurnstileWidget } from "@/components/turnstile-widget";
-import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/toast";
 import { useServerAction } from "@/hooks/use-server-action";
 import { authClient } from "@/lib/auth/client";
+import { translateBetterAuthError } from "@/lib/auth/errors";
 import { LoginShowcasePanel } from "@/modules/onboarding/AuthShowcasePanels";
 import { loginFormSchema } from "@/modules/onboarding/schemas";
 import { getAppBootStateFn, getPublicAuthConfigFn } from "@/modules/onboarding/server";
@@ -46,7 +47,7 @@ export const Route = createFileRoute("/login")({
 function LoginPage() {
   const { mode, turnstileSiteKey } = Route.useLoaderData();
   const router = useRouter();
-  const { busy, error, run } = useServerAction();
+  const { busy, run } = useServerAction();
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
@@ -71,7 +72,7 @@ function LoginPage() {
               : undefined,
           });
           if (res.error) {
-            throw new Error(res.error.message || "Email atau kata sandi salah.");
+            throw new Error(translateBetterAuthError(res.error, "Email atau kata sandi salah."));
           }
           await router.invalidate();
           const boot = await getAppBootStateFn();
@@ -87,8 +88,15 @@ function LoginPage() {
         },
         { fallbackError: "Gagal masuk.", invalidate: false }
       );
-      if (!outcome.ok && turnstileSiteKey) {
-        setTurnstileResetKey((prev) => prev + 1);
+      if (!outcome.ok) {
+        toast.add({
+          type: "error",
+          title: "Gagal masuk",
+          description: outcome.error,
+        });
+        if (turnstileSiteKey) {
+          setTurnstileResetKey((prev) => prev + 1);
+        }
       }
     },
   });
@@ -110,7 +118,6 @@ function LoginPage() {
           void form.handleSubmit();
         }}
       >
-        {error && <Alert variant="destructive">{error}</Alert>}
         <FieldGroup className="gap-5">
           <form.Field name="email">
             {(field) => {

@@ -16,8 +16,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { toast } from "@/components/ui/toast";
 import type { MosqueRole } from "@/db/schema/core";
 import { authClient } from "@/lib/auth/client";
+import { translateBetterAuthError } from "@/lib/auth/errors";
 import { canUserCreateAdditionalMosque, MAX_ACTIVE_MOSQUES_PER_USER } from "@/lib/mosque-quota";
 import { ROLE_LABELS } from "@/lib/rbac";
 import { getDashboardOverviewFn } from "@/modules/kelembagaan/server";
@@ -45,6 +47,27 @@ function AppIndexPage() {
   const { boot, overview } = Route.useLoaderData();
   const router = useRouter();
 
+  async function handleLogout() {
+    try {
+      const res = await authClient.signOut();
+      if (res?.error) {
+        toast.add({
+          type: "error",
+          title: "Gagal keluar",
+          description: translateBetterAuthError(res.error, "Gagal keluar dari akun."),
+        });
+        return;
+      }
+      await router.navigate({ to: "/login" });
+    } catch (err) {
+      toast.add({
+        type: "error",
+        title: "Gagal keluar",
+        description: translateBetterAuthError(err, "Gagal keluar dari akun."),
+      });
+    }
+  }
+
   if (boot.mode === "self-host") {
     const active = boot.memberships[0];
     if (!active) {
@@ -58,13 +81,7 @@ function AppIndexPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Button
-                variant="outline"
-                onClick={async () => {
-                  await authClient.signOut();
-                  await router.navigate({ to: "/login" });
-                }}
-              >
+              <Button variant="outline" onClick={() => void handleLogout()}>
                 Keluar
               </Button>
             </CardContent>
@@ -106,6 +123,7 @@ function AppIndexPage() {
       userName={boot.user!.name}
       userEmail={boot.user!.email}
       memberships={boot.memberships}
+      onLogout={handleLogout}
     />
   );
 }
@@ -119,9 +137,10 @@ interface SaasMosquePickerProps {
     mosqueName: string;
     role: MosqueRole;
   }>;
+  onLogout: () => Promise<void>;
 }
 
-function SaasMosquePicker({ userName, userEmail, memberships }: SaasMosquePickerProps) {
+function SaasMosquePicker({ userName, userEmail, memberships, onLogout }: SaasMosquePickerProps) {
   const router = useRouter();
   const [selectedSlug, setSelectedSlug] = useState(memberships[0]?.mosqueSlug ?? "");
   const canAddMosque = canUserCreateAdditionalMosque(memberships);
@@ -137,14 +156,7 @@ function SaasMosquePicker({ userName, userEmail, memberships }: SaasMosquePicker
       aside={<LoginShowcasePanel />}
       asideClassName="bg-zinc-950 bg-none p-0 xl:p-0"
       topRightSlot={
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={async () => {
-            await authClient.signOut();
-            await router.navigate({ to: "/login" });
-          }}
-        >
+        <Button variant="ghost" size="sm" onClick={() => void onLogout()}>
           <LogOut data-icon="inline-start" />
           <span>Keluar</span>
         </Button>
