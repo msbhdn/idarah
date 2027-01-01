@@ -107,7 +107,12 @@ export const getAppBootStateFn = createServerFn({ method: "GET" }).handler(async
   const selfHostStatus =
     mode === "self-host" ? await getSelfHostStatus() : { initialized: true, mosqueCount: 0 };
 
-  const memberships = session ? await getUserActiveMemberships(session.user.id) : [];
+  const memberships = session
+    ? (await getUserActiveMemberships(session.user.id)).map((m) => ({
+        ...m,
+        mosqueLogoUrl: m.mosqueLogoFileId ? `/api/files/${m.mosqueLogoFileId}` : null,
+      }))
+    : [];
 
   const mustChangePassword = Boolean(
     (session?.user as { mustChangePassword?: boolean } | undefined)?.mustChangePassword

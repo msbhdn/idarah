@@ -36,12 +36,7 @@ export function LandingNavbar({ user }: { user: { email: string } | null }) {
 
           <div className="hidden items-center gap-2 sm:flex">
             {user ? (
-              <Button
-                render={<Link to="/app" />}
-                nativeButton={false}
-                size="sm"
-                className="rounded-full px-4"
-              >
+              <Button render={<Link to="/app" />} nativeButton={false} size="sm">
                 Dashboard Saya
               </Button>
             ) : (
@@ -51,16 +46,10 @@ export function LandingNavbar({ user }: { user: { email: string } | null }) {
                   nativeButton={false}
                   variant="ghost"
                   size="sm"
-                  className="rounded-full"
                 >
                   Masuk
                 </Button>
-                <Button
-                  render={<Link to="/register" />}
-                  nativeButton={false}
-                  size="sm"
-                  className="rounded-full px-4"
-                >
+                <Button render={<Link to="/register" />} nativeButton={false} size="sm">
                   Daftar Masjid
                 </Button>
               </>
@@ -108,7 +97,7 @@ export function LandingNavbar({ user }: { user: { email: string } | null }) {
                 <Button
                   render={<Link to="/app" />}
                   nativeButton={false}
-                  className="w-full rounded-full"
+                  className="w-full"
                   onClick={() => setMenuOpen(false)}
                 >
                   Dashboard Saya
@@ -118,7 +107,7 @@ export function LandingNavbar({ user }: { user: { email: string } | null }) {
                   <Button
                     render={<Link to="/register" />}
                     nativeButton={false}
-                    className="w-full rounded-full"
+                    className="w-full"
                     onClick={() => setMenuOpen(false)}
                   >
                     Daftar Masjid
@@ -127,7 +116,7 @@ export function LandingNavbar({ user }: { user: { email: string } | null }) {
                     render={<Link to="/login" />}
                     nativeButton={false}
                     variant="secondary"
-                    className="w-full rounded-full"
+                    className="w-full"
                     onClick={() => setMenuOpen(false)}
                   >
                     Masuk

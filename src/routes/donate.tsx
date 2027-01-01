@@ -52,7 +52,6 @@ function DonatePage() {
               <Button
                 render={<a href={saweriaUrl} target="_blank" rel="noopener noreferrer" />}
                 nativeButton={false}
-                className="rounded-full"
               >
                 Dukung via Saweria
                 <ExternalLink className="size-4" aria-hidden="true" />

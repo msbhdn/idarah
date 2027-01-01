@@ -240,7 +240,7 @@ export function DonateCommentsSection({
           <Button
             type="submit"
             disabled={busy || (Boolean(turnstileSiteKey) && !turnstileToken)}
-            className="rounded-full px-6"
+            className="px-6"
           >
             {busy ? "Mengirim..." : "Kirim Komentar"}
           </Button>
@@ -284,7 +284,6 @@ export function DonateCommentsSection({
               size="sm"
               disabled={loadingMore}
               onClick={() => void handleLoadMore()}
-              className="rounded-full"
             >
               {loadingMore ? "Memuat..." : "Muat lebih banyak"}
             </Button>

@@ -78,7 +78,7 @@ export function PendingVerificationNotice({
       <div className="flex w-full flex-col gap-3">
         <Button
           type="button"
-          className="h-11 w-full rounded-full"
+          className="h-11 w-full"
           disabled={resendDisabled}
           onClick={() => void handleResend()}
         >
@@ -101,7 +101,7 @@ export function PendingVerificationNotice({
           render={<Link to="/login" />}
           nativeButton={false}
           variant="outline"
-          className="h-11 w-full rounded-full"
+          className="h-11 w-full"
         >
           Ke Halaman Masuk
         </Button>

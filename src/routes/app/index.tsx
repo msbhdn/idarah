@@ -80,6 +80,7 @@ function AppIndexPage() {
           id: active.mosqueId,
           name: active.mosqueName,
           slug: active.mosqueSlug,
+          logoUrl: active.mosqueLogoUrl,
         }}
         role={active.role}
         userName={boot.user!.name}
@@ -165,11 +166,7 @@ function SaasMosquePicker({ userName, userEmail, memberships }: SaasMosquePicker
               Daftarkan masjid baru atau buka tautan undangan dari Admin/Ketua masjid Anda.
             </p>
           </div>
-          <Button
-            render={<Link to="/register" />}
-            nativeButton={false}
-            className="h-11 w-full rounded-full"
-          >
+          <Button render={<Link to="/register" />} nativeButton={false} className="h-11 w-full">
             Daftarkan Masjid Baru
           </Button>
         </div>
@@ -215,7 +212,7 @@ function SaasMosquePicker({ userName, userEmail, memberships }: SaasMosquePicker
             </Field>
           </FieldGroup>
 
-          <Button type="submit" className="h-11 w-full rounded-full" disabled={!selectedSlug}>
+          <Button type="submit" className="h-11 w-full" disabled={!selectedSlug}>
             Masuk ke Dashboard
           </Button>
         </form>

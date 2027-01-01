@@ -61,13 +61,7 @@ export function PublicEditorialLayout({
           )}
           <div className="flex items-center gap-2">
             <ModeToggle />
-            <Button
-              render={<Link to="/" />}
-              nativeButton={false}
-              variant="outline"
-              size="sm"
-              className="rounded-full"
-            >
+            <Button render={<Link to="/" />} nativeButton={false} variant="outline" size="sm">
               Beranda
             </Button>
           </div>

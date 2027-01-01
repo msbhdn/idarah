@@ -109,7 +109,7 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
             render={<Link to={ctaTo} />}
             nativeButton={false}
             variant="outline"
-            className="mt-2 h-11 w-full rounded-full"
+            className="mt-2 h-11 w-full"
           >
             {ctaLabel}
           </Button>
@@ -262,7 +262,7 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
           </Field>
         )}
 
-        <Button type="submit" className="h-11 w-full rounded-full" disabled={submitBlocked}>
+        <Button type="submit" className="h-11 w-full" disabled={submitBlocked}>
           {busy ? "Mengaktifkan..." : "Aktifkan Akun"}
         </Button>
       </form>

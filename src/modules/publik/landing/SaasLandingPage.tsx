@@ -109,11 +109,7 @@ export function SaasLandingPage({ user }: { user: { email: string } | null }) {
 
                 <div className="flex flex-wrap items-center gap-3">
                   {user ? (
-                    <Button
-                      render={<Link to="/app" />}
-                      nativeButton={false}
-                      className="h-11 rounded-full px-6"
-                    >
+                    <Button render={<Link to="/app" />} nativeButton={false} className="h-11 px-6">
                       Buka Dashboard
                       <ArrowRight className="size-4" aria-hidden="true" />
                     </Button>
@@ -122,7 +118,7 @@ export function SaasLandingPage({ user }: { user: { email: string } | null }) {
                       <Button
                         render={<Link to="/register" />}
                         nativeButton={false}
-                        className="h-11 rounded-full px-6"
+                        className="h-11 px-6"
                       >
                         Daftar Masjid Gratis
                         <ArrowRight className="size-4" aria-hidden="true" />
@@ -131,7 +127,7 @@ export function SaasLandingPage({ user }: { user: { email: string } | null }) {
                         render={<Link to="/login" />}
                         nativeButton={false}
                         variant="outline"
-                        className="h-11 rounded-full px-6"
+                        className="h-11 px-6"
                       >
                         Masuk Pengurus
                       </Button>
@@ -243,7 +239,7 @@ export function SaasLandingPage({ user }: { user: { email: string } | null }) {
                 <Button
                   render={<Link to={user ? "/app" : "/register"} />}
                   nativeButton={false}
-                  className="h-11 rounded-full px-6 ring-1 ring-white/15"
+                  className="h-11 px-6 ring-1 ring-white/15"
                 >
                   {user ? "Buka Dashboard" : "Daftar Masjid Gratis"}
                   <ArrowRight className="size-4" aria-hidden="true" />

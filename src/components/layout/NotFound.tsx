@@ -21,7 +21,7 @@ export function NotFoundCard({
           render={<Link to="/" />}
           nativeButton={false}
           variant="secondary"
-          className="mt-2 h-10 rounded-full px-6"
+          className="mt-2 h-10 px-6"
         >
           Kembali ke Beranda
         </Button>

@@ -164,7 +164,7 @@ function LoginPage() {
         </FieldGroup>
         <Button
           type="submit"
-          className="h-11 w-full rounded-full"
+          className="h-11 w-full"
           disabled={busy || (Boolean(turnstileSiteKey) && !turnstileToken)}
         >
           {busy ? "Memeriksa..." : "Masuk"}

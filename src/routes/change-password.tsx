@@ -153,7 +153,7 @@ function ChangePasswordPage() {
             }}
           </form.Field>
         </FieldGroup>
-        <Button type="submit" className="h-11 w-full rounded-full" disabled={busy}>
+        <Button type="submit" className="h-11 w-full" disabled={busy}>
           {busy ? "Menyimpan..." : "Simpan Kata Sandi & Masuk"}
         </Button>
       </form>
