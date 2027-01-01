@@ -16,6 +16,7 @@ export default defineConfig({
     tanstackStart(),
     nitro({
       preset: "bun",
+      // shortcut: externalizes unzipper@0.12.5 optional @aws-sdk/client-s3 alongside package.json exceljs overrides (unzipper ^0.12.5, uuid ^11.1.1), remove when exceljs updates or is replaced
       rolldownConfig: {
         external: ["@aws-sdk/client-s3"],
       },
