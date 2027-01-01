@@ -25,6 +25,7 @@ import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppSlugRouteImport } from './routes/app/$slug'
 import { Route as AppKelembagaanRouteImport } from './routes/app/kelembagaan'
 import { Route as AppKeuanganRouteImport } from './routes/app/keuangan'
+import { Route as AppProfilRouteImport } from './routes/app/profil'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiFilesIdRouteImport } from './routes/api/files/$id'
@@ -34,6 +35,7 @@ import { Route as ApiKeuanganExportRouteImport } from './routes/api/keuangan/exp
 import { Route as AppSlugIndexRouteImport } from './routes/app/$slug/index'
 import { Route as AppSlugKelembagaanRouteImport } from './routes/app/$slug/kelembagaan'
 import { Route as AppSlugKeuanganRouteImport } from './routes/app/$slug/keuangan'
+import { Route as AppSlugProfilRouteImport } from './routes/app/$slug/profil'
 import { Route as AppKelembagaanIndexRouteImport } from './routes/app/kelembagaan/index'
 import { Route as AppKelembagaanLegalitasRouteImport } from './routes/app/kelembagaan/legalitas'
 import { Route as AppKelembagaanPeriodeRouteImport } from './routes/app/kelembagaan/periode'
@@ -152,6 +154,11 @@ const AppKeuanganRoute = AppKeuanganRouteImport.update({
   path: '/keuangan',
   getParentRoute: () => AppRoute,
 } as any)
+const AppProfilRoute = AppProfilRouteImport.update({
+  id: '/profil',
+  path: '/profil',
+  getParentRoute: () => AppRoute,
+} as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
@@ -195,6 +202,11 @@ const AppSlugKelembagaanRoute = AppSlugKelembagaanRouteImport.update({
 const AppSlugKeuanganRoute = AppSlugKeuanganRouteImport.update({
   id: '/keuangan',
   path: '/keuangan',
+  getParentRoute: () => AppSlugRoute,
+} as any)
+const AppSlugProfilRoute = AppSlugProfilRouteImport.update({
+  id: '/profil',
+  path: '/profil',
   getParentRoute: () => AppSlugRoute,
 } as any)
 const AppKelembagaanIndexRoute = AppKelembagaanIndexRouteImport.update({
@@ -415,6 +427,7 @@ export interface FileRoutesByFullPath {
   '/app/$slug': typeof AppSlugRouteWithChildren
   '/app/kelembagaan': typeof AppKelembagaanRouteWithChildren
   '/app/keuangan': typeof AppKeuanganRouteWithChildren
+  '/app/profil': typeof AppProfilRoute
   '/invite/$token': typeof InviteTokenRoute
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -424,6 +437,7 @@ export interface FileRoutesByFullPath {
   '/api/keuangan/export': typeof ApiKeuanganExportRoute
   '/app/$slug/kelembagaan': typeof AppSlugKelembagaanRouteWithChildren
   '/app/$slug/keuangan': typeof AppSlugKeuanganRouteWithChildren
+  '/app/$slug/profil': typeof AppSlugProfilRoute
   '/app/kelembagaan/legalitas': typeof AppKelembagaanLegalitasRoute
   '/app/kelembagaan/periode': typeof AppKelembagaanPeriodeRoute
   '/app/kelembagaan/proker': typeof AppKelembagaanProkerRoute
@@ -475,6 +489,7 @@ export interface FileRoutesByTo {
   '/setup': typeof SetupRoute
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/app/profil': typeof AppProfilRoute
   '/invite/$token': typeof InviteTokenRoute
   '/app': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -482,6 +497,7 @@ export interface FileRoutesByTo {
   '/api/files/avatar': typeof ApiFilesAvatarRouteWithChildren
   '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/keuangan/export': typeof ApiKeuanganExportRoute
+  '/app/$slug/profil': typeof AppSlugProfilRoute
   '/app/kelembagaan/legalitas': typeof AppKelembagaanLegalitasRoute
   '/app/kelembagaan/periode': typeof AppKelembagaanPeriodeRoute
   '/app/kelembagaan/proker': typeof AppKelembagaanProkerRoute
@@ -538,6 +554,7 @@ export interface FileRoutesById {
   '/app/$slug': typeof AppSlugRouteWithChildren
   '/app/kelembagaan': typeof AppKelembagaanRouteWithChildren
   '/app/keuangan': typeof AppKeuanganRouteWithChildren
+  '/app/profil': typeof AppProfilRoute
   '/invite/$token': typeof InviteTokenRoute
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -547,6 +564,7 @@ export interface FileRoutesById {
   '/api/keuangan/export': typeof ApiKeuanganExportRoute
   '/app/$slug/kelembagaan': typeof AppSlugKelembagaanRouteWithChildren
   '/app/$slug/keuangan': typeof AppSlugKeuanganRouteWithChildren
+  '/app/$slug/profil': typeof AppSlugProfilRoute
   '/app/kelembagaan/legalitas': typeof AppKelembagaanLegalitasRoute
   '/app/kelembagaan/periode': typeof AppKelembagaanPeriodeRoute
   '/app/kelembagaan/proker': typeof AppKelembagaanProkerRoute
@@ -604,6 +622,7 @@ export interface FileRouteTypes {
     | '/app/$slug'
     | '/app/kelembagaan'
     | '/app/keuangan'
+    | '/app/profil'
     | '/invite/$token'
     | '/app/'
     | '/api/auth/$'
@@ -613,6 +632,7 @@ export interface FileRouteTypes {
     | '/api/keuangan/export'
     | '/app/$slug/kelembagaan'
     | '/app/$slug/keuangan'
+    | '/app/$slug/profil'
     | '/app/kelembagaan/legalitas'
     | '/app/kelembagaan/periode'
     | '/app/kelembagaan/proker'
@@ -664,6 +684,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/terms'
     | '/verify-email'
+    | '/app/profil'
     | '/invite/$token'
     | '/app'
     | '/api/auth/$'
@@ -671,6 +692,7 @@ export interface FileRouteTypes {
     | '/api/files/avatar'
     | '/api/files/upload'
     | '/api/keuangan/export'
+    | '/app/$slug/profil'
     | '/app/kelembagaan/legalitas'
     | '/app/kelembagaan/periode'
     | '/app/kelembagaan/proker'
@@ -726,6 +748,7 @@ export interface FileRouteTypes {
     | '/app/$slug'
     | '/app/kelembagaan'
     | '/app/keuangan'
+    | '/app/profil'
     | '/invite/$token'
     | '/app/'
     | '/api/auth/$'
@@ -735,6 +758,7 @@ export interface FileRouteTypes {
     | '/api/keuangan/export'
     | '/app/$slug/kelembagaan'
     | '/app/$slug/keuangan'
+    | '/app/$slug/profil'
     | '/app/kelembagaan/legalitas'
     | '/app/kelembagaan/periode'
     | '/app/kelembagaan/proker'
@@ -910,6 +934,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppKeuanganRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/profil': {
+      id: '/app/profil'
+      path: '/profil'
+      fullPath: '/app/profil'
+      preLoaderRoute: typeof AppProfilRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/invite/$token': {
       id: '/invite/$token'
       path: '/invite/$token'
@@ -971,6 +1002,13 @@ declare module '@tanstack/react-router' {
       path: '/keuangan'
       fullPath: '/app/$slug/keuangan'
       preLoaderRoute: typeof AppSlugKeuanganRouteImport
+      parentRoute: typeof AppSlugRoute
+    }
+    '/app/$slug/profil': {
+      id: '/app/$slug/profil'
+      path: '/profil'
+      fullPath: '/app/$slug/profil'
+      preLoaderRoute: typeof AppSlugProfilRouteImport
       parentRoute: typeof AppSlugRoute
     }
     '/app/kelembagaan/': {
@@ -1287,6 +1325,7 @@ const AppSlugKeuanganRouteWithChildren = AppSlugKeuanganRoute._addFileChildren(
 interface AppSlugRouteChildren {
   AppSlugKelembagaanRoute: typeof AppSlugKelembagaanRouteWithChildren
   AppSlugKeuanganRoute: typeof AppSlugKeuanganRouteWithChildren
+  AppSlugProfilRoute: typeof AppSlugProfilRoute
   AppSlugIndexRoute: typeof AppSlugIndexRoute
   AppSlugPengaturanPengurusRoute: typeof AppSlugPengaturanPengurusRoute
   AppSlugPengaturanProfilRoute: typeof AppSlugPengaturanProfilRoute
@@ -1296,6 +1335,7 @@ interface AppSlugRouteChildren {
 const AppSlugRouteChildren: AppSlugRouteChildren = {
   AppSlugKelembagaanRoute: AppSlugKelembagaanRouteWithChildren,
   AppSlugKeuanganRoute: AppSlugKeuanganRouteWithChildren,
+  AppSlugProfilRoute: AppSlugProfilRoute,
   AppSlugIndexRoute: AppSlugIndexRoute,
   AppSlugPengaturanPengurusRoute: AppSlugPengaturanPengurusRoute,
   AppSlugPengaturanProfilRoute: AppSlugPengaturanProfilRoute,
@@ -1359,6 +1399,7 @@ interface AppRouteChildren {
   AppSlugRoute: typeof AppSlugRouteWithChildren
   AppKelembagaanRoute: typeof AppKelembagaanRouteWithChildren
   AppKeuanganRoute: typeof AppKeuanganRouteWithChildren
+  AppProfilRoute: typeof AppProfilRoute
   AppIndexRoute: typeof AppIndexRoute
   AppPengaturanPengurusRoute: typeof AppPengaturanPengurusRoute
   AppPengaturanProfilRoute: typeof AppPengaturanProfilRoute
@@ -1369,6 +1410,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSlugRoute: AppSlugRouteWithChildren,
   AppKelembagaanRoute: AppKelembagaanRouteWithChildren,
   AppKeuanganRoute: AppKeuanganRouteWithChildren,
+  AppProfilRoute: AppProfilRoute,
   AppIndexRoute: AppIndexRoute,
   AppPengaturanPengurusRoute: AppPengaturanPengurusRoute,
   AppPengaturanProfilRoute: AppPengaturanProfilRoute,
