@@ -1,4 +1,5 @@
 import { useForm } from "@tanstack/react-form";
+import { useState } from "react";
 import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
@@ -44,14 +45,16 @@ export function EditMemberAccessDialog({
   departmentItems,
   onClose,
 }: EditMemberAccessDialogProps) {
+  const [busy, setBusy] = useState(false);
+
   return (
     <Dialog
       open={target !== null}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !busy) onClose();
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" showCloseButton={!busy}>
         <DialogHeader>
           <DialogTitle>Edit Akses Pengurus</DialogTitle>
           <DialogDescription>{target ? `${target.name} (${target.email})` : ""}</DialogDescription>
@@ -63,7 +66,11 @@ export function EditMemberAccessDialog({
             slug={slug}
             departments={departments}
             departmentItems={departmentItems}
-            onClose={onClose}
+            onBusyChange={setBusy}
+            onClose={() => {
+              setBusy(false);
+              onClose();
+            }}
           />
         )}
       </DialogContent>
@@ -76,12 +83,14 @@ function EditMemberAccessFormBody({
   slug,
   departments,
   departmentItems,
+  onBusyChange,
   onClose,
 }: {
   target: PengurusMemberItem;
   slug?: string;
   departments: PengurusDepartmentItem[];
   departmentItems: Record<string, string>;
+  onBusyChange: (busy: boolean) => void;
   onClose: () => void;
 }) {
   const { busy, run } = useServerAction();
@@ -100,35 +109,40 @@ function EditMemberAccessFormBody({
           ? value.departmentId
           : null;
 
-      const res = await run(
-        () =>
-          updateMemberRoleOrStatusFn({
-            data: {
-              slug,
-              memberId: target.memberId,
-              role: value.role,
-              departmentId,
-              isActive: target.isActive,
-            },
-          }),
-        { fallbackError: "Gagal memperbarui akses." }
-      );
+      onBusyChange(true);
+      try {
+        const res = await run(
+          () =>
+            updateMemberRoleOrStatusFn({
+              data: {
+                slug,
+                memberId: target.memberId,
+                role: value.role,
+                departmentId,
+                isActive: target.isActive,
+              },
+            }),
+          { fallbackError: "Gagal memperbarui akses." }
+        );
 
-      if (res.ok) {
+        if (res.ok) {
+          toast.add({
+            type: "success",
+            title: "Akses pengurus diperbarui",
+            description: `Role ${target.name} diperbarui menjadi ${ROLE_LABELS[value.role]}.`,
+          });
+          onClose();
+          return;
+        }
+
         toast.add({
-          type: "success",
-          title: "Akses pengurus diperbarui",
-          description: `Role ${target.name} diperbarui menjadi ${ROLE_LABELS[value.role]}.`,
+          type: "error",
+          title: "Gagal memperbarui akses",
+          description: res.error,
         });
-        onClose();
-        return;
+      } finally {
+        onBusyChange(false);
       }
-
-      toast.add({
-        type: "error",
-        title: "Gagal memperbarui akses",
-        description: res.error,
-      });
     },
   });
 

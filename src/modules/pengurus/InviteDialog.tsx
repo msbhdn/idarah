@@ -59,9 +59,16 @@ export function InviteDialog({
   departments,
   departmentItems,
 }: InviteDialogProps) {
+  const [busy, setBusy] = useState(false);
+
+  function handleOpenChange(nextOpen: boolean) {
+    if (!nextOpen && busy) return;
+    onOpenChange(nextOpen);
+  }
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent className="sm:max-w-md" showCloseButton={!busy}>
         <DialogHeader>
           <DialogTitle>Buat Link Undangan</DialogTitle>
           <DialogDescription>
@@ -74,7 +81,11 @@ export function InviteDialog({
           mosqueName={mosqueName}
           departments={departments}
           departmentItems={departmentItems}
-          onClose={() => onOpenChange(false)}
+          onBusyChange={setBusy}
+          onClose={() => {
+            setBusy(false);
+            onOpenChange(false);
+          }}
         />
       </DialogContent>
     </Dialog>
@@ -86,8 +97,12 @@ function InviteDialogBody({
   mosqueName,
   departments,
   departmentItems,
+  onBusyChange,
   onClose,
-}: Omit<InviteDialogProps, "open" | "onOpenChange"> & { onClose: () => void }) {
+}: Omit<InviteDialogProps, "open" | "onOpenChange"> & {
+  onBusyChange: (busy: boolean) => void;
+  onClose: () => void;
+}) {
   const { busy, run } = useServerAction();
   const [createdInvite, setCreatedInvite] = useState<{
     inviteUrl: string;
@@ -116,41 +131,46 @@ function InviteDialogBody({
       onSubmit: createInvitationFormSchema,
     },
     onSubmit: async ({ value }) => {
-      const res = await run(
-        () =>
-          createInvitationFn({
-            data: {
-              slug,
-              role: value.role,
-              departmentId:
-                value.role === "KOORDINATOR_BIDANG" && value.departmentId !== NO_DEPARTMENT_VALUE
-                  ? value.departmentId
-                  : null,
-              email: value.email.trim() || undefined,
-              expiresInDays: value.expiresInDays,
-            },
-          }),
-        { fallbackError: "Gagal membuat link undangan." }
-      );
-      if (res.ok) {
-        toast.add({
-          type: "success",
-          title: "Link undangan dibuat",
-          description: `Link undangan untuk role ${ROLE_LABELS[res.data.role]} siap dibagikan.`,
-        });
-        setCreatedInvite({
-          inviteUrl: res.data.inviteUrl,
-          role: res.data.role,
-          expiresAt: res.data.expiresAt,
-        });
-        return;
-      }
+      onBusyChange(true);
+      try {
+        const res = await run(
+          () =>
+            createInvitationFn({
+              data: {
+                slug,
+                role: value.role,
+                departmentId:
+                  value.role === "KOORDINATOR_BIDANG" && value.departmentId !== NO_DEPARTMENT_VALUE
+                    ? value.departmentId
+                    : null,
+                email: value.email.trim() || undefined,
+                expiresInDays: value.expiresInDays,
+              },
+            }),
+          { fallbackError: "Gagal membuat link undangan." }
+        );
+        if (res.ok) {
+          toast.add({
+            type: "success",
+            title: "Link undangan dibuat",
+            description: `Link undangan untuk role ${ROLE_LABELS[res.data.role]} siap dibagikan.`,
+          });
+          setCreatedInvite({
+            inviteUrl: res.data.inviteUrl,
+            role: res.data.role,
+            expiresAt: res.data.expiresAt,
+          });
+          return;
+        }
 
-      toast.add({
-        type: "error",
-        title: "Gagal membuat link undangan",
-        description: res.error,
-      });
+        toast.add({
+          type: "error",
+          title: "Gagal membuat link undangan",
+          description: res.error,
+        });
+      } finally {
+        onBusyChange(false);
+      }
     },
   });
 

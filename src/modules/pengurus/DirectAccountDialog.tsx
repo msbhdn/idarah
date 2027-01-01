@@ -1,4 +1,5 @@
 import { useForm } from "@tanstack/react-form";
+import { useState } from "react";
 import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
@@ -48,9 +49,16 @@ export function DirectAccountDialog({
   departmentItems,
   onCreated,
 }: DirectAccountDialogProps) {
+  const [busy, setBusy] = useState(false);
+
+  function handleOpenChange(nextOpen: boolean) {
+    if (!nextOpen && busy) return;
+    onOpenChange(nextOpen);
+  }
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent className="sm:max-w-md" showCloseButton={!busy}>
         <DialogHeader>
           <DialogTitle>Buat Akun Pengurus Langsung</DialogTitle>
           <DialogDescription>
@@ -63,7 +71,11 @@ export function DirectAccountDialog({
           departments={departments}
           departmentItems={departmentItems}
           onCreated={onCreated}
-          onClose={() => onOpenChange(false)}
+          onBusyChange={setBusy}
+          onClose={() => {
+            setBusy(false);
+            onOpenChange(false);
+          }}
         />
       </DialogContent>
     </Dialog>
@@ -75,8 +87,12 @@ function DirectAccountFormBody({
   departments,
   departmentItems,
   onCreated,
+  onBusyChange,
   onClose,
-}: Omit<DirectAccountDialogProps, "open" | "onOpenChange"> & { onClose: () => void }) {
+}: Omit<DirectAccountDialogProps, "open" | "onOpenChange"> & {
+  onBusyChange: (busy: boolean) => void;
+  onClose: () => void;
+}) {
   const { busy, run } = useServerAction();
 
   const defaultValues: z.input<typeof createDirectAccountFormSchema> = {
@@ -92,43 +108,48 @@ function DirectAccountFormBody({
       onSubmit: createDirectAccountFormSchema,
     },
     onSubmit: async ({ value }) => {
-      const res = await run(
-        () =>
-          createMemberAccountDirectFn({
-            data: {
-              slug,
-              name: value.name,
-              email: value.email,
-              role: value.role,
-              departmentId:
-                value.role === "KOORDINATOR_BIDANG" && value.departmentId !== NO_DEPARTMENT_VALUE
-                  ? value.departmentId
-                  : null,
-            },
-          }),
-        { fallbackError: "Gagal membuat akun pengurus." }
-      );
-      if (res.ok) {
-        toast.add({
-          type: "success",
-          title: "Akun pengurus dibuat",
-          description: `Akun untuk ${res.data.name} siap dibagikan.`,
-        });
-        onCreated({
-          title: "Akun Pengurus Berhasil Dibuat",
-          name: res.data.name,
-          email: res.data.email,
-          temporaryPassword: res.data.temporaryPassword,
-        });
-        onClose();
-        return;
-      }
+      onBusyChange(true);
+      try {
+        const res = await run(
+          () =>
+            createMemberAccountDirectFn({
+              data: {
+                slug,
+                name: value.name,
+                email: value.email,
+                role: value.role,
+                departmentId:
+                  value.role === "KOORDINATOR_BIDANG" && value.departmentId !== NO_DEPARTMENT_VALUE
+                    ? value.departmentId
+                    : null,
+              },
+            }),
+          { fallbackError: "Gagal membuat akun pengurus." }
+        );
+        if (res.ok) {
+          toast.add({
+            type: "success",
+            title: "Akun pengurus dibuat",
+            description: `Akun untuk ${res.data.name} siap dibagikan.`,
+          });
+          onCreated({
+            title: "Akun Pengurus Berhasil Dibuat",
+            name: res.data.name,
+            email: res.data.email,
+            temporaryPassword: res.data.temporaryPassword,
+          });
+          onClose();
+          return;
+        }
 
-      toast.add({
-        type: "error",
-        title: "Gagal membuat akun pengurus",
-        description: res.error,
-      });
+        toast.add({
+          type: "error",
+          title: "Gagal membuat akun pengurus",
+          description: res.error,
+        });
+      } finally {
+        onBusyChange(false);
+      }
     },
   });
 
