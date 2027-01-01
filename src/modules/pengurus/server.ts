@@ -22,7 +22,13 @@ import {
 import { getAuth } from "@/lib/auth/index";
 import { getEnv, getTurnstileSiteKey, isSaas } from "@/lib/env";
 import { hasPermission, ROLE_LABELS } from "@/lib/rbac";
-import { getOptionalSession, requireMosqueAccess } from "@/lib/tenant";
+import {
+  getOptionalSession,
+  getUserActiveMemberships,
+  lockUserAndGetActiveMemberships,
+  MAX_ACTIVE_MOSQUES_PER_USER,
+  requireMosqueAccess,
+} from "@/lib/tenant";
 import {
   buildSilentPendingResponse,
   createPendingRegistrationAndSendEmail,
@@ -249,6 +255,7 @@ export const getInvitationPreviewFn = createServerFn({ method: "GET" })
     const [row] = await db
       .select({
         id: mosqueInvitations.id,
+        mosqueId: mosqueInvitations.mosqueId,
         role: mosqueInvitations.role,
         email: mosqueInvitations.email,
         expiresAt: mosqueInvitations.expiresAt,
@@ -274,6 +281,28 @@ export const getInvitationPreviewFn = createServerFn({ method: "GET" })
       return { status: "EXPIRED" as const, loggedInUser: null };
     }
 
+    let loggedInUser: {
+      id: string;
+      name: string;
+      email: string;
+      activeMosqueCount: number;
+      maxMosques: number;
+      quotaReached: boolean;
+    } | null = null;
+    if (session) {
+      const activeMemberships = await getUserActiveMemberships(session.user.id);
+      const alreadyActiveInMosque = activeMemberships.some((m) => m.mosqueId === row.mosqueId);
+      const activeMosqueCount = activeMemberships.length;
+      loggedInUser = {
+        id: session.user.id,
+        name: session.user.name,
+        email: session.user.email,
+        activeMosqueCount,
+        maxMosques: MAX_ACTIVE_MOSQUES_PER_USER,
+        quotaReached: !alreadyActiveInMosque && activeMosqueCount >= MAX_ACTIVE_MOSQUES_PER_USER,
+      };
+    }
+
     return {
       status: "VALID" as const,
       mosqueName: row.mosqueName,
@@ -283,9 +312,7 @@ export const getInvitationPreviewFn = createServerFn({ method: "GET" })
       expiresAt: row.expiresAt.toISOString(),
       mode: getEnv().DEPLOYMENT_MODE,
       turnstileSiteKey: isSaas() ? getTurnstileSiteKey() : null,
-      loggedInUser: session
-        ? { id: session.user.id, name: session.user.name, email: session.user.email }
-        : null,
+      loggedInUser,
     };
   });
 
@@ -406,6 +433,16 @@ export const acceptInvitationFn = createServerFn({ method: "POST" })
         ) {
           throw new Error(
             `Undangan ini khusus untuk email ${invite.email}. Silakan logout terlebih dahulu.`
+          );
+        }
+        const { activeMemberships } = await lockUserAndGetActiveMemberships(
+          tx,
+          existingSession.user.id
+        );
+        const alreadyActiveInMosque = activeMemberships.some((m) => m.mosqueId === invite.mosqueId);
+        if (!alreadyActiveInMosque && activeMemberships.length >= MAX_ACTIVE_MOSQUES_PER_USER) {
+          throw new Error(
+            "Akun Anda sudah mencapai batas maksimal 3 masjid aktif sehingga tidak dapat menerima undangan baru."
           );
         }
         targetUserId = existingSession.user.id;
@@ -590,6 +627,16 @@ export const updateMemberRoleOrStatusFn = createServerFn({ method: "POST" })
         .limit(1);
 
       if (!target) throw new Error("Data pengurus tidak ditemukan.");
+
+      if (!target.isActive && data.isActive) {
+        const { activeMemberships } = await lockUserAndGetActiveMemberships(tx, target.userId);
+        const alreadyActiveInMosque = activeMemberships.some((m) => m.mosqueId === mosque.id);
+        if (!alreadyActiveInMosque && activeMemberships.length >= MAX_ACTIVE_MOSQUES_PER_USER) {
+          throw new Error(
+            "Pengurus ini sudah tergabung di 3 masjid aktif lain sehingga tidak dapat diaktifkan kembali."
+          );
+        }
+      }
 
       const losingAdmin =
         target.role === "ADMIN_KETUA" &&

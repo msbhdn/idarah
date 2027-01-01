@@ -1,9 +1,11 @@
 import { and, count, eq } from "drizzle-orm";
-import { getDb } from "@/db/index";
-import { mosqueMembers, mosques, type MosqueRole } from "@/db/schema/core";
+import { getDb, type DbOrTx } from "@/db/index";
+import { mosqueMembers, mosques, users, type MosqueRole } from "@/db/schema/core";
 import { getAuth } from "@/lib/auth/index";
 import { isSelfHost } from "@/lib/env";
 import { hasPermission, type Permission } from "@/lib/rbac";
+
+export { canUserCreateAdditionalMosque, MAX_ACTIVE_MOSQUES_PER_USER } from "@/lib/mosque-quota";
 
 /** Daftar slug URL yang dicadangkan sistem agar tidak bentrok dengan route aplikasi. */
 export const RESERVED_SLUGS = new Set([
@@ -176,10 +178,10 @@ export async function requireSession(
 /**
  * Mengambil daftar keanggotaan masjid aktif milik seorang pengguna.
  * @param userId ID pengguna.
+ * @param dbOrTx Koneksi database atau transaksi Drizzle aktif.
  */
-export async function getUserActiveMemberships(userId: string) {
-  const db = getDb();
-  return db
+export async function getUserActiveMemberships(userId: string, dbOrTx: DbOrTx = getDb()) {
+  return dbOrTx
     .select({
       memberId: mosqueMembers.id,
       mosqueId: mosques.id,
@@ -197,6 +199,28 @@ export async function getUserActiveMemberships(userId: string) {
         eq(mosques.isActive, true)
       )
     );
+}
+
+/**
+ * Mengunci baris `users` dengan `FOR UPDATE` di dalam transaksi lalu mengembalikan
+ * status verifikasi email dan daftar keanggotaan masjid aktif pengguna tersebut.
+ */
+export async function lockUserAndGetActiveMemberships(tx: DbOrTx, userId: string) {
+  const [lockedUser] = await tx
+    .select({
+      id: users.id,
+      emailVerified: users.emailVerified,
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .for("update")
+    .limit(1);
+
+  const activeMemberships = lockedUser ? await getUserActiveMemberships(userId, tx) : [];
+  return {
+    user: lockedUser ?? null,
+    activeMemberships,
+  };
 }
 
 /**

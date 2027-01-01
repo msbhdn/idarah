@@ -7,6 +7,7 @@ import {
   FileText,
   Landmark,
   LayoutDashboard,
+  Plus,
   Settings,
   ShieldCheck,
   Users,
@@ -38,6 +39,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import type { MosqueRole } from "@/db/schema/core";
+import { MAX_ACTIVE_MOSQUES_PER_USER } from "@/lib/mosque-quota";
 import { getAllowedNavItems, ROLE_LABELS, type NavItem } from "@/lib/rbac";
 
 const NAV_ITEM_ICONS: Record<string, LucideIcon> = {
@@ -89,7 +91,8 @@ export function AppSidebar({ mode, mosque, role, memberships }: AppSidebarProps)
       .filter((item): item is NavItem => item !== undefined),
   })).filter((group) => group.items.length > 0);
 
-  const canSwitchMosque = mode === "saas" && memberships.length > 1;
+  const canAddMosque = mode === "saas" && role === "ADMIN_KETUA";
+  const showMosqueSwitcher = mode === "saas" && (memberships.length > 1 || canAddMosque);
 
   function isItemActive(item: NavItem): boolean {
     if (item.key === "pengaturan_masjid") {
@@ -114,7 +117,7 @@ export function AppSidebar({ mode, mosque, role, memberships }: AppSidebarProps)
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            {canSwitchMosque ? (
+            {showMosqueSwitcher ? (
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
@@ -159,6 +162,25 @@ export function AppSidebar({ mode, mosque, role, memberships }: AppSidebarProps)
                       </DropdownMenuItem>
                     ))}
                   </DropdownMenuGroup>
+                  {canAddMosque && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuGroup>
+                        <DropdownMenuItem
+                          onClick={() => {
+                            setOpenMobile(false);
+                            void router.navigate({ to: "/register" });
+                          }}
+                        >
+                          <Plus />
+                          <span>Daftar Masjid Baru</span>
+                          <span className="ml-auto text-xs text-muted-foreground">
+                            {memberships.length}/{MAX_ACTIVE_MOSQUES_PER_USER}
+                          </span>
+                        </DropdownMenuItem>
+                      </DropdownMenuGroup>
+                    </>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (

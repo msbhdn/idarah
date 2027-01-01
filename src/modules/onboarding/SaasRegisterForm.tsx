@@ -1,5 +1,6 @@
 import { useForm } from "@tanstack/react-form";
 import { Link, useRouter } from "@tanstack/react-router";
+import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { useRef, useState } from "react";
 import type { z } from "zod";
 import { AuthSplitLayout } from "@/components/layout/PublicChrome";
@@ -15,6 +16,7 @@ import { RegisterPreviewPanel } from "./AuthShowcasePanels";
 import { PendingVerificationNotice } from "./PendingVerificationNotice";
 import { createRegisterSaasFormSchema, type registerSaasFormSchema } from "./schemas";
 import { registerSaasMosqueFn } from "./server";
+import { useSlugAvailability } from "./use-slug-availability";
 import type { PendingVerificationResponse } from "./verification-service";
 
 function toSlugDraft(value: string) {
@@ -27,16 +29,28 @@ function toSlugDraft(value: string) {
 
 interface SaasRegisterFormProps {
   userEmail: string | null;
+  userEmailVerified?: boolean;
+  activeMosqueCount?: number;
+  maxMosques?: number;
+  canAddMosque?: boolean;
   turnstileSiteKey?: string | null;
 }
 
-export function SaasRegisterForm({ userEmail, turnstileSiteKey = null }: SaasRegisterFormProps) {
+export function SaasRegisterForm({
+  userEmail,
+  userEmailVerified = true,
+  activeMosqueCount = 0,
+  maxMosques = 3,
+  canAddMosque = true,
+  turnstileSiteKey = null,
+}: SaasRegisterFormProps) {
   const router = useRouter();
   const { busy, error, run } = useServerAction();
   const slugEditedRef = useRef(false);
   const [pending, setPending] = useState<PendingVerificationResponse | null>(null);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const slugAvailability = useSlugAvailability({ debounceMs: 500 });
 
   const defaultValues: z.input<typeof registerSaasFormSchema> = {
     mosqueName: "",
@@ -87,9 +101,52 @@ export function SaasRegisterForm({ userEmail, turnstileSiteKey = null }: SaasReg
         setPending(outcome.data);
         return;
       }
+      await router.invalidate();
       await router.navigate({ to: `/app/${outcome.data.mosqueSlug}` });
     },
   });
+
+  if (userEmail) {
+    let blockedTitle: string | null = null;
+    let blockedMessage: string | null = null;
+
+    if (!userEmailVerified) {
+      blockedTitle = "Email Belum Terverifikasi";
+      blockedMessage = `Alamat email ${userEmail} harus terverifikasi sebelum menambahkan masjid baru.`;
+    } else if (!canAddMosque) {
+      blockedTitle = "Akses Dibatasi";
+      blockedMessage = "Penambahan masjid baru hanya tersedia untuk akun dengan peran Admin/Ketua.";
+    } else if (activeMosqueCount >= maxMosques) {
+      blockedTitle = "Batas Masjid Tercapai";
+      blockedMessage = `Akun ${userEmail} sudah tergabung di ${activeMosqueCount}/${maxMosques} masjid aktif. Anda tidak dapat menambahkan masjid baru lagi.`;
+    }
+
+    if (blockedTitle && blockedMessage) {
+      return (
+        <AuthSplitLayout aside={<RegisterPreviewPanel mosqueName="" slug="" mosqueAddress="" />}>
+          <div className="flex flex-col items-center gap-4 text-center">
+            <div className="flex size-12 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
+              <AlertCircle className="size-6" aria-hidden="true" />
+            </div>
+            <div className="space-y-1.5">
+              <h1 className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">
+                {blockedTitle}
+              </h1>
+              <p className="text-sm leading-relaxed text-muted-foreground">{blockedMessage}</p>
+            </div>
+            <Button
+              render={<Link to="/app" />}
+              nativeButton={false}
+              variant="outline"
+              className="mt-2 h-11 w-full rounded-full"
+            >
+              Kembali ke Dashboard
+            </Button>
+          </div>
+        </AuthSplitLayout>
+      );
+    }
+  }
 
   if (pending) {
     return (
@@ -100,6 +157,11 @@ export function SaasRegisterForm({ userEmail, turnstileSiteKey = null }: SaasReg
       </AuthSplitLayout>
     );
   }
+
+  const slugBlocked =
+    slugAvailability.status === "checking" ||
+    slugAvailability.status === "taken" ||
+    slugAvailability.status === "invalid";
 
   return (
     <AuthSplitLayout
@@ -125,7 +187,7 @@ export function SaasRegisterForm({ userEmail, turnstileSiteKey = null }: SaasReg
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Daftarkan Masjid Baru</h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
           {userEmail
-            ? `Masjid baru akan ditambahkan ke akun ${userEmail} sebagai Admin/Ketua.`
+            ? `Masjid baru akan ditambahkan ke akun ${userEmail} sebagai Admin/Ketua (${activeMosqueCount}/${maxMosques} masjid aktif).`
             : "Buat ruang kerja masjid baru sekaligus akun Admin/Ketua pertama."}
         </p>
       </div>
@@ -155,7 +217,9 @@ export function SaasRegisterForm({ userEmail, turnstileSiteKey = null }: SaasReg
                       const val = e.target.value;
                       field.handleChange(val);
                       if (!slugEditedRef.current) {
-                        form.setFieldValue("slug", toSlugDraft(val));
+                        const draft = toSlugDraft(val);
+                        form.setFieldValue("slug", draft);
+                        slugAvailability.scheduleCheck(draft);
                       }
                     }}
                     aria-invalid={isInvalid}
@@ -168,7 +232,10 @@ export function SaasRegisterForm({ userEmail, turnstileSiteKey = null }: SaasReg
 
           <form.Field name="slug">
             {(field) => {
-              const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+              const fieldInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+              const slugConflict =
+                slugAvailability.status === "taken" || slugAvailability.status === "invalid";
+              const isInvalid = fieldInvalid || slugConflict;
               return (
                 <Field className="gap-2" data-invalid={isInvalid}>
                   <FieldLabel htmlFor="m-slug">Slug URL Publik</FieldLabel>
@@ -179,9 +246,12 @@ export function SaasRegisterForm({ userEmail, turnstileSiteKey = null }: SaasReg
                     onBlur={field.handleBlur}
                     onChange={(e) => {
                       slugEditedRef.current = true;
-                      field.handleChange(e.target.value.toLowerCase());
+                      const next = e.target.value.toLowerCase();
+                      field.handleChange(next);
+                      slugAvailability.scheduleCheck(next);
                     }}
                     aria-invalid={isInvalid}
+                    autoComplete="off"
                   />
                   <form.Subscribe selector={(s) => s.values.slug}>
                     {(slug) => (
@@ -190,7 +260,31 @@ export function SaasRegisterForm({ userEmail, turnstileSiteKey = null }: SaasReg
                       </FieldDescription>
                     )}
                   </form.Subscribe>
-                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                  {slugAvailability.status !== "idle" && (
+                    <p
+                      className={
+                        slugAvailability.status === "available"
+                          ? "flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400"
+                          : slugAvailability.status === "checking"
+                            ? "flex items-center gap-1.5 text-xs text-muted-foreground"
+                            : "flex items-center gap-1.5 text-xs text-destructive"
+                      }
+                    >
+                      {slugAvailability.status === "checking" && (
+                        <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                      )}
+                      {slugAvailability.status === "available" && (
+                        <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                      )}
+                      {(slugAvailability.status === "taken" ||
+                        slugAvailability.status === "invalid" ||
+                        slugAvailability.status === "error") && (
+                        <AlertCircle className="size-3.5" aria-hidden="true" />
+                      )}
+                      <span>{slugAvailability.message}</span>
+                    </p>
+                  )}
+                  {fieldInvalid && <FieldError errors={field.state.meta.errors} />}
                 </Field>
               );
             }}
@@ -362,7 +456,10 @@ export function SaasRegisterForm({ userEmail, turnstileSiteKey = null }: SaasReg
               type="submit"
               className="h-11 w-full rounded-full"
               disabled={
-                busy || !acceptTerms || (!userEmail && Boolean(turnstileSiteKey) && !turnstileToken)
+                busy ||
+                !acceptTerms ||
+                slugBlocked ||
+                (!userEmail && Boolean(turnstileSiteKey) && !turnstileToken)
               }
             >
               {busy ? "Mendaftarkan..." : "Daftar Masjid Sekarang"}

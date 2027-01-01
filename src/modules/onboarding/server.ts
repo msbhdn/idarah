@@ -29,9 +29,12 @@ import { extractClientIp } from "@/lib/rate-limit";
 import { ROLE_LABELS } from "@/lib/rbac";
 import { parseSidebarStateCookie } from "@/lib/sidebar-cookie";
 import {
+  canUserCreateAdditionalMosque,
   getOptionalSession,
   getSelfHostStatus,
   getUserActiveMemberships,
+  lockUserAndGetActiveMemberships,
+  MAX_ACTIVE_MOSQUES_PER_USER,
   requireSession,
   resolvePublicTenant,
   validateMosqueSlug,
@@ -46,10 +49,14 @@ import {
   verifyEmailPreviewSchema,
 } from "./schemas";
 import {
+  addMosqueIpLimiter,
+  addMosqueUserLimiter,
+  authSlugCheckUserLimiter,
   buildSilentPendingResponse,
   buildVerifyEmailUrl,
   createPendingRegistrationAndSendEmail,
   MAX_RESEND_COUNT,
+  publicSlugCheckIpLimiter,
   purgeExpiredPendingRegistrations,
   RESEND_COOLDOWN_MS,
   RESEND_COOLDOWN_SECONDS,
@@ -114,6 +121,7 @@ export const getAppBootStateFn = createServerFn({ method: "GET" }).handler(async
           id: session.user.id,
           name: session.user.name,
           email: session.user.email,
+          emailVerified: Boolean(session.user.emailVerified),
           mustChangePassword,
         }
       : null,
@@ -267,47 +275,92 @@ export const registerSaasMosqueFn = createServerFn({ method: "POST" })
       });
     }
 
-    const result = await db.transaction(async (tx) => {
-      const acceptedAt = new Date();
-      const userId = existingSession.user.id;
+    const clientIp = extractClientIp(headers);
+    if (!(await addMosqueUserLimiter.check(existingSession.user.id)).allowed) {
+      throw new Error(
+        "Terlalu banyak percobaan penambahan masjid. Silakan coba beberapa saat lagi."
+      );
+    }
+    if (!(await addMosqueIpLimiter.check(clientIp)).allowed) {
+      throw new Error(
+        "Terlalu banyak percobaan penambahan masjid dari jaringan ini. Silakan coba beberapa saat lagi."
+      );
+    }
 
-      const [mosque] = await tx
-        .insert(mosques)
-        .values({
-          slug: slugCheck.slug,
-          name: data.mosqueName,
-          address: data.mosqueAddress || null,
-          email: existingSession.user.email,
-          termsAcceptedAt: acceptedAt,
-        })
-        .returning();
+    let result: { slug: string; name: string };
+    try {
+      result = await db.transaction(async (tx) => {
+        const { user: lockedUser, activeMemberships } = await lockUserAndGetActiveMemberships(
+          tx,
+          existingSession.user.id
+        );
+        if (!lockedUser?.emailVerified) {
+          throw new Error("Email akun Anda harus terverifikasi sebelum menambahkan masjid baru.");
+        }
+        if (!canUserCreateAdditionalMosque(activeMemberships)) {
+          throw new Error(
+            "Penambahan masjid baru hanya tersedia untuk akun dengan peran Admin/Ketua."
+          );
+        }
+        if (activeMemberships.length >= MAX_ACTIVE_MOSQUES_PER_USER) {
+          throw new Error("Batas maksimal 3 masjid aktif per akun telah tercapai.");
+        }
 
-      if (!mosque) throw new Error("Gagal membuat masjid baru.");
+        const [takenSlug] = await tx
+          .select({ id: mosques.id })
+          .from(mosques)
+          .where(eq(mosques.slug, slugCheck.slug))
+          .limit(1);
+        if (takenSlug) {
+          throw new Error(`Slug "${slugCheck.slug}" sudah digunakan masjid lain.`);
+        }
 
-      await tx.insert(mosqueMembers).values({
-        mosqueId: mosque.id,
-        userId,
-        role: "ADMIN_KETUA",
+        const acceptedAt = new Date();
+        const userId = existingSession.user.id;
+
+        const [mosque] = await tx
+          .insert(mosques)
+          .values({
+            slug: slugCheck.slug,
+            name: data.mosqueName,
+            address: data.mosqueAddress || null,
+            email: existingSession.user.email,
+            termsAcceptedAt: acceptedAt,
+          })
+          .returning();
+
+        if (!mosque) throw new Error("Gagal membuat masjid baru.");
+
+        await tx.insert(mosqueMembers).values({
+          mosqueId: mosque.id,
+          userId,
+          role: "ADMIN_KETUA",
+        });
+
+        await seedNewMosqueDefaults(tx, mosque.id);
+
+        await auditService.record(tx, {
+          mosqueId: mosque.id,
+          actorUserId: userId,
+          action: "MOSQUE_CREATED",
+          entityType: "MOSQUE",
+          entityId: mosque.id,
+          afterData: {
+            name: mosque.name,
+            slug: mosque.slug,
+            mode: "saas",
+            termsAcceptedAt: acceptedAt.toISOString(),
+          },
+        });
+
+        return mosque;
       });
-
-      await seedNewMosqueDefaults(tx, mosque.id);
-
-      await auditService.record(tx, {
-        mosqueId: mosque.id,
-        actorUserId: userId,
-        action: "MOSQUE_CREATED",
-        entityType: "MOSQUE",
-        entityId: mosque.id,
-        afterData: {
-          name: mosque.name,
-          slug: mosque.slug,
-          mode: "saas",
-          termsAcceptedAt: acceptedAt.toISOString(),
-        },
-      });
-
-      return mosque;
-    });
+    } catch (err) {
+      if (isUniqueConstraintError(err, "mosques_slug")) {
+        throw new Error(`Slug "${slugCheck.slug}" sudah digunakan masjid lain.`, { cause: err });
+      }
+      throw err;
+    }
 
     return {
       status: "COMPLETED" as const,
@@ -512,7 +565,7 @@ export const getEmailVerificationPreviewFn = createServerFn({ method: "GET" })
 
 /**
  * Mengecek ketersediaan slug masjid secara ringan (single indexed lookup)
- * khusus untuk alur ganti slug pada halaman `/verify-email`.
+ * untuk halaman `/verify-email` (dengan `token`) maupun `/register` (tamu atau pengguna login).
  */
 export const checkMosqueSlugAvailabilityFn = createServerFn({ method: "GET" })
   .validator(checkSlugAvailabilitySchema)
@@ -521,27 +574,43 @@ export const checkMosqueSlugAvailabilityFn = createServerFn({ method: "GET" })
       throw new Error("Pengecekan slug hanya tersedia pada mode SaaS.");
     }
 
-    const clientIp = extractClientIp(new Headers(getRequestHeaders()));
-    if (!(await slugCheckIpLimiter.check(clientIp)).allowed) {
-      throw new Error("Terlalu banyak pengecekan slug. Tunggu sebentar lalu coba lagi.");
-    }
-
-    const tokenHash = await hashToken(data.token);
+    const headers = new Headers(getRequestHeaders());
+    const clientIp = extractClientIp(headers);
     const db = getDb();
-    const [pending] = await db
-      .select({ id: pendingRegistrations.id, kind: pendingRegistrations.kind })
-      .from(pendingRegistrations)
-      .where(
-        and(
-          eq(pendingRegistrations.tokenHash, tokenHash),
-          eq(pendingRegistrations.kind, "SAAS_REGISTER"),
-          gt(pendingRegistrations.expiresAt, sql`NOW()`)
-        )
-      )
-      .limit(1);
 
-    if (!pending) {
-      throw new Error("Sesi verifikasi tidak valid atau sudah kedaluwarsa.");
+    if (data.token) {
+      if (!(await slugCheckIpLimiter.check(clientIp)).allowed) {
+        throw new Error("Terlalu banyak pengecekan slug. Tunggu sebentar lalu coba lagi.");
+      }
+
+      const tokenHash = await hashToken(data.token);
+      const [pending] = await db
+        .select({ id: pendingRegistrations.id, kind: pendingRegistrations.kind })
+        .from(pendingRegistrations)
+        .where(
+          and(
+            eq(pendingRegistrations.tokenHash, tokenHash),
+            eq(pendingRegistrations.kind, "SAAS_REGISTER"),
+            gt(pendingRegistrations.expiresAt, sql`NOW()`)
+          )
+        )
+        .limit(1);
+
+      if (!pending) {
+        throw new Error("Sesi verifikasi tidak valid atau sudah kedaluwarsa.");
+      }
+    } else {
+      const existingSession = await getOptionalSession(headers);
+      if (existingSession) {
+        if (
+          !(await authSlugCheckUserLimiter.check(existingSession.user.id)).allowed ||
+          !(await slugCheckIpLimiter.check(clientIp)).allowed
+        ) {
+          throw new Error("Terlalu banyak pengecekan slug. Tunggu sebentar lalu coba lagi.");
+        }
+      } else if (!(await publicSlugCheckIpLimiter.check(clientIp)).allowed) {
+        throw new Error("Terlalu banyak pengecekan slug. Tunggu sebentar lalu coba lagi.");
+      }
     }
 
     const slugCheck = validateMosqueSlug(data.slug);

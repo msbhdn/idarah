@@ -1,6 +1,6 @@
 import { Link, useRouter } from "@tanstack/react-router";
 import { AlertCircle, CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { AuthEditorialShell } from "@/components/layout/PublicChrome";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { useServerAction } from "@/hooks/use-server-action";
 import { ROLE_LABELS } from "@/lib/rbac";
 import type { MosqueRole } from "@/db/schema/core";
-import { checkMosqueSlugAvailabilityFn, completeEmailVerificationFn } from "./server";
+import { completeEmailVerificationFn } from "./server";
+import { useSlugAvailability } from "./use-slug-availability";
 
 export type VerificationPreviewData =
   | { status: "INVALID" }
@@ -37,8 +38,6 @@ export type VerificationPreviewData =
       expiresAt: string;
     };
 
-type SlugCheckStatus = "idle" | "checking" | "available" | "taken" | "invalid" | "error";
-
 interface VerifyEmailViewProps {
   token: string;
   preview: VerificationPreviewData;
@@ -49,74 +48,25 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
   const router = useRouter();
   const { busy, error, run } = useServerAction();
   const [customError, setCustomError] = useState<string | null>(null);
-  const [needsSlugChange, setNeedsSlugChange] = useState(
-    preview.status === "VALID" && preview.kind === "SAAS_REGISTER" && preview.slugConflict
-  );
+  const initialSlugConflict =
+    preview.status === "VALID" && preview.kind === "SAAS_REGISTER" && preview.slugConflict;
+  const [needsSlugChange, setNeedsSlugChange] = useState(initialSlugConflict);
   const [slugInput, setSlugInput] = useState(
     preview.status === "VALID" && preview.kind === "SAAS_REGISTER" ? preview.slug : ""
   );
-  const [slugStatus, setSlugStatus] = useState<SlugCheckStatus>(
-    preview.status === "VALID" && preview.kind === "SAAS_REGISTER" && preview.slugConflict
-      ? "taken"
-      : "idle"
-  );
-  const [slugMessage, setSlugMessage] = useState<string>(
-    preview.status === "VALID" && preview.kind === "SAAS_REGISTER" && preview.slugConflict
+  const slugAvailability = useSlugAvailability({
+    token,
+    debounceMs: 500,
+    initialStatus: initialSlugConflict ? "taken" : "idle",
+    initialMessage: initialSlugConflict
       ? `Slug "${preview.slug}" sudah digunakan masjid lain. Silakan pilih slug baru.`
-      : ""
-  );
-  const checkSeqRef = useRef(0);
-  const debounceTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (debounceTimerRef.current !== null) {
-        window.clearTimeout(debounceTimerRef.current);
-      }
-    };
-  }, []);
+      : "",
+  });
 
   function handleSlugChange(rawValue: string) {
     const draft = rawValue.toLowerCase();
     setSlugInput(draft);
-
-    if (debounceTimerRef.current !== null) {
-      window.clearTimeout(debounceTimerRef.current);
-      debounceTimerRef.current = null;
-    }
-
-    const trimmed = draft.trim();
-    if (!trimmed) {
-      checkSeqRef.current += 1;
-      setSlugStatus("invalid");
-      setSlugMessage("Slug masjid harus terdiri dari 3 hingga 64 karakter.");
-      return;
-    }
-
-    const seq = ++checkSeqRef.current;
-    setSlugStatus("checking");
-    setSlugMessage("Memeriksa ketersediaan slug...");
-
-    debounceTimerRef.current = window.setTimeout(() => {
-      void checkMosqueSlugAvailabilityFn({ data: { token, slug: trimmed } })
-        .then((res) => {
-          if (seq !== checkSeqRef.current) return;
-          if (res.available) {
-            setSlugStatus("available");
-            setSlugMessage(res.message);
-          } else {
-            setSlugStatus(res.reason === "TAKEN" ? "taken" : "invalid");
-            setSlugMessage(res.message);
-          }
-        })
-        .catch((err) => {
-          if (seq !== checkSeqRef.current) return;
-          setSlugStatus("error");
-          setSlugMessage(
-            err instanceof Error && err.message ? err.message : "Gagal memeriksa ketersediaan slug."
-          );
-        });
-    }, 350);
+    slugAvailability.scheduleCheck(draft);
   }
 
   if (preview.status !== "VALID") {
@@ -169,7 +119,8 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
   }
 
   const isRegister = preview.kind === "SAAS_REGISTER";
-  const submitBlocked = busy || (isRegister && needsSlugChange && slugStatus !== "available");
+  const submitBlocked =
+    busy || (isRegister && needsSlugChange && slugAvailability.status !== "available");
   const visibleError = customError ?? error;
 
   async function handleActivate() {
@@ -196,8 +147,10 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
 
     if (outcome.code === "SLUG_TAKEN" || outcome.code === "INVALID_SLUG") {
       setNeedsSlugChange(true);
-      setSlugStatus(outcome.code === "SLUG_TAKEN" ? "taken" : "invalid");
-      setSlugMessage(outcome.message);
+      slugAvailability.setExternalState(
+        outcome.code === "SLUG_TAKEN" ? "taken" : "invalid",
+        outcome.message
+      );
       setCustomError(outcome.message);
       return;
     }
@@ -264,7 +217,9 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
         {isRegister && needsSlugChange && (
           <Field
             className="gap-2"
-            data-invalid={slugStatus === "taken" || slugStatus === "invalid"}
+            data-invalid={
+              slugAvailability.status === "taken" || slugAvailability.status === "invalid"
+            }
           >
             <FieldLabel htmlFor="verify-slug">Pilih Slug URL Publik Baru</FieldLabel>
             <Input
@@ -272,32 +227,36 @@ export function VerifyEmailView({ token, preview }: VerifyEmailViewProps) {
               placeholder="masjid-al-ikhlas-bandung"
               value={slugInput}
               onChange={(e) => handleSlugChange(e.target.value)}
-              aria-invalid={slugStatus === "taken" || slugStatus === "invalid"}
+              aria-invalid={
+                slugAvailability.status === "taken" || slugAvailability.status === "invalid"
+              }
               autoComplete="off"
             />
             <FieldDescription className="text-xs">
               Halaman publik akan tersedia di <code>/{slugInput.trim() || "nama-masjid"}</code>
             </FieldDescription>
-            {slugStatus !== "idle" && (
+            {slugAvailability.status !== "idle" && (
               <p
                 className={
-                  slugStatus === "available"
+                  slugAvailability.status === "available"
                     ? "flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400"
-                    : slugStatus === "checking"
+                    : slugAvailability.status === "checking"
                       ? "flex items-center gap-1.5 text-xs text-muted-foreground"
                       : "flex items-center gap-1.5 text-xs text-destructive"
                 }
               >
-                {slugStatus === "checking" && (
+                {slugAvailability.status === "checking" && (
                   <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
                 )}
-                {slugStatus === "available" && (
+                {slugAvailability.status === "available" && (
                   <CheckCircle2 className="size-3.5" aria-hidden="true" />
                 )}
-                {(slugStatus === "taken" || slugStatus === "invalid" || slugStatus === "error") && (
+                {(slugAvailability.status === "taken" ||
+                  slugAvailability.status === "invalid" ||
+                  slugAvailability.status === "error") && (
                   <AlertCircle className="size-3.5" aria-hidden="true" />
                 )}
-                <span>{slugMessage}</span>
+                <span>{slugAvailability.message}</span>
               </p>
             )}
           </Field>
