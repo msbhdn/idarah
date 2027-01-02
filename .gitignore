@@ -4,7 +4,8 @@ node_modules/
 .nitro/
 dist/
 .env
-.env.local
+.env.*
+!.env.example
 /storage/
 *.log
 .DS_Store
