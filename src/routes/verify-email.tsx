@@ -1,11 +1,11 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { buildSeoHead } from "@/lib/seo";
 import { VerifyEmailView } from "@/modules/onboarding/VerifyEmailView";
 import { getAppBootStateFn, getEmailVerificationPreviewFn } from "@/modules/onboarding/server";
 
 export const Route = createFileRoute("/verify-email")({
-  head: () => ({
-    meta: [{ title: "Verifikasi Email - Idarah" }],
-  }),
+  head: () =>
+    buildSeoHead({ title: "Verifikasi Email - Idarah", robots: "noindex, nofollow", og: false }),
   validateSearch: (search: Record<string, unknown>) => ({
     token: typeof search.token === "string" ? search.token : "",
   }),

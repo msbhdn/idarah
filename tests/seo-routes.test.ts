@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { buildSeoHead, getSiteUrlFromMatches } from "@/lib/seo";
 import { FAQ_ITEMS } from "@/modules/publik/landing/SaasLandingPage";
 import {
   buildEditorialPageHead,
@@ -178,5 +179,78 @@ describe("buildEditorialPageHead", () => {
     const schema = JSON.parse(head.scripts[0]!.children);
     expect(schema["@type"]).toBe("WebPage");
     expect(schema.url).toBe("https://idarah.id/privacy");
+  });
+});
+
+describe("auth route heads", () => {
+  const siteUrl = getSiteUrlFromMatches([{ loaderData: { siteUrl: "https://idarah.id/" } }]);
+
+  test.each([
+    {
+      path: "/login",
+      title: "Masuk Pengurus - Idarah",
+      description:
+        "Masuk ke dashboard pengurus DKM Idarah untuk mengelola kelembagaan dan keuangan masjid secara amanah.",
+    },
+    {
+      path: "/register",
+      title: "Daftar Masjid - Idarah",
+      description:
+        "Daftarkan ruang kerja DKM masjid Anda secara gratis di Idarah dan mulai kelola keuangan ISAK 35 serta transparansi jamaah.",
+    },
+  ])(
+    "$path sets noindex, follow, keeps OG metadata, and omits canonical",
+    ({ path, title, description }) => {
+      const head = buildSeoHead({
+        title,
+        description,
+        siteUrl,
+        path,
+        robots: "noindex, follow",
+      });
+
+      expect(head.meta[0]).toEqual({ title });
+      expect(findMeta(head.meta, "name", "description")?.content).toBe(description);
+      expect(findMeta(head.meta, "name", "robots")?.content).toBe("noindex, follow");
+      expect(head.links).toEqual([]);
+      expect(head.scripts).toEqual([]);
+
+      expect(findMeta(head.meta, "property", "og:type")?.content).toBe("website");
+      expect(findMeta(head.meta, "property", "og:title")?.content).toBe(title);
+      expect(findMeta(head.meta, "property", "og:description")?.content).toBe(description);
+      expect(findMeta(head.meta, "property", "og:url")?.content).toBe(`https://idarah.id${path}`);
+      expect(findMeta(head.meta, "property", "og:image")?.content).toBe(
+        "https://idarah.id/og-idarah.jpeg"
+      );
+      expect(findMeta(head.meta, "name", "twitter:card")?.content).toBe("summary_large_image");
+    }
+  );
+});
+
+describe("private route heads", () => {
+  test.each([
+    { route: "/app", title: "Dashboard - Idarah" },
+    { route: "/setup", title: "Setup Awal - Idarah" },
+    { route: "/verify-email", title: "Verifikasi Email - Idarah" },
+    { route: "/invite/$token", title: "Undangan Pengurus - Idarah" },
+    { route: "/change-password", title: "Ganti Kata Sandi - Idarah" },
+  ])("$route sets noindex, nofollow without OG, Twitter, canonical, or JSON-LD", ({ title }) => {
+    const head = buildSeoHead({
+      title,
+      robots: "noindex, nofollow",
+      og: false,
+    });
+
+    expect(head.meta[0]).toEqual({ title });
+    expect(findMeta(head.meta, "name", "robots")?.content).toBe("noindex, nofollow");
+    expect(head.links).toEqual([]);
+    expect(head.scripts).toEqual([]);
+    expect(
+      head.meta.filter(
+        (m) =>
+          ("property" in m && m.property.startsWith("og:")) ||
+          ("name" in m && m.name.startsWith("twitter:"))
+      )
+    ).toEqual([]);
   });
 });

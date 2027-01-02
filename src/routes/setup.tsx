@@ -9,13 +9,13 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/components/ui/toast";
 import { useServerAction } from "@/hooks/use-server-action";
+import { buildSeoHead } from "@/lib/seo";
 import { setupSelfHostFormSchema } from "@/modules/onboarding/schemas";
 import { getAppBootStateFn, setupSelfHostMosqueFn } from "@/modules/onboarding/server";
 
 export const Route = createFileRoute("/setup")({
-  head: () => ({
-    meta: [{ title: "Setup Awal - Idarah" }],
-  }),
+  head: () =>
+    buildSeoHead({ title: "Setup Awal - Idarah", robots: "noindex, nofollow", og: false }),
   loader: async () => {
     const boot = await getAppBootStateFn();
     if (boot.mode !== "self-host" || boot.initialized) {
