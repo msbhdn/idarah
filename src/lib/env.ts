@@ -144,6 +144,11 @@ export function isSaas(): boolean {
   return getEnv().DEPLOYMENT_MODE === "saas";
 }
 
+/** Mengembalikan URL origin aplikasi dari `BETTER_AUTH_URL` tanpa trailing slash. */
+export function getSiteUrl(): string {
+  return getEnv().BETTER_AUTH_URL.trim().replace(/\/+$/, "");
+}
+
 /** Mengembalikan site key Cloudflare Turnstile hanya jika kedua key dikonfigurasi. */
 export function getTurnstileSiteKey(): string | null {
   const env = getEnv();
