@@ -1,6 +1,17 @@
 {
   "name": "idarah",
+  "version": "0.1.0",
   "private": true,
+  "description": "Aplikasi web administrasi Dewan Kemakmuran Masjid (DKM) untuk membantu pengurus masjid mengelola organisasi secara tertib, akuntabel, dan transparan.",
+  "homepage": "https://github.com/msbhdn/idarah",
+  "bugs": {
+    "url": "https://github.com/msbhdn/idarah/issues"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/msbhdn/idarah.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "bun --bun vite dev",

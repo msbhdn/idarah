@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Laporan kerentanan keamanan
+    url: https://github.com/msbhdn/idarah/security/advisories/new
+    about: Laporkan kerentanan secara privat, jangan buka issue publik.
+  - name: Dokumentasi dan panduan
+    url: https://github.com/msbhdn/idarah/blob/main/README.md
+    about: Setup, konfigurasi, arsitektur, dan kontribusi.
