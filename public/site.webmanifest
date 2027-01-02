@@ -1,0 +1,14 @@
+{
+  "name": "Idarah - Administrasi DKM",
+  "short_name": "Idarah",
+  "description": "Platform administrasi dan tata kelola masjid (DKM) berbasis ISAK 35.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#CC0339",
+  "lang": "id",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

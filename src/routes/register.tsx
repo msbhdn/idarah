@@ -1,12 +1,19 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { canUserCreateAdditionalMosque, MAX_ACTIVE_MOSQUES_PER_USER } from "@/lib/mosque-quota";
+import { buildSeoHead, getSiteUrlFromMatches } from "@/lib/seo";
 import { SaasRegisterForm } from "@/modules/onboarding/SaasRegisterForm";
 import { getAppBootStateFn, getPublicAuthConfigFn } from "@/modules/onboarding/server";
 
 export const Route = createFileRoute("/register")({
-  head: () => ({
-    meta: [{ title: "Daftar Masjid - Idarah" }],
-  }),
+  head: ({ matches }) =>
+    buildSeoHead({
+      title: "Daftar Masjid - Idarah",
+      description:
+        "Daftarkan ruang kerja DKM masjid Anda secara gratis di Idarah dan mulai kelola keuangan ISAK 35 serta transparansi jamaah.",
+      siteUrl: getSiteUrlFromMatches(matches),
+      path: "/register",
+      robots: "noindex, follow",
+    }),
   loader: async () => {
     const [boot, authConfig] = await Promise.all([getAppBootStateFn(), getPublicAuthConfigFn()]);
     if (boot.mode !== "saas") {

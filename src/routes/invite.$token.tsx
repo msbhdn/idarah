@@ -15,15 +15,15 @@ import { useServerAction } from "@/hooks/use-server-action";
 import { authClient } from "@/lib/auth/client";
 import { translateBetterAuthError } from "@/lib/auth/errors";
 import { ROLE_LABELS } from "@/lib/rbac";
+import { buildSeoHead } from "@/lib/seo";
 import { PendingVerificationNotice } from "@/modules/onboarding/PendingVerificationNotice";
 import type { PendingVerificationResponse } from "@/modules/onboarding/verification-service";
 import { acceptInvitationFormSchema } from "@/modules/pengurus/schemas";
 import { acceptInvitationFn, getInvitationPreviewFn } from "@/modules/pengurus/server";
 
 export const Route = createFileRoute("/invite/$token")({
-  head: () => ({
-    meta: [{ title: "Undangan Pengurus - Idarah" }],
-  }),
+  head: () =>
+    buildSeoHead({ title: "Undangan Pengurus - Idarah", robots: "noindex, nofollow", og: false }),
   loader: async ({ params }) => {
     return getInvitationPreviewFn({ data: { token: params.token } });
   },

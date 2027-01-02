@@ -1,14 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { getSiteUrlFromMatches } from "@/lib/seo";
 import { LegalDocumentLayout } from "@/modules/publik/legal/LegalDocumentLayout";
 import { LegalMarkdown, parseLegalMarkdown } from "@/modules/publik/legal/LegalMarkdown";
 import privacyRaw from "@/modules/publik/legal/privacy.md?raw";
+import { buildEditorialPageHead } from "@/modules/publik/seo";
 
 const privacyDoc = parseLegalMarkdown(privacyRaw);
 
 export const Route = createFileRoute("/privacy")({
-  head: () => ({
-    meta: [{ title: "Kebijakan Privasi - Idarah" }],
-  }),
+  head: ({ matches }) =>
+    buildEditorialPageHead({
+      siteUrl: getSiteUrlFromMatches(matches),
+      path: "/privacy",
+      title: "Kebijakan Privasi - Idarah",
+      description: privacyDoc.meta.subtitle,
+      jsonLdType: "WebPage",
+    }),
   component: PrivacyPage,
 });
 

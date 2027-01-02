@@ -11,14 +11,21 @@ import { toast } from "@/components/ui/toast";
 import { useServerAction } from "@/hooks/use-server-action";
 import { authClient } from "@/lib/auth/client";
 import { translateBetterAuthError } from "@/lib/auth/errors";
+import { buildSeoHead, getSiteUrlFromMatches } from "@/lib/seo";
 import { LoginShowcasePanel } from "@/modules/onboarding/AuthShowcasePanels";
 import { loginFormSchema } from "@/modules/onboarding/schemas";
 import { getAppBootStateFn, getPublicAuthConfigFn } from "@/modules/onboarding/server";
 
 export const Route = createFileRoute("/login")({
-  head: () => ({
-    meta: [{ title: "Masuk Pengurus - Idarah" }],
-  }),
+  head: ({ matches }) =>
+    buildSeoHead({
+      title: "Masuk Pengurus - Idarah",
+      description:
+        "Masuk ke dashboard pengurus DKM Idarah untuk mengelola kelembagaan dan keuangan masjid secara amanah.",
+      siteUrl: getSiteUrlFromMatches(matches),
+      path: "/login",
+      robots: "noindex, follow",
+    }),
   loader: async () => {
     const [boot, authConfig] = await Promise.all([getAppBootStateFn(), getPublicAuthConfigFn()]);
     if (boot.mode === "self-host" && !boot.initialized) {

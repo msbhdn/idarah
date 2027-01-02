@@ -8,13 +8,13 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
 import { useServerAction } from "@/hooks/use-server-action";
+import { buildSeoHead } from "@/lib/seo";
 import { completeFirstPasswordFormSchema } from "@/modules/onboarding/schemas";
 import { completeFirstPasswordChangeFn, getAppBootStateFn } from "@/modules/onboarding/server";
 
 export const Route = createFileRoute("/change-password")({
-  head: () => ({
-    meta: [{ title: "Ganti Kata Sandi - Idarah" }],
-  }),
+  head: () =>
+    buildSeoHead({ title: "Ganti Kata Sandi - Idarah", robots: "noindex, nofollow", og: false }),
   loader: async () => {
     const boot = await getAppBootStateFn();
     if (!boot.user) {

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { HeartHandshake } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { getSiteUrlFromMatches } from "@/lib/seo";
 import {
   EditorialMarkdown,
   parseEditorialMarkdown,
@@ -9,6 +10,7 @@ import {
   PublicEditorialLayout,
   type PublicEditorialNavItem,
 } from "@/modules/publik/editorial/PublicEditorialLayout";
+import { buildEditorialPageHead } from "@/modules/publik/seo";
 import aboutRaw from "@/modules/publik/tentang/about.md?raw";
 
 const TENTANG_NAV_ITEMS: readonly PublicEditorialNavItem[] = [
@@ -19,9 +21,14 @@ const TENTANG_NAV_ITEMS: readonly PublicEditorialNavItem[] = [
 const aboutDoc = parseEditorialMarkdown(aboutRaw);
 
 export const Route = createFileRoute("/about")({
-  head: () => ({
-    meta: [{ title: "Tentang Kami - Idarah" }],
-  }),
+  head: ({ matches }) =>
+    buildEditorialPageHead({
+      siteUrl: getSiteUrlFromMatches(matches),
+      path: "/about",
+      title: "Tentang Kami - Idarah",
+      description: aboutDoc.meta.subtitle,
+      jsonLdType: "AboutPage",
+    }),
   component: AboutPage,
 });
 
