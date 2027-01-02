@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { buildSeoHead, getSiteUrlFromMatches } from "@/lib/seo";
-import { FAQ_ITEMS } from "@/modules/publik/landing/SaasLandingPage";
+import { FAQ_ITEMS } from "@/modules/publik/landing/faq";
 import {
   buildEditorialPageHead,
   buildLandingHead,

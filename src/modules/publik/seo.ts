@@ -5,7 +5,7 @@ import {
   buildSeoHead,
   buildWebPageJsonLd,
 } from "@/lib/seo";
-import { FAQ_ITEMS } from "@/modules/publik/landing/SaasLandingPage";
+import { FAQ_ITEMS } from "@/modules/publik/landing/faq";
 
 /** Judul SEO default untuk landing page SaaS Idarah. */
 export const LANDING_TITLE = "Idarah - Tata Kelola & Administrasi Masjid (DKM) Amanah";
