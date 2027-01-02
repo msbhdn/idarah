@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { getSiteUrlFromMatches } from "@/lib/seo";
 import {
   EditorialMarkdown,
   parseEditorialMarkdown,
@@ -9,6 +10,7 @@ import {
   PublicEditorialLayout,
   type PublicEditorialNavItem,
 } from "@/modules/publik/editorial/PublicEditorialLayout";
+import { buildEditorialPageHead } from "@/modules/publik/seo";
 import donateRaw from "@/modules/publik/tentang/donate.md?raw";
 import { DonateCommentsSection } from "@/modules/publik/tentang/DonateCommentsSection";
 import { getDonatePageDataFn } from "@/modules/publik/tentang/server";
@@ -21,9 +23,14 @@ const TENTANG_NAV_ITEMS: readonly PublicEditorialNavItem[] = [
 const donateDoc = parseEditorialMarkdown(donateRaw);
 
 export const Route = createFileRoute("/donate")({
-  head: () => ({
-    meta: [{ title: "Dukung Kami - Idarah" }],
-  }),
+  head: ({ matches }) =>
+    buildEditorialPageHead({
+      siteUrl: getSiteUrlFromMatches(matches),
+      path: "/donate",
+      title: "Dukung Kami - Idarah",
+      description: donateDoc.meta.subtitle,
+      jsonLdType: "WebPage",
+    }),
   loader: () => getDonatePageDataFn(),
   component: DonatePage,
 });

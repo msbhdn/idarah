@@ -1,6 +1,8 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { NotFoundCard } from "@/components/layout/NotFound";
+import { getSiteUrlFromMatches } from "@/lib/seo";
 import { PublicMosquePage } from "@/modules/publik/PublicMosquePage";
+import { buildMosqueHead, buildNotFoundMosqueHead } from "@/modules/publik/seo";
 import { getPublicMosquePageDataFn } from "@/modules/publik/server";
 
 export const Route = createFileRoute("/$slug")({
@@ -10,6 +12,17 @@ export const Route = createFileRoute("/$slug")({
       throw notFound();
     }
     return { pubData };
+  },
+  head: ({ loaderData, matches }) => {
+    if (!loaderData?.pubData) {
+      return buildNotFoundMosqueHead();
+    }
+    const siteUrl = getSiteUrlFromMatches(matches);
+    return buildMosqueHead(
+      siteUrl,
+      `/${loaderData.pubData.mosque.slug}`,
+      loaderData.pubData.mosque
+    );
   },
   notFoundComponent: MosqueNotFoundPage,
   component: PublicMosqueSlugPage,

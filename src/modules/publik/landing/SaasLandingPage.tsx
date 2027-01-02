@@ -38,7 +38,8 @@ const PRINCIPLES = [
   },
 ] as const;
 
-const FAQ_ITEMS = [
+/** Daftar pertanyaan umum yang ditampilkan di landing page dan JSON-LD FAQPage. */
+export const FAQ_ITEMS = [
   {
     question: "Apakah Idarah gratis digunakan dan bebas iklan?",
     answer:
