@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { createRequire } from "node:module";
+import { Readable } from "node:stream";
+import ExcelJS from "exceljs";
 import { generateFinanceReportExcel } from "@/lib/excel/finance-report";
 import { generateFinanceReportPdf, type MosqueReportHeader } from "@/lib/pdf/finance-report";
 import type {
@@ -246,6 +249,21 @@ const fixtures: Array<[string, FinanceReportData]> = [
 
 const pdfHeaderDecoder = new TextDecoder();
 
+const expectedSheetNames: Record<string, string[]> = {
+  friday: ["Ringkasan Jumat", "Mutasi"],
+  monthly: ["Ringkasan", "Per Akun", "Per Pos Dana", "Per Kategori"],
+  annual: ["Ringkasan", "Per Akun", "Per Pos Dana", "Per Kategori"],
+  isak35: ["Pos Dana ISAK 35"],
+  proker: ["Realisasi Proker"],
+};
+
+async function loadWorkbook(bytes: Uint8Array): Promise<ExcelJS.Workbook> {
+  const wb = new ExcelJS.Workbook();
+  const copy = new Uint8Array(bytes);
+  await wb.xlsx.load(copy.buffer);
+  return wb;
+}
+
 describe("keuangan export generators", () => {
   for (const [name, fixture] of fixtures) {
     test(`generates valid PDF for ${name} report`, () => {
@@ -261,4 +279,125 @@ describe("keuangan export generators", () => {
       expect(bytes[1]).toBe(0x4b);
     });
   }
+
+  test("preserves XLSX structure, values, and number formats across report types", async () => {
+    for (const [name, fixture] of fixtures) {
+      const bytes = await generateFinanceReportExcel(mosque, fixture);
+      const wb = await loadWorkbook(bytes);
+      expect(wb.worksheets.map((ws) => ws.name)).toEqual(expectedSheetNames[name]!);
+      for (const ws of wb.worksheets) {
+        expect(ws.getRow(1).getCell(1).value).toBe(mosque.name);
+      }
+
+      if (name === "friday") {
+        const summary = wb.getWorksheet("Ringkasan Jumat")!;
+        expect(summary.getRow(7).getCell(2).value).toBe(23_000_000);
+        expect(summary.getRow(7).getCell(2).numFmt).toBe('"Rp "#,##0');
+
+        const mutasi = wb.getWorksheet("Mutasi")!;
+        expect(mutasi.getRow(7).getCell(2).value).toBe("TX-2026-0001");
+        expect(mutasi.getRow(7).getCell(10).value).toBe(4_500_000);
+        expect(mutasi.getRow(7).getCell(10).numFmt).toBe('"Rp "#,##0');
+        expect(mutasi.getRow(8).getCell(2).value).toBe("TX-2026-0002");
+        expect(mutasi.getRow(8).getCell(10).value).toBe(1_250_000);
+      } else if (name === "monthly" || name === "annual") {
+        const summary = wb.getWorksheet("Ringkasan")!;
+        expect(summary.getRow(7).getCell(2).value).toBe(23_000_000);
+        expect(summary.getRow(7).getCell(2).numFmt).toBe('"Rp "#,##0');
+        expect(summary.getRow(11).getCell(2).value).toBe(27_750_000);
+        expect(summary.getRow(11).getCell(2).numFmt).toBe('"Rp "#,##0');
+      } else if (name === "isak35") {
+        const sheet = wb.getWorksheet("Pos Dana ISAK 35")!;
+        expect(sheet.getRow(18).getCell(2).value).toBe(27_750_000);
+        expect(sheet.getRow(18).getCell(2).numFmt).toBe('"Rp "#,##0');
+      } else if (name === "proker") {
+        const sheet = wb.getWorksheet("Realisasi Proker")!;
+        expect(sheet.getRow(12).getCell(9).value).toBe(0.5);
+        expect(sheet.getRow(12).getCell(9).numFmt).toBe("0%");
+        expect(sheet.getRow(13).getCell(9).value).toBe(1.1);
+        expect(sheet.getRow(13).getCell(9).numFmt).toBe("0%");
+      }
+    }
+  });
+
+  test("reads friday XLSX deterministically via unzipper Parse and Open.buffer", async () => {
+    const bytes = await generateFinanceReportExcel(mosque, fridayFixture);
+    const buffer = Buffer.from(bytes);
+    const expectedEntries = [
+      "xl/workbook.xml",
+      "xl/sharedStrings.xml",
+      "xl/styles.xml",
+      "xl/worksheets/sheet1.xml",
+      "xl/worksheets/sheet2.xml",
+    ];
+
+    const require = createRequire(import.meta.url);
+    const unzipper = require("unzipper") as {
+      Parse(opts: { forceStream: boolean }): NodeJS.ReadWriteStream;
+      Open: { buffer(buf: Buffer): Promise<{ files: Array<{ path: string }> }> };
+    };
+
+    const zip = unzipper.Parse({ forceStream: true });
+    Readable.from([buffer]).pipe(zip);
+    const streamedPaths: string[] = [];
+    for await (const rawEntry of zip) {
+      const entry = rawEntry as unknown as { path: string; autodrain(): void };
+      streamedPaths.push(entry.path);
+      entry.autodrain();
+    }
+    for (const entryPath of expectedEntries) {
+      expect(streamedPaths).toContain(entryPath);
+    }
+
+    const archive = await unzipper.Open.buffer(buffer);
+    const openedPaths = archive.files.map((file) => file.path);
+    for (const entryPath of expectedEntries) {
+      expect(openedPaths).toContain(entryPath);
+    }
+  });
+
+  test("writes x14 conditional formatting and generates v4 UUID via CfRuleExtXform", async () => {
+    const wb = new ExcelJS.Workbook();
+    const sheet = wb.addWorksheet("Conditional");
+    sheet.getColumn(1).values = [10, 50, 90];
+    sheet.addConditionalFormatting({
+      ref: "A1:A3",
+      rules: [
+        {
+          type: "iconSet",
+          priority: 1,
+          iconSet: "3Stars",
+          custom: true,
+          cfvo: [
+            { type: "percent", value: 0 },
+            { type: "percent", value: 33 },
+            { type: "percent", value: 67 },
+          ],
+        },
+      ],
+    });
+
+    const raw = new Uint8Array(await wb.xlsx.writeBuffer());
+    expect(raw[0]).toBe(0x50);
+    expect(raw[1]).toBe(0x4b);
+
+    const reloaded = await loadWorkbook(raw);
+    expect(reloaded.getWorksheet("Conditional")!.getCell("A1").value).toBe(10);
+
+    const require = createRequire(import.meta.url);
+    const CfRuleExtXform =
+      require("exceljs/lib/xlsx/xform/sheet/cf-ext/cf-rule-ext-xform") as new () => {
+        prepare(model: Record<string, unknown>): void;
+      };
+    const model: Record<string, unknown> = {
+      type: "iconSet",
+      priority: 1,
+      iconSet: "3Stars",
+      custom: true,
+    };
+    new CfRuleExtXform().prepare(model);
+    expect(model.x14Id).toMatch(
+      /^\{[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}\}$/
+    );
+  });
 });
